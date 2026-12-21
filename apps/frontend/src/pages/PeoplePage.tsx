@@ -49,13 +49,14 @@ export function PeoplePage({ currentPersonId }: { currentPersonId: number }) {
     onError: (failure) => setError(errorText(failure, "Something went wrong. Try again.")),
   });
 
-  const invite = (address: string) =>
-    run.mutate(() => callApi(apiContract.invitePerson, { body: { email: address } }));
+  const invite = (address: string, onInvited?: () => void) =>
+    run.mutate(() => callApi(apiContract.invitePerson, { body: { email: address } }), {
+      onSuccess: onInvited,
+    });
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    invite(email);
-    setEmail("");
+    invite(email, () => setEmail(""));
   }
 
   function actionsFor(person: PersonListItem) {

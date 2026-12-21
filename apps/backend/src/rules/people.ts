@@ -11,11 +11,21 @@ async function requireAdministrator(tx: Tx, actor: Actor): Promise<Result<null>>
   return ok(null);
 }
 
-async function isLastActiveAdministrator(tx: Tx, personId: number): Promise<boolean> {
+// ? PostgreSQL reports a unique violation as Prisma error P2002, for example when two invitations race.
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002";
+}
+
+async function isLastSignedInAdministrator(tx: Tx, personId: number): Promise<boolean> {
   // * FOR UPDATE makes two Administrators who step down at the same moment wait for each other.
-  const rows = await tx.$queryRaw<{ id: number }[]>`
-    SELECT id FROM person WHERE is_administrator AND deactivated_at IS NULL FOR UPDATE`;
-  return rows.length === 1 && rows[0]?.id === personId;
+  await tx.$queryRaw`SELECT id FROM person WHERE is_administrator FOR UPDATE`;
+  // * Only a person who has signed in counts: an invited or cancelled Administrator may never get in.
+  const administrators = await tx.person.findMany({
+    where: { isAdministrator: true },
+    include: withInvitations,
+  });
+  const active = administrators.filter((row) => statusOf(row) === "active");
+  return active.length === 1 && active[0]?.id === personId;
 }
 
 export type PeopleRules = {
@@ -28,31 +38,48 @@ export type PeopleRules = {
 };
 
 export function createPeopleRules(db: Db): PeopleRules {
+  async function asAdministrator<T>(actor: Actor, action: (tx: Tx) => Promise<Result<T>>): Promise<Result<T>> {
+    return db.$transaction(async (tx) => {
+      const permitted = await requireAdministrator(tx, actor);
+      return permitted.ok ? action(tx) : permitted;
+    });
+  }
+
+  async function withPerson(
+    tx: Tx,
+    personId: number,
+    action: (target: PersonRow) => Promise<Result<PersonListItem>>,
+  ): Promise<Result<PersonListItem>> {
+    const target = await tx.person.findUnique({ where: { id: personId }, include: withInvitations });
+    return target ? action(target) : refuse("NotFound");
+  }
+
+  async function saved(tx: Tx, personId: number, data: object): Promise<Result<PersonListItem>> {
+    const row = await tx.person.update({ where: { id: personId }, data, include: withInvitations });
+    return ok(toListItem(row));
+  }
+
   return {
-    invitePerson: (actor, input, now) =>
-      db.$transaction(async (tx) => {
-        const permitted = await requireAdministrator(tx, actor);
-        if (!permitted.ok) return permitted;
+    async invitePerson(actor, input, now) {
+      try {
+        return await asAdministrator(actor, async (tx) => {
+          const email = input.email.toLowerCase();
+          const existing = await tx.person.findUnique({ where: { email }, include: withInvitations });
+          if (existing?.deactivatedAt) return refuse("PersonDeactivated");
+          if (existing && statusOf(existing) !== "invitation_cancelled") return refuse("PersonAlreadyExists");
 
-        const email = input.email.toLowerCase();
-        const existing: PersonRow | null = await tx.person.findUnique({
-          where: { email },
-          include: withInvitations,
+          const personId = existing?.id ?? (await tx.person.create({ data: { email, name: email } })).id;
+          await tx.invitation.create({ data: { personId, invitedById: actor.id, createdAt: now } });
+          return saved(tx, personId, {});
         });
-        if (existing?.deactivatedAt) return refuse("PersonDeactivated");
-        if (existing && statusOf(existing) !== "invitation_cancelled") return refuse("PersonAlreadyExists");
-
-        const personId = existing?.id ?? (await tx.person.create({ data: { email, name: email } })).id;
-        await tx.invitation.create({ data: { personId, invitedById: actor.id, createdAt: now } });
-        const saved = await tx.person.findUniqueOrThrow({ where: { id: personId }, include: withInvitations });
-        return ok(toListItem(saved));
-      }),
+      } catch (error) {
+        if (isUniqueViolation(error)) return refuse("PersonAlreadyExists");
+        throw error;
+      }
+    },
 
     cancelInvitation: (actor, invitationId, now) =>
-      db.$transaction(async (tx) => {
-        const permitted = await requireAdministrator(tx, actor);
-        if (!permitted.ok) return permitted;
-
+      asAdministrator(actor, async (tx) => {
         const invitation = await tx.invitation.findUnique({ where: { id: invitationId } });
         if (!invitation) return refuse("NotFound");
         if (invitation.acceptedAt || invitation.cancelledAt) return refuse("InvitationNotPending");
@@ -62,67 +89,33 @@ export function createPeopleRules(db: Db): PeopleRules {
       }),
 
     setAdministrator: (actor, personId, isAdministrator) =>
-      db.$transaction(async (tx) => {
-        const permitted = await requireAdministrator(tx, actor);
-        if (!permitted.ok) return permitted;
-
-        const target = await tx.person.findUnique({ where: { id: personId } });
-        if (!target) return refuse("NotFound");
-        if (!isAdministrator && (await isLastActiveAdministrator(tx, personId))) {
-          return refuse("LastAdministrator");
-        }
-
-        const saved = await tx.person.update({
-          where: { id: personId },
-          data: { isAdministrator },
-          include: withInvitations,
-        });
-        return ok(toListItem(saved));
-      }),
+      asAdministrator(actor, (tx) =>
+        withPerson(tx, personId, async () => {
+          if (!isAdministrator && (await isLastSignedInAdministrator(tx, personId))) {
+            return refuse("LastAdministrator");
+          }
+          return saved(tx, personId, { isAdministrator });
+        }),
+      ),
 
     deactivatePerson: (actor, personId, now) =>
-      db.$transaction(async (tx) => {
-        const permitted = await requireAdministrator(tx, actor);
-        if (!permitted.ok) return permitted;
-
-        const target = await tx.person.findUnique({ where: { id: personId } });
-        if (!target) return refuse("NotFound");
-        if (target.isAdministrator && !target.deactivatedAt && (await isLastActiveAdministrator(tx, personId))) {
-          return refuse("LastAdministrator");
-        }
-
-        await tx.authSession.deleteMany({ where: { user: { personId } } });
-        const saved = await tx.person.update({
-          where: { id: personId },
-          data: { deactivatedAt: target.deactivatedAt ?? now },
-          include: withInvitations,
-        });
-        return ok(toListItem(saved));
-      }),
+      asAdministrator(actor, (tx) =>
+        withPerson(tx, personId, async (target) => {
+          if (target.isAdministrator && !target.deactivatedAt && (await isLastSignedInAdministrator(tx, personId))) {
+            return refuse("LastAdministrator");
+          }
+          await tx.authSession.deleteMany({ where: { user: { personId } } });
+          return saved(tx, personId, { deactivatedAt: target.deactivatedAt ?? now });
+        }),
+      ),
 
     reactivatePerson: (actor, personId) =>
-      db.$transaction(async (tx) => {
-        const permitted = await requireAdministrator(tx, actor);
-        if (!permitted.ok) return permitted;
+      asAdministrator(actor, (tx) => withPerson(tx, personId, () => saved(tx, personId, { deactivatedAt: null }))),
 
-        const target = await tx.person.findUnique({ where: { id: personId } });
-        if (!target) return refuse("NotFound");
-
-        const saved = await tx.person.update({
-          where: { id: personId },
-          data: { deactivatedAt: null },
-          include: withInvitations,
-        });
-        return ok(toListItem(saved));
-      }),
-
-    async listPeople(actor) {
-      return db.$transaction(async (tx) => {
-        const permitted = await requireAdministrator(tx, actor);
-        if (!permitted.ok) return permitted;
+    listPeople: (actor) =>
+      asAdministrator(actor, async (tx) => {
         const rows = await tx.person.findMany({ include: withInvitations, orderBy: { id: "asc" } });
         return ok(rows.map(toListItem));
-      });
-    },
+      }),
   };
 }

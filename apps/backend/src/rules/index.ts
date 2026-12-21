@@ -29,7 +29,7 @@ export function createRules({ db, firstAdminEmail }: RulesOptions): Rules {
     async identify(authUserId) {
       const authUser = await db.authUser.findUnique({
         where: { id: authUserId },
-        include: { person: { include: { invitations: true } } },
+        include: { person: true },
       });
       if (!authUser?.person) return refuse("NotSignedIn");
       if (authUser.person.deactivatedAt) return refuse("PersonDeactivated");
@@ -56,15 +56,19 @@ export function createRules({ db, firstAdminEmail }: RulesOptions): Rules {
 
       const pending = pendingInvitation(existing);
       if (!pending) return ok(toPerson(existing));
-      const accepted = await db.$transaction(async (tx) => {
-        await tx.invitation.update({ where: { id: pending.id }, data: { acceptedAt: now } });
-        return tx.person.update({
+      return db.$transaction(async (tx) => {
+        // ! Accept only while the invitation is still pending: a cancel may have committed since the read above.
+        const accepted = await tx.invitation.updateMany({
+          where: { id: pending.id, acceptedAt: null, cancelledAt: null },
+          data: { acceptedAt: now },
+        });
+        if (accepted.count === 0) return refuse("NotInvited");
+        const person = await tx.person.update({
           where: { id: existing.id },
           data: input.name ? { name: input.name } : {},
-          include: { invitations: true },
         });
+        return ok(toPerson(person));
       });
-      return ok(toPerson(accepted));
     },
   };
 }

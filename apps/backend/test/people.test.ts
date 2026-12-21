@@ -272,3 +272,61 @@ describe("people who are not Administrators", () => {
     expect(await rules.listPeople(grace)).toEqual({ ok: false, refusal: "NotAdministrator" });
   });
 });
+
+describe("who counts as an Administrator who is left", () => {
+  it("does not count an invited person who has not signed in yet", async () => {
+    const admin = await givenAdministrator();
+    const invited = await rules.invitePerson(admin, { email: "grace@nak.test" }, clock.now());
+    if (!invited.ok) throw new Error("setup failed");
+    await rules.setAdministrator(admin, invited.value.id, true);
+
+    expect(await rules.setAdministrator(admin, admin.id, false)).toEqual({ ok: false, refusal: "LastAdministrator" });
+    expect(await rules.deactivatePerson(admin, admin.id, clock.now())).toEqual({
+      ok: false,
+      refusal: "LastAdministrator",
+    });
+  });
+
+  it("does not count a person whose invitation was cancelled", async () => {
+    const admin = await givenAdministrator();
+    const invited = await rules.invitePerson(admin, { email: "grace@nak.test" }, clock.now());
+    if (!invited.ok) throw new Error("setup failed");
+    await rules.setAdministrator(admin, invited.value.id, true);
+    await rules.cancelInvitation(admin, invited.value.invitationId!, clock.now());
+
+    expect(await rules.deactivatePerson(admin, admin.id, clock.now())).toEqual({
+      ok: false,
+      refusal: "LastAdministrator",
+    });
+  });
+});
+
+describe("two Administrators acting at the same moment", () => {
+  it("lets only one of two simultaneous invitations for an address through", async () => {
+    const admin = await givenAdministrator();
+    const other = await givenMember(admin, "grace@nak.test");
+    await rules.setAdministrator(admin, other.id, true);
+
+    const results = await Promise.all([
+      rules.invitePerson(admin, { email: "linus@nak.test" }, clock.now()),
+      rules.invitePerson(other, { email: "linus@nak.test" }, clock.now()),
+    ]);
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, refusal: "PersonAlreadyExists" }]);
+  });
+
+  it("keeps one Administrator when two step down at once", async () => {
+    const admin = await givenAdministrator();
+    const other = await givenMember(admin, "grace@nak.test");
+    await rules.setAdministrator(admin, other.id, true);
+
+    const results = await Promise.all([
+      rules.setAdministrator(admin, admin.id, false),
+      rules.setAdministrator(other, other.id, false),
+    ]);
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, refusal: "LastAdministrator" }]);
+  });
+});

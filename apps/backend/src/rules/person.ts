@@ -25,7 +25,7 @@ export function statusOf(row: PersonRow): PersonStatus {
   return invited && !everAccepted ? "invitation_cancelled" : "active";
 }
 
-export function toPerson(row: PersonRow): Person {
+export function toPerson(row: Pick<PersonRow, "id" | "name" | "email" | "isAdministrator">): Person {
   return { id: row.id, name: row.name, email: row.email, isAdministrator: row.isAdministrator };
 }
 
