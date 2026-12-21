@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { Person } from "@nak/shared";
 import { Button } from "@/components/ui/button";
 import { authClient, configQuery } from "@/lib/api";
+import { FindByKey } from "@/pages/FindByKey";
 import { ProjectsSection } from "@/pages/ProjectsSection";
 
 export function HomePage({ person }: { person: Person }) {
@@ -32,6 +33,7 @@ export function HomePage({ person }: { person: Person }) {
           </Button>
         </div>
       </header>
+      <FindByKey />
       <ProjectsSection isAdministrator={person.isAdministrator} />
     </div>
   );

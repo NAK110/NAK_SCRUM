@@ -6,7 +6,7 @@ const messages: Record<RefusalName, string> = {
   EmailNotVerified: "Google has not verified this email address. Verify it with Google, then try again.",
   NotSignedIn: "You are not signed in.",
   NotAdministrator: "Only an Administrator can do this.",
-  NotFound: "That person, invitation, or Project no longer exists. Reload the page.",
+  NotFound: "That person, invitation, Project, or Work Item does not exist. Check it and reload the page.",
   PersonAlreadyExists: "That person already has access or a pending invitation.",
   InvitationNotPending: "That invitation was already used or cancelled.",
   ProjectKeyTaken: "Another Project already uses that key.",
@@ -15,6 +15,8 @@ const messages: Record<RefusalName, string> = {
   PersonAlreadyMember: "That person is already in this Project.",
   PersonHoldsAnotherRole: "That person is already the Product Owner or Scrum Master of this Project.",
   NotTeamMember: "Only Team Members can be removed. Replace the Product Owner or Scrum Master instead.",
+  NotProductOwnerOrScrumMaster: "Only this Project's Product Owner or Scrum Master can write Stories.",
+  OutdatedVersion: "Someone else changed this Story first. The form now shows their version. Make your change again.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };

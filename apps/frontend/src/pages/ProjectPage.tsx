@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { callApi, directoryQuery, projectQuery, projectsQuery, RefusalError } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
 import { Select } from "@/components/ui/select";
+import { BacklogSection } from "@/pages/BacklogSection";
 
 const roleLabels: Record<MembershipRole, string> = {
   product_owner: "Product Owner",
@@ -155,6 +156,8 @@ export function ProjectPage({ projectId, isAdministrator }: { projectId: number;
           }
         />
       )}
+
+      <BacklogSection projectId={projectId} />
 
       {isAdministrator && (
         <section className="space-y-2">

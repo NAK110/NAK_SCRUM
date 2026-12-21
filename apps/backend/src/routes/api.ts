@@ -3,6 +3,7 @@ import { Router } from "express";
 import type { Controllers } from "../controllers";
 import { createPeopleRouter } from "./people";
 import { createProjectsRouter } from "./projects";
+import { createStoriesRouter } from "./stories";
 
 export function createApiRouter(controllers: Controllers) {
   const router = Router();
@@ -15,6 +16,7 @@ export function createApiRouter(controllers: Controllers) {
 
   router.use(createPeopleRouter(controllers.people));
   router.use(createProjectsRouter(controllers.projects));
+  router.use(createStoriesRouter(controllers.stories));
 
   return router;
 }

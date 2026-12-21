@@ -17,6 +17,8 @@ model Person {
   invitations     Invitation[] @relation("invitee")
   invitationsSent Invitation[] @relation("inviter")
   memberships     Membership[]
+  workItemsMade   WorkItem[]
+  historyEvents   HistoryEvent[]
 
   @@map("person")
 }
@@ -50,6 +52,7 @@ model Project {
   sprintLengthDays Int          @default(14) @map("sprint_length_days")
   nextItemNumber   Int          @default(1) @map("next_item_number")
   memberships      Membership[]
+  workItems        WorkItem[]
 
   @@map("project")
 }
@@ -66,6 +69,70 @@ model Membership {
   @@unique([projectId, personId])
   @@index([personId])
   @@map("membership")
+}
+
+enum WorkItemType {
+  epic
+  story
+  bug
+  task
+
+  @@map("work_item_type")
+}
+
+enum HistoryEventKind {
+  created
+  title_changed
+  description_changed
+  acceptance_criteria_changed
+
+  @@map("history_event_kind")
+}
+
+model WorkItem {
+  id                 Int                   @id @default(autoincrement())
+  projectId          Int                   @map("project_id")
+  project            Project               @relation(fields: [projectId], references: [id])
+  number             Int
+  type               WorkItemType
+  title              String
+  description        String                @default("")
+  createdById        Int                   @map("created_by_id")
+  createdBy          Person                @relation(fields: [createdById], references: [id])
+  backlogRank        String?               @map("backlog_rank")
+  version            Int                   @default(1)
+  acceptanceCriteria AcceptanceCriterion[]
+  historyEvents      HistoryEvent[]
+
+  @@unique([projectId, number])
+  @@index([projectId, backlogRank])
+  @@map("work_item")
+}
+
+model AcceptanceCriterion {
+  id         Int      @id @default(autoincrement())
+  workItemId Int      @map("work_item_id")
+  workItem   WorkItem @relation(fields: [workItemId], references: [id])
+  position   Int
+  text       String
+
+  @@unique([workItemId, position])
+  @@map("acceptance_criterion")
+}
+
+model HistoryEvent {
+  id         Int              @id @default(autoincrement())
+  workItemId Int              @map("work_item_id")
+  workItem   WorkItem         @relation(fields: [workItemId], references: [id])
+  actorId    Int              @map("actor_id")
+  actor      Person           @relation(fields: [actorId], references: [id])
+  kind       HistoryEventKind
+  oldValue   Json?            @map("old_value")
+  newValue   Json?            @map("new_value")
+  occurredAt DateTime         @map("occurred_at")
+
+  @@index([workItemId])
+  @@map("history_event")
 }
 
 model AuthUser {

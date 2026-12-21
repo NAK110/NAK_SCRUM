@@ -8,7 +8,7 @@ const sharedModules: Record<Layer, { typeOnly: string[]; any: string[] }> = {
   routes: { typeOnly: [], any: [] },
   controllers: { typeOnly: ["auth", "config"], any: [] },
   services: { typeOnly: [], any: [] },
-  repositories: { typeOnly: [], any: ["db"] },
+  repositories: { typeOnly: [], any: ["db", "generated"] },
 };
 
 const expressLayers: Layer[] = ["services", "repositories"];

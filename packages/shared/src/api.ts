@@ -65,6 +65,48 @@ export const CreateProjectBodySchema = z.object({
 });
 export const PersonIdBodySchema = z.object({ personId: z.number().int() });
 
+export const StoryContentSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(10000),
+  acceptanceCriteria: z.array(z.string().trim().min(1).max(1000)).max(50),
+});
+export type StoryContent = z.infer<typeof StoryContentSchema>;
+
+export const EditStoryBodySchema = StoryContentSchema.extend({ version: z.number().int().min(1) });
+export type EditStoryInput = z.infer<typeof EditStoryBodySchema>;
+
+export const HistoryKindSchema = z.enum([
+  "created",
+  "title_changed",
+  "description_changed",
+  "acceptance_criteria_changed",
+]);
+export type HistoryKind = z.infer<typeof HistoryKindSchema>;
+
+export const HistoryEntrySchema = z.object({
+  id: z.number().int(),
+  kind: HistoryKindSchema,
+  actor: z.object({ id: z.number().int(), name: z.string() }),
+  occurredAt: z.iso.datetime(),
+  oldValue: z.unknown(),
+  newValue: z.unknown(),
+});
+export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
+
+export const StorySchema = StoryContentSchema.extend({
+  key: z.string(),
+  version: z.number().int(),
+  canEdit: z.boolean(),
+  history: z.array(HistoryEntrySchema),
+});
+export type Story = z.infer<typeof StorySchema>;
+
+export const BacklogSchema = z.object({
+  canWrite: z.boolean(),
+  stories: z.array(z.object({ key: z.string(), title: z.string() })),
+});
+export type Backlog = z.infer<typeof BacklogSchema>;
+
 export const TestSignInRequestSchema = z.object({
   email: z.email(),
   name: z.string(),
@@ -98,13 +140,17 @@ export const apiContract = {
   replaceScrumMaster: post("/api/projects/:id/scrum-master", PersonIdBodySchema, ProjectSchema),
   addTeamMember: post("/api/projects/:id/members", PersonIdBodySchema, ProjectSchema),
   removeTeamMember: post("/api/projects/:id/members/remove", PersonIdBodySchema, ProjectSchema),
+  showBacklog: get("/api/projects/:id/backlog", BacklogSchema),
+  createStory: post("/api/projects/:id/stories", StoryContentSchema, StorySchema),
+  showWorkItem: get("/api/work-items/:id", StorySchema),
+  editStory: post("/api/work-items/:id/edit", EditStoryBodySchema, StorySchema),
 } as const;
 
 export type ApiResponse<R extends ApiRoute> = z.infer<R["response"]>;
 export type ApiBody<R extends ApiRoute> = R extends { body: infer B extends z.ZodType } ? z.infer<B> : undefined;
 
-export function pathFor(route: ApiRoute, id?: number): string {
-  return id === undefined ? route.path : route.path.replace(":id", String(id));
+export function pathFor(route: ApiRoute, id?: number | string): string {
+  return id === undefined ? route.path : route.path.replace(":id", encodeURIComponent(String(id)));
 }
 
 export function parseResponse<R extends ApiRoute>(route: R, data: unknown): ApiResponse<R> {

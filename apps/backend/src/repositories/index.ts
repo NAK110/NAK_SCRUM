@@ -4,10 +4,12 @@ import { membershipsRepository } from "./memberships";
 import { peopleRepository } from "./people";
 import { projectsRepository } from "./projects";
 import { sessionsRepository } from "./sessions";
+import { workItemsRepository } from "./work-items";
 
 export type { Tx } from "../db";
 export type { MembershipRecord } from "./memberships";
 export type { ProjectRow } from "./projects";
+export type { HistoryEventRecord, JsonValue, NewHistoryEvent, WorkItemRow } from "./work-items";
 export type { InvitationRecord, PersonChanges, PersonRecord, PersonRow } from "./people";
 
 export class UniqueViolation extends Error {
@@ -28,6 +30,7 @@ export function createRepositories(db: Db) {
     memberships: membershipsRepository,
     projects: projectsRepository,
     sessions: sessionsRepository,
+    workItems: workItemsRepository,
 
     // * A single read or write that needs no transaction of its own.
     connection: db satisfies Tx,

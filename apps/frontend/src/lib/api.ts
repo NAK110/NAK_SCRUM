@@ -18,7 +18,7 @@ export class RefusalError extends Error {
   }
 }
 
-type CallOptions<R extends ApiRoute> = { id?: number } & (ApiBody<R> extends undefined ? {} : { body?: ApiBody<R> });
+type CallOptions<R extends ApiRoute> = { id?: number | string } & (ApiBody<R> extends undefined ? {} : { body?: ApiBody<R> });
 
 export async function callApi<R extends ApiRoute>(route: R, options: CallOptions<R> = {} as CallOptions<R>): Promise<ApiResponse<R>> {
   const body = "body" in options ? options.body : undefined;
@@ -75,4 +75,14 @@ export const directoryQuery = {
 export const projectQuery = (id: number) => ({
   queryKey: ["projects", id],
   queryFn: () => callApi(apiContract.showProject, { id }),
+});
+
+export const backlogQuery = (projectId: number) => ({
+  queryKey: ["projects", projectId, "backlog"],
+  queryFn: () => callApi(apiContract.showBacklog, { id: projectId }),
+});
+
+export const workItemQuery = (key: string) => ({
+  queryKey: ["work-items", key],
+  queryFn: () => callApi(apiContract.showWorkItem, { id: key }),
 });

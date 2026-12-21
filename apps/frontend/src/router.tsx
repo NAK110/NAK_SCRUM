@@ -14,6 +14,7 @@ import { HomePage } from "@/pages/HomePage";
 import { PeoplePage } from "@/pages/PeoplePage";
 import { ProjectPage } from "@/pages/ProjectPage";
 import { SignInPage } from "@/pages/SignInPage";
+import { WorkItemPage } from "@/pages/WorkItemPage";
 
 type RouterContext = { queryClient: QueryClient };
 
@@ -72,6 +73,19 @@ const projectRoute = createRoute({
   },
 });
 
+const workItemRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/work-items/$key",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (!me) throw redirect({ to: "/sign-in" });
+  },
+  component: function WorkItem() {
+    const { key } = workItemRoute.useParams();
+    return <WorkItemPage workItemKey={key} />;
+  },
+});
+
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sign-in",
@@ -88,7 +102,7 @@ const signInRoute = createRoute({
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
-    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, signInRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, workItemRoute, signInRoute]),
     context: { queryClient },
   });
 }

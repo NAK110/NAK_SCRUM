@@ -6,6 +6,7 @@ import { createConfigController } from "./config";
 import { meController } from "./me";
 import { createPeopleController } from "./people";
 import { createProjectsController } from "./projects";
+import { createStoriesController } from "./stories";
 
 type ControllerDependencies = { config: Config; services: Services; auth: Auth };
 
@@ -16,9 +17,11 @@ export function createControllers({ config, services, auth }: ControllerDependen
     me: meController,
     people: createPeopleController(services),
     projects: createProjectsController(services),
+    stories: createStoriesController(services),
   };
 }
 
 export type Controllers = ReturnType<typeof createControllers>;
 export type PeopleController = Controllers["people"];
 export type ProjectsController = Controllers["projects"];
+export type StoriesController = Controllers["stories"];

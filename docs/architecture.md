@@ -336,7 +336,9 @@ The services check everything first. These constraints also protect the data whe
 | One Product Owner and one Scrum Master per Project | Unique `project_id` and `role` on `MEMBERSHIP` where the role is one of those two and `removed_at` is null |
 | One pending Invitation per person | Unique `person_id` on `INVITATION` where `accepted_at` and `cancelled_at` are null |
 | One Membership per person per Project | Unique `project_id` and `person_id` on `MEMBERSHIP` |
-| Keys are never reused | Unique `project_id` and `number` on `WORK_ITEM` |
+| Keys are never reused | Unique `project_id` and `number` on `WORK_ITEM`. A new number comes from an increment of `PROJECT.next_item_number`, which locks the Project row, so two Stories created at once get different numbers |
+| History can't be edited | A trigger on `HISTORY_EVENT` refuses every update and delete |
+| Two people can't overwrite each other | A save matches `WORK_ITEM` on its `version` and adds 1, so a second save of the same version changes no row and is refused |
 | Fields fit the type | Checks on `WORK_ITEM`, for example that a Task has a `story_id` and an Epic has no `sprint_id` |
 | A Sprint length is positive | Check that `sprint_length_days` is greater than 0 |
 | Story Points are allowed values | Check that `story_points` is 1, 2, 3, 5, 8, or 13 |

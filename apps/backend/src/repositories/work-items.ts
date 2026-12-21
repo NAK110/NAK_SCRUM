@@ -1,0 +1,120 @@
+import type { HistoryKind } from "@nak/shared";
+import { Prisma } from "../generated/prisma/client";
+import type { Tx } from "../db";
+
+export type JsonValue = Prisma.JsonValue;
+
+export type HistoryEventRecord = {
+  id: number;
+  kind: HistoryKind;
+  oldValue: JsonValue;
+  newValue: JsonValue;
+  occurredAt: Date;
+  actor: { id: number; name: string };
+};
+
+export type WorkItemRow = {
+  id: number;
+  number: number;
+  title: string;
+  description: string;
+  version: number;
+  project: { id: number; key: string };
+  acceptanceCriteria: { text: string }[];
+  historyEvents: HistoryEventRecord[];
+};
+
+export type NewHistoryEvent = {
+  workItemId: number;
+  actorId: number;
+  kind: HistoryKind;
+  oldValue: JsonValue;
+  newValue: JsonValue;
+  occurredAt: Date;
+};
+
+const withDetails = {
+  project: { select: { id: true, key: true } },
+  acceptanceCriteria: { orderBy: { position: "asc" as const }, select: { text: true } },
+  historyEvents: {
+    orderBy: { id: "asc" as const },
+    include: { actor: { select: { id: true, name: true } } },
+  },
+};
+
+// * A SQL NULL and a JSON null are different in a JSONB column, and Prisma wants the choice spelled out.
+const toJsonInput = (value: JsonValue) => (value === null ? Prisma.DbNull : value);
+
+export const workItemsRepository = {
+  async takeNextNumber(tx: Tx, projectId: number): Promise<number> {
+    // * The update locks the Project row until the transaction ends, so two creations never read the same counter.
+    const project = await tx.project.update({
+      where: { id: projectId },
+      data: { nextItemNumber: { increment: 1 } },
+      select: { nextItemNumber: true },
+    });
+    return project.nextItemNumber - 1;
+  },
+
+  async createStory(
+    tx: Tx,
+    data: {
+      projectId: number;
+      number: number;
+      title: string;
+      description: string;
+      createdById: number;
+      backlogRank: string;
+    },
+  ): Promise<number> {
+    return (await tx.workItem.create({ data: { ...data, type: "story" }, select: { id: true } })).id;
+  },
+
+  findByKey(tx: Tx, projectKey: string, number: number): Promise<WorkItemRow | null> {
+    return tx.workItem.findFirst({ where: { number, project: { key: projectKey } }, include: withDetails });
+  },
+
+  findById(tx: Tx, id: number): Promise<WorkItemRow | null> {
+    return tx.workItem.findUnique({ where: { id }, include: withDetails });
+  },
+
+  listBacklog(tx: Tx, projectId: number): Promise<{ number: number; title: string; project: { key: string } }[]> {
+    return tx.workItem.findMany({
+      where: { projectId, type: "story" },
+      orderBy: { backlogRank: "asc" },
+      select: { number: true, title: true, project: { select: { key: true } } },
+    });
+  },
+
+  // * Matching on the version makes a second save of the same version change nothing, so it can be refused.
+  // ! This relies on PostgreSQL's default READ COMMITTED level: the second writer waits for the row lock, then re-checks the version and matches no row. A stricter level would raise a serialization error instead.
+  async saveIfVersion(
+    tx: Tx,
+    id: number,
+    version: number,
+    changes: { title: string; description: string },
+  ): Promise<boolean> {
+    const saved = await tx.workItem.updateMany({
+      where: { id, version },
+      data: { ...changes, version: { increment: 1 } },
+    });
+    return saved.count > 0;
+  },
+
+  async replaceCriteria(tx: Tx, workItemId: number, texts: string[]): Promise<void> {
+    await tx.acceptanceCriterion.deleteMany({ where: { workItemId } });
+    await tx.acceptanceCriterion.createMany({
+      data: texts.map((text, position) => ({ workItemId, position, text })),
+    });
+  },
+
+  async addHistory(tx: Tx, events: NewHistoryEvent[]): Promise<void> {
+    await tx.historyEvent.createMany({
+      data: events.map((event) => ({
+        ...event,
+        oldValue: toJsonInput(event.oldValue),
+        newValue: toJsonInput(event.newValue),
+      })),
+    });
+  },
+};
