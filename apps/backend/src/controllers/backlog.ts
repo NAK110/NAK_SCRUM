@@ -2,7 +2,7 @@ import { apiContract } from "@nak/shared";
 import type { Request, Response } from "express";
 import type { Services } from "../services";
 import { actorOf } from "./actor";
-import { keyParam } from "./params";
+import { keyParam, normalizeKey } from "./params";
 import { sendResult } from "./send";
 
 export function createBacklogController(services: Services) {
@@ -20,7 +20,7 @@ export function createBacklogController(services: Services) {
     async rank(req: Request, res: Response) {
       const body = apiContract.rankBacklogItem.body.safeParse(req.body);
       if (!body.success) return void res.status(400).json({ error: "invalid_request" });
-      const afterKey = body.data.afterKey?.toUpperCase() ?? null;
+      const afterKey = body.data.afterKey ? normalizeKey(body.data.afterKey) : null;
       sendResult(res, apiContract.rankBacklogItem, await services.rankBacklogItem(actorOf(res), keyParam(req), afterKey));
     },
   };

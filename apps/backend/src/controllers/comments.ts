@@ -2,9 +2,8 @@ import { apiContract } from "@nak/shared";
 import type { Request, Response } from "express";
 import type { Services } from "../services";
 import { actorOf } from "./actor";
+import { keyParam } from "./params";
 import { sendRefusal, sendResult } from "./send";
-
-const keyParam = (req: Request) => String(req.params.id).toUpperCase();
 
 function commentIdParam(req: Request, res: Response): number | null {
   const id = Number(req.params.id);

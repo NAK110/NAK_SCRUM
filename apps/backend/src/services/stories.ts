@@ -170,7 +170,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
         if (!row || row.type !== "story") return refuse("NotFound");
 
         const project = await projects.findRowById(tx, row.project.id);
-        const role = project ? roleIn(project, actor) : undefined;
+        const role = roleIn(project, actor);
         const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
         if (row.archivedAt) return refuse("ItemArchived");

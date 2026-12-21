@@ -58,7 +58,7 @@ export function createBugServices(repositories: Repositories): BugServices {
         if (!row) return refuse("NotFound");
 
         const project = await projects.findRowById(tx, row.project.id);
-        const role = project ? roleIn(project, actor) : undefined;
+        const role = roleIn(project, actor);
         if (!role) return refuse("NotProjectMember");
         if (row.type !== "bug") return refuse("NotFound");
         if (!canEditBug(role, actor, row)) return refuse("NotBugReporterProductOwnerOrScrumMaster");

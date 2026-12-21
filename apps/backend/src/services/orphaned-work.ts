@@ -3,7 +3,7 @@ import type { Repositories } from "../repositories";
 import { isActiveTeamMember } from "./assignments";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
-import { keyOf, roleIn } from "./work-item-views";
+import { isScrumMaster, keyOf, roleIn } from "./work-item-views";
 
 export type OrphanedWorkServices = {
   listOrphanedWork(actor: Actor, projectId: number): Promise<Result<OrphanedWork>>;
@@ -18,7 +18,7 @@ export function createOrphanedWorkServices({ projects, workItems, transaction }:
         if (!project) return refuse("NotFound");
         const role = roleIn(project, actor);
         if (!role) return refuse("NotProjectMember");
-        if (role !== "scrum_master") return refuse("NotScrumMaster");
+        if (!isScrumMaster(role)) return refuse("NotScrumMaster");
 
         const assigned = await workItems.listOpenAssigned(tx, projectId);
         const items = assigned.flatMap((row) => {

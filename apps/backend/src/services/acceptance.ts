@@ -31,7 +31,7 @@ export function createAcceptanceServices(repositories: Repositories): Acceptance
     const found = await findByKey(tx, key);
     if (!found) return refuse("NotFound");
     const project = await projects.findRowById(tx, found.project.id);
-    const role = project ? roleIn(project, actor) : undefined;
+    const role = roleIn(project, actor);
     if (!role) return refuse("NotProjectMember");
     if (!canDecideAcceptance(role)) return refuse("NotProductOwner");
 

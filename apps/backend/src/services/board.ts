@@ -6,7 +6,7 @@ import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { createNotifier, holderOf } from "./notifier";
 import { createWorkItemAccess } from "./work-item-access";
-import { keyOf as keyOfRow, roleIn } from "./work-item-views";
+import { isScrumMaster, keyOf, roleIn } from "./work-item-views";
 
 export type BoardServices = {
   showBoard(actor: Actor, projectId: number, filter: { assigneeId?: number }): Promise<Result<Board>>;
@@ -15,7 +15,7 @@ export type BoardServices = {
 
 // * ADR 0001 and the Board rule: the Scrum Master moves any card, and a Team Member moves only the cards assigned to them.
 export const canMoveCard = (role: MembershipRole | undefined, actor: Actor, assignee: { id: number } | null) =>
-  role === "scrum_master" || (role === "team_member" && assignee?.id === actor.id);
+  isScrumMaster(role) || (role === "team_member" && assignee?.id === actor.id);
 
 // * A Task counts as open until it is Done. An Archived Task doesn't count, because it is out of use.
 export const openTasksOf = (row: Pick<WorkItemRow, "tasks"> & { project: { key: string } }) =>
@@ -25,7 +25,7 @@ export const openTasksOf = (row: Pick<WorkItemRow, "tasks"> & { project: { key: 
 
 function cardOfRow(row: WorkItemRow, role: MembershipRole | undefined, actor: Actor): BoardCard {
   return {
-    key: keyOfRow(row),
+    key: keyOf(row),
     title: row.title,
     type: row.type as BoardCard["type"],
     status: row.status,
@@ -55,9 +55,9 @@ export function createBoardServices(repositories: Repositories): BoardServices {
         const active = await board.findActive(tx, projectId);
         if (!active) return ok({ sprint: null, people: [], cards: [] });
 
-        const keyOf = (card: BoardCardRow) => `${active.projectKey}-${card.number}`;
+        const projectRef = { key: active.projectKey };
         const cardOf = (card: BoardCardRow, type: BoardCard["type"], storyKey: string | null): BoardCard => ({
-          key: keyOf(card),
+          key: keyOf({ number: card.number, project: projectRef }),
           title: card.title,
           type,
           status: card.status,
@@ -71,7 +71,7 @@ export function createBoardServices(repositories: Repositories): BoardServices {
 
         const cards = active.items.flatMap((item) => [
           cardOf(item, item.type, null),
-          ...item.tasks.map((task) => cardOf(task, "task", keyOf(item))),
+          ...item.tasks.map((task) => cardOf(task, "task", keyOf({ number: item.number, project: projectRef }))),
         ]);
         const people = new Map(cards.flatMap((card) => (card.assignee ? [[card.assignee.id, card.assignee] as const] : [])));
         const shown = filter.assigneeId === undefined ? cards : cards.filter((card) => card.assignee?.id === filter.assigneeId);
@@ -89,7 +89,7 @@ export function createBoardServices(repositories: Repositories): BoardServices {
         const found = await findByKey(tx, key);
         if (!found) return refuse("NotFound");
         const project = await projects.findRowById(tx, found.project.id);
-        const role = project ? roleIn(project, actor) : undefined;
+        const role = roleIn(project, actor);
         if (!role) return refuse("NotProjectMember");
 
         // * The Project lock makes a move wait for creating a Task and for other moves. The row is read again once the lock is held, so every check below sees the Statuses and Tasks as they are now.

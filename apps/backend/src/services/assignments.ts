@@ -5,7 +5,7 @@ import { refuse, type Result } from "./result";
 import { createNotifier } from "./notifier";
 import { createWorkItemAccess } from "./work-item-access";
 import { asSpan, fitsWithin } from "./timelines";
-import { roleIn } from "./work-item-views";
+import { isScrumMaster, roleIn } from "./work-item-views";
 
 export type AssignmentServices = {
   assignWorkItem(actor: Actor, key: string, assigneeId: number, now: Date): Promise<Result<WorkItem>>;
@@ -33,9 +33,9 @@ export function createAssignmentServices(repositories: Repositories): Assignment
         if (!row) return refuse("NotFound");
 
         const project = await projects.findRowById(tx, row.project.id);
-        const role = project ? roleIn(project, actor) : undefined;
+        const role = roleIn(project, actor);
         if (!project || !role) return refuse("NotProjectMember");
-        if (role !== "scrum_master") return refuse("NotScrumMaster");
+        if (!isScrumMaster(role)) return refuse("NotScrumMaster");
         if (row.type === "epic") return refuse("EpicsHaveNoAssignee");
         if (row.archivedAt) return refuse("ItemArchived");
         if (sprintOf(row)?.state === "closed") return refuse("SprintClosed");
@@ -65,9 +65,9 @@ export function createAssignmentServices(repositories: Repositories): Assignment
         if (!found) return refuse("NotFound");
 
         const project = await projects.findRowById(tx, found.project.id);
-        const role = project ? roleIn(project, actor) : undefined;
+        const role = roleIn(project, actor);
         if (!role) return refuse("NotProjectMember");
-        if (role !== "scrum_master") return refuse("NotScrumMaster");
+        if (!isScrumMaster(role)) return refuse("NotScrumMaster");
 
         // * The Project lock makes this wait for starting the Sprint and for changing its dates, and the row is read again once the lock is held.
         await workItems.lockProject(tx, found.project.id);

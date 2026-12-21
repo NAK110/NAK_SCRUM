@@ -27,7 +27,7 @@ export function createBlockedServices(repositories: Repositories): BlockedServic
     const found = await findByKey(tx, key);
     if (!found) return refuse("NotFound");
     const project = await projects.findRowById(tx, found.project.id);
-    const role = project ? roleIn(project, actor) : undefined;
+    const role = roleIn(project, actor);
     if (!project || !role) return refuse("NotProjectMember");
 
     await workItems.lockProject(tx, found.project.id);

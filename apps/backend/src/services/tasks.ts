@@ -2,7 +2,8 @@ import type { EditTaskInput, MembershipRole, Task, TaskContent } from "@nak/shar
 import type { NewHistoryEvent, Repositories, Tx, WorkItemRow } from "../repositories";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
-import { canWriteTasks, isOpenForTasks, parseKey, roleIn, toTask } from "./work-item-views";
+import { createWorkItemAccess } from "./work-item-access";
+import { canWriteTasks, isOpenForTasks, roleIn, toTask } from "./work-item-views";
 
 export type TaskServices = {
   createTask(actor: Actor, storyKey: string, content: TaskContent, now: Date): Promise<Result<Task>>;
@@ -27,15 +28,11 @@ function changesBetween(row: WorkItemRow, input: TaskContent): Pick<NewHistoryEv
 
 export function createTaskServices(repositories: Repositories): TaskServices {
   const { projects, workItems, transaction } = repositories;
-
-  async function findByKey(tx: Tx, key: string) {
-    const parsed = parseKey(key);
-    return parsed ? workItems.findByKey(tx, parsed.projectKey, parsed.number) : null;
-  }
+  const { findByKey } = createWorkItemAccess(repositories);
 
   async function roleOf(tx: Tx, actor: Actor, projectId: number) {
     const project = await projects.findRowById(tx, projectId);
-    return project ? roleIn(project, actor) : undefined;
+    return roleIn(project, actor);
   }
 
   return {

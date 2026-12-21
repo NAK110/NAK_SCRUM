@@ -2,7 +2,7 @@ import { apiContract } from "@nak/shared";
 import type { Request, Response } from "express";
 import type { Services } from "../services";
 import { actorOf } from "./actor";
-import { projectIdParam } from "./params";
+import { normalizeKey, projectIdParam } from "./params";
 import { sendResult } from "./send";
 
 function sprintIdParam(req: Request, res: Response): number | null {
@@ -39,7 +39,7 @@ export function createSprintsController(services: Services) {
       const body = apiContract.addToSprint.body.safeParse(req.body);
       if (!body.success) return void res.status(400).json({ error: "invalid_request" });
       const { key, assigneeId, timeline } = body.data;
-      sendResult(res, apiContract.addToSprint, await services.addToSprint(actorOf(res), sprintId, key.toUpperCase(), { now: new Date(), assigneeId, timeline }));
+      sendResult(res, apiContract.addToSprint, await services.addToSprint(actorOf(res), sprintId, normalizeKey(key), { now: new Date(), assigneeId, timeline }));
     },
 
     async removeItem(req: Request, res: Response) {
@@ -47,7 +47,7 @@ export function createSprintsController(services: Services) {
       if (sprintId === null) return;
       const body = apiContract.removeFromSprint.body.safeParse(req.body);
       if (!body.success) return void res.status(400).json({ error: "invalid_request" });
-      sendResult(res, apiContract.removeFromSprint, await services.removeFromSprint(actorOf(res), sprintId, body.data.key.toUpperCase(), new Date()));
+      sendResult(res, apiContract.removeFromSprint, await services.removeFromSprint(actorOf(res), sprintId, normalizeKey(body.data.key), new Date()));
     },
 
     async orphanedWork(req: Request, res: Response) {

@@ -20,7 +20,7 @@ export function createArchiveServices(repositories: Repositories): ArchiveServic
         if (!row) return refuse("NotFound");
 
         const project = await projects.findRowById(tx, row.project.id);
-        const role = project ? roleIn(project, actor) : undefined;
+        const role = roleIn(project, actor);
         if (!role) return refuse("NotProjectMember");
         if (!canArchive(role, { type: row.type, archivedAt: null })) {
           return refuse(row.type === "task" ? "NotScrumMaster" : "NotProductOwnerOrScrumMaster");

@@ -11,18 +11,20 @@ export function parseKey(key: string): { projectKey: string; number: number } | 
 
 export const keyOf = (row: { number: number; project: { key: string } }) => `${row.project.key}-${row.number}`;
 
-export const roleIn = (project: { memberships: { personId: number; role: MembershipRole }[] }, actor: Actor) =>
-  project.memberships.find((member) => member.personId === actor.id)?.role;
+export const roleIn = (project: { memberships: { personId: number; role: MembershipRole }[] } | null | undefined, actor: Actor) =>
+  project?.memberships.find((member) => member.personId === actor.id)?.role;
+
+export const isScrumMaster = (role: MembershipRole | undefined) => role === "scrum_master";
 
 export const canWriteStories = (role: MembershipRole | undefined) =>
   role === "product_owner" || role === "scrum_master";
 
 export const canWriteTasks = (role: MembershipRole | undefined) =>
-  role === "scrum_master" || role === "team_member";
+  isScrumMaster(role) || role === "team_member";
 
 export const canArchive = (role: MembershipRole | undefined, row: Pick<WorkItemRow, "type" | "archivedAt">) => {
   if (row.archivedAt) return false;
-  return row.type === "task" ? role === "scrum_master" : canWriteStories(role);
+  return row.type === "task" ? isScrumMaster(role) : canWriteStories(role);
 };
 
 export const canEditBug = (role: MembershipRole | undefined, actor: Actor, row: Pick<WorkItemRow, "createdById">) =>
@@ -36,11 +38,11 @@ export const bottomRank = rankAt;
 export const isOpenForTasks = (row: Pick<WorkItemRow, "status">) =>
   row.status !== "in_review" && row.status !== "done";
 
-export const canSetStoryPoints = (role: MembershipRole | undefined) => role === "scrum_master";
+export const canSetStoryPoints = isScrumMaster;
 
 // * ADR 0001: only the Scrum Master sets an Assignee or a Timeline.
 export const canAssign = (role: MembershipRole | undefined, row: Pick<WorkItemRow, "archivedAt">) =>
-  role === "scrum_master" && !row.archivedAt;
+  isScrumMaster(role) && !row.archivedAt;
 
 type ReadinessRow = Pick<WorkItemRow, "type" | "description" | "stepsToReproduce" | "storyPoints"> & {
   criteriaCount: number;

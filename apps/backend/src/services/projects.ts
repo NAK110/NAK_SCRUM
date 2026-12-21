@@ -3,6 +3,7 @@ import { UniqueViolation, type ProjectRow, type Repositories, type Tx } from "..
 import { createAdministratorAccess } from "./access";
 import { statusOf, type Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
+import { isScrumMaster, roleIn } from "./work-item-views";
 
 export type CreateProjectInput = {
   name: string;
@@ -77,8 +78,7 @@ export function createProjectServices(repositories: Repositories): ProjectServic
       await projects.lockById(tx, projectId);
       const project = await projects.findRowById(tx, projectId);
       if (!project) return refuse("NotFound");
-      const own = project.memberships.find((member) => member.personId === actor.id);
-      if (own?.role !== "scrum_master") return refuse("NotScrumMaster");
+      if (!isScrumMaster(roleIn(project, actor))) return refuse("NotScrumMaster");
       return action(tx);
     });
   }

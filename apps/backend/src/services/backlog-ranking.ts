@@ -45,7 +45,7 @@ export function createBacklogRankingServices(repositories: Repositories): Backlo
         if (!row) return refuse("NotFound");
 
         const project = await projects.findRowById(tx, row.project.id);
-        const role = project ? roleIn(project, actor) : undefined;
+        const role = roleIn(project, actor);
         if (!role) return refuse("NotProjectMember");
         if (role !== "product_owner") return refuse("NotProductOwner");
         if (!isRankable(row)) return refuse("NotFound");

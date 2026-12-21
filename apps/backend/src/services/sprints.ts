@@ -10,7 +10,7 @@ import { ok, refuse, type Result } from "./result";
 import { endDateFor } from "./sprint-dates";
 import { clearTimelines, fitsWithin } from "./timelines";
 import { createWorkItemAccess } from "./work-item-access";
-import { keyOf, readinessOf, roleIn } from "./work-item-views";
+import { isScrumMaster, keyOf, readinessOf, roleIn } from "./work-item-views";
 
 // * Adding to an active Sprint is a Scope Change, so it carries the Assignee and Timeline and the time it happened. A planned Sprint ignores the Assignee and Timeline.
 export type ScopeChangeInput = { now: Date; assigneeId?: number; timeline?: Timeline };
@@ -114,7 +114,7 @@ export function createSprintServices(repositories: Repositories): SprintServices
     if (!project) return refuse("NotFound");
     const role = roleIn(project, actor);
     if (!role) return refuse("NotProjectMember");
-    return role === "scrum_master" ? ok(project) : refuse("NotScrumMaster");
+    return isScrumMaster(role) ? ok(project) : refuse("NotScrumMaster");
   }
 
   // * Items move in and out of a Sprint only while it is planned. Changes to an active Sprint are Scope Changes and have their own rules.
@@ -183,7 +183,7 @@ export function createSprintServices(repositories: Repositories): SprintServices
         if (!role && !(await isAdministrator(tx, actor))) return refuse("NotProjectMember");
 
         const rows = await sprints.listRowsByProject(tx, projectId);
-        return ok({ canPlan: role === "scrum_master", sprints: rows.map(toSprint) });
+        return ok({ canPlan: isScrumMaster(role), sprints: rows.map(toSprint) });
       }),
 
     addToSprint: (actor, sprintId, key, change) =>

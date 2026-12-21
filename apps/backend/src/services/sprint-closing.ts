@@ -6,7 +6,7 @@ import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { toSprint } from "./sprints";
 import { clearTimelines } from "./timelines";
-import { keyOf, roleIn } from "./work-item-views";
+import { isScrumMaster, keyOf, roleIn } from "./work-item-views";
 
 export type SprintClosingServices = {
   closeSprint(actor: Actor, sprintId: number, destinations: SprintDestinationChoice[], now: Date): Promise<Result<Sprint>>;
@@ -21,9 +21,9 @@ export function createSprintClosingServices(repositories: Repositories): SprintC
         const found = await sprints.findRecordById(tx, sprintId);
         if (!found) return refuse("NotFound");
         const project = await projects.findRowById(tx, found.projectId);
-        const role = project ? roleIn(project, actor) : undefined;
+        const role = roleIn(project, actor);
         if (!project || !role) return refuse("NotProjectMember");
-        if (role !== "scrum_master") return refuse("NotScrumMaster");
+        if (!isScrumMaster(role)) return refuse("NotScrumMaster");
 
         // ! The Project lock is taken before the state is read, so a close waits for any change to the Sprint's items and acts on what they are now.
         await workItems.lockProject(tx, project.id);

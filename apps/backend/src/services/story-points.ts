@@ -21,7 +21,7 @@ export function createStoryPointServices(repositories: Repositories): StoryPoint
         if (!row) return refuse("NotFound");
 
         const project = await projects.findRowById(tx, row.project.id);
-        const role = project ? roleIn(project, actor) : undefined;
+        const role = roleIn(project, actor);
         if (!role) return refuse("NotProjectMember");
         if (!canSetStoryPoints(role)) return refuse("NotScrumMaster");
         if (row.type !== "story" && row.type !== "bug") return refuse("OnlyStoriesAndBugsHaveStoryPoints");
