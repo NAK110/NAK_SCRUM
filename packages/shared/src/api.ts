@@ -29,6 +29,42 @@ export const InvitePersonBodySchema = z.object({ email: z.email() });
 export const SetAdministratorBodySchema = z.object({ isAdministrator: z.boolean() });
 export const NothingSchema = z.object({});
 
+export const MembershipRoleSchema = z.enum(["product_owner", "scrum_master", "team_member"]);
+export type MembershipRole = z.infer<typeof MembershipRoleSchema>;
+
+export const ProjectMemberSchema = z.object({
+  personId: z.number().int(),
+  name: z.string(),
+  email: z.string(),
+  role: MembershipRoleSchema,
+});
+export type ProjectMember = z.infer<typeof ProjectMemberSchema>;
+
+export const ProjectSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  key: z.string(),
+  sprintLengthDays: z.number().int(),
+  myRole: MembershipRoleSchema.nullable(),
+  members: z.array(ProjectMemberSchema),
+});
+export type Project = z.infer<typeof ProjectSchema>;
+
+export const DirectorySchema = z.object({
+  people: z.array(PersonSchema.pick({ id: true, name: true, email: true })),
+});
+
+export const ProjectsSchema = z.object({ projects: z.array(ProjectSchema) });
+
+export const CreateProjectBodySchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  key: z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/),
+  sprintLengthDays: z.number().int().min(1).max(28).optional(),
+  productOwnerId: z.number().int(),
+  scrumMasterId: z.number().int(),
+});
+export const PersonIdBodySchema = z.object({ personId: z.number().int() });
+
 export const TestSignInRequestSchema = z.object({
   email: z.email(),
   name: z.string(),
@@ -54,6 +90,14 @@ export const apiContract = {
   setAdministrator: post("/api/people/:id/administrator", SetAdministratorBodySchema, PersonListItemSchema),
   deactivatePerson: post("/api/people/:id/deactivate", NothingSchema, PersonListItemSchema),
   reactivatePerson: post("/api/people/:id/reactivate", NothingSchema, PersonListItemSchema),
+  listDirectory: get("/api/directory", DirectorySchema),
+  listProjects: get("/api/projects", ProjectsSchema),
+  createProject: post("/api/projects", CreateProjectBodySchema, ProjectSchema),
+  showProject: get("/api/projects/:id", ProjectSchema),
+  replaceProductOwner: post("/api/projects/:id/product-owner", PersonIdBodySchema, ProjectSchema),
+  replaceScrumMaster: post("/api/projects/:id/scrum-master", PersonIdBodySchema, ProjectSchema),
+  addTeamMember: post("/api/projects/:id/members", PersonIdBodySchema, ProjectSchema),
+  removeTeamMember: post("/api/projects/:id/members/remove", PersonIdBodySchema, ProjectSchema),
 } as const;
 
 export type ApiResponse<R extends ApiRoute> = z.infer<R["response"]>;

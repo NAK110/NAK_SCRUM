@@ -18,6 +18,11 @@ export function createPeopleController(services: Services) {
       sendResult(res, apiContract.listPeople, result.ok ? { ok: true, value: { people: result.value } } : result);
     },
 
+    async directory(_req: Request, res: Response) {
+      const result = await services.listDirectory(actorOf(res));
+      sendResult(res, apiContract.listDirectory, result.ok ? { ok: true, value: { people: result.value } } : result);
+    },
+
     async invite(req: Request, res: Response) {
       const body = apiContract.invitePerson.body.safeParse(req.body);
       if (!body.success) return void res.status(400).json({ error: "invalid_request" });

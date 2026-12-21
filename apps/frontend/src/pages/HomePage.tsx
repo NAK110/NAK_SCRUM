@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { Person } from "@nak/shared";
 import { Button } from "@/components/ui/button";
 import { authClient, configQuery } from "@/lib/api";
+import { ProjectsSection } from "@/pages/ProjectsSection";
 
 export function HomePage({ person }: { person: Person }) {
   const { data: config } = useQuery(configQuery);
@@ -31,6 +32,7 @@ export function HomePage({ person }: { person: Person }) {
           </Button>
         </div>
       </header>
+      <ProjectsSection isAdministrator={person.isAdministrator} />
     </div>
   );
 }

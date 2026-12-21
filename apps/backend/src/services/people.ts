@@ -1,5 +1,6 @@
 import type { PersonListItem } from "@nak/shared";
 import { UniqueViolation, type PersonChanges, type PersonRow, type Repositories, type Tx } from "../repositories";
+import { createAdministratorAccess } from "./access";
 import { type Actor, toListItem, statusOf } from "./person";
 import { ok, refuse, type Result } from "./result";
 
@@ -10,16 +11,12 @@ export type PeopleServices = {
   deactivatePerson(actor: Actor, personId: number, now: Date): Promise<Result<PersonListItem>>;
   reactivatePerson(actor: Actor, personId: number): Promise<Result<PersonListItem>>;
   listPeople(actor: Actor): Promise<Result<PersonListItem[]>>;
+  listDirectory(actor: Actor): Promise<Result<{ id: number; name: string; email: string }[]>>;
 };
 
 export function createPeopleServices(repositories: Repositories): PeopleServices {
   const { people, invitations, sessions } = repositories;
-
-  async function requireAdministrator(tx: Tx, actor: Actor): Promise<Result<null>> {
-    const row = await people.findById(tx, actor.id);
-    if (!row || row.deactivatedAt || !row.isAdministrator) return refuse("NotAdministrator");
-    return ok(null);
-  }
+  const { asAdministrator } = createAdministratorAccess(repositories);
 
   async function isLastSignedInAdministrator(tx: Tx, personId: number): Promise<boolean> {
     // * FOR UPDATE makes two Administrators who step down at the same moment wait for each other.
@@ -28,13 +25,6 @@ export function createPeopleServices(repositories: Repositories): PeopleServices
     const administrators = await people.findAdministratorRows(tx);
     const active = administrators.filter((row) => statusOf(row) === "active");
     return active.length === 1 && active[0]?.id === personId;
-  }
-
-  async function asAdministrator<T>(actor: Actor, action: (tx: Tx) => Promise<Result<T>>): Promise<Result<T>> {
-    return repositories.transaction(async (tx) => {
-      const permitted = await requireAdministrator(tx, actor);
-      return permitted.ok ? action(tx) : permitted;
-    });
   }
 
   async function withPerson(
@@ -102,6 +92,13 @@ export function createPeopleServices(repositories: Repositories): PeopleServices
 
     reactivatePerson: (actor, personId) =>
       asAdministrator(actor, (tx) => withPerson(tx, personId, () => saved(tx, personId, { deactivatedAt: null }))),
+
+    listDirectory: () =>
+      repositories.transaction(async (tx) => {
+        const rows = await people.listRows(tx);
+        const available = rows.filter((row) => ["active", "invited"].includes(statusOf(row)));
+        return ok(available.map(({ id, name, email }) => ({ id, name, email })));
+      }),
 
     listPeople: (actor) =>
       asAdministrator(actor, async (tx) => {

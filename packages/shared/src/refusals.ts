@@ -10,6 +10,12 @@ export const RefusalNameSchema = z.enum([
   "PersonAlreadyExists",
   "InvitationNotPending",
   "LastAdministrator",
+  "ProjectKeyTaken",
+  "NotProjectMember",
+  "NotScrumMaster",
+  "PersonAlreadyMember",
+  "PersonHoldsAnotherRole",
+  "NotTeamMember",
 ]);
 
 export type RefusalName = z.infer<typeof RefusalNameSchema>;

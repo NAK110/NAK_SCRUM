@@ -21,7 +21,7 @@ export const rules = createServices({ repositories: createRepositories(db), firs
 
 export async function resetDatabase() {
   await db.$executeRawUnsafe(
-    'TRUNCATE TABLE "session", "account", "verification", "user", "person" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "session", "account", "verification", "user", "person", "project" RESTART IDENTITY CASCADE',
   );
 }
 

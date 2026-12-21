@@ -61,3 +61,18 @@ export const peopleQuery = {
   queryKey: ["people"],
   queryFn: () => callApi(apiContract.listPeople),
 };
+
+export const projectsQuery = {
+  queryKey: ["projects"],
+  queryFn: () => callApi(apiContract.listProjects),
+};
+
+export const directoryQuery = {
+  queryKey: ["directory"],
+  queryFn: () => callApi(apiContract.listDirectory),
+};
+
+export const projectQuery = (id: number) => ({
+  queryKey: ["projects", id],
+  queryFn: () => callApi(apiContract.showProject, { id }),
+});

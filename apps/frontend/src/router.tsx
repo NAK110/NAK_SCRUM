@@ -12,6 +12,7 @@ import { z } from "zod";
 import { configQuery, meQuery } from "@/lib/api";
 import { HomePage } from "@/pages/HomePage";
 import { PeoplePage } from "@/pages/PeoplePage";
+import { ProjectPage } from "@/pages/ProjectPage";
 import { SignInPage } from "@/pages/SignInPage";
 
 type RouterContext = { queryClient: QueryClient };
@@ -56,6 +57,21 @@ const peopleRoute = createRoute({
   },
 });
 
+const projectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/projects/$projectId",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (!me) throw redirect({ to: "/sign-in" });
+    return { person: me.person };
+  },
+  component: function Project() {
+    const { person } = projectRoute.useRouteContext();
+    const { projectId } = projectRoute.useParams();
+    return <ProjectPage projectId={Number(projectId)} isAdministrator={person.isAdministrator} />;
+  },
+});
+
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sign-in",
@@ -72,7 +88,7 @@ const signInRoute = createRoute({
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
-    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, signInRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, signInRoute]),
     context: { queryClient },
   });
 }

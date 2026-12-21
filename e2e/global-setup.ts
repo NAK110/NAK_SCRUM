@@ -7,7 +7,7 @@ export default async function globalSetup() {
   const client = new pg.Client({ connectionString: e2eDatabaseUrl });
   await client.connect();
   try {
-    await client.query('TRUNCATE TABLE "session", "account", "verification", "user", "person" CASCADE');
+    await client.query('TRUNCATE TABLE "session", "account", "verification", "user", "person", "project" CASCADE');
   } finally {
     await client.end();
   }

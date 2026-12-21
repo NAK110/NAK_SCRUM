@@ -338,6 +338,7 @@ The services check everything first. These constraints also protect the data whe
 | One Membership per person per Project | Unique `project_id` and `person_id` on `MEMBERSHIP` |
 | Keys are never reused | Unique `project_id` and `number` on `WORK_ITEM` |
 | Fields fit the type | Checks on `WORK_ITEM`, for example that a Task has a `story_id` and an Epic has no `sprint_id` |
+| A Sprint length is positive | Check that `sprint_length_days` is greater than 0 |
 | Story Points are allowed values | Check that `story_points` is 1, 2, 3, 5, 8, or 13 |
 | A Timeline is in order | Check that `start_date` isn't after `due_date` |
 

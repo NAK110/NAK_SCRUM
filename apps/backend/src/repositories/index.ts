@@ -1,9 +1,13 @@
 import type { Db, Tx } from "../db";
 import { invitationsRepository } from "./invitations";
+import { membershipsRepository } from "./memberships";
 import { peopleRepository } from "./people";
+import { projectsRepository } from "./projects";
 import { sessionsRepository } from "./sessions";
 
 export type { Tx } from "../db";
+export type { MembershipRecord } from "./memberships";
+export type { ProjectRow } from "./projects";
 export type { InvitationRecord, PersonChanges, PersonRecord, PersonRow } from "./people";
 
 export class UniqueViolation extends Error {
@@ -21,6 +25,8 @@ export function createRepositories(db: Db) {
   return {
     people: peopleRepository,
     invitations: invitationsRepository,
+    memberships: membershipsRepository,
+    projects: projectsRepository,
     sessions: sessionsRepository,
 
     // * A single read or write that needs no transaction of its own.
