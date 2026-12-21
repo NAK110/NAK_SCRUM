@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { storyContent } from "./fixtures";
 import { createClock, db, givenAdministrator, givenMember, resetDatabase, rules } from "./helpers";
 
 const clock = createClock();
@@ -25,7 +26,6 @@ async function givenProject() {
 
 type People = Awaited<ReturnType<typeof givenProject>>;
 
-const storyContent = { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] };
 const taskContent = { title: "Write the reset email", description: "Plain text first." };
 
 async function givenStory(people: People) {

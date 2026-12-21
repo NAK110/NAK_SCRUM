@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createClock, db, resetDatabase, rules } from "./helpers";
-import { givenProject, type People } from "./fixtures";
+import { givenProject, storyContent, type People } from "./fixtures";
 
 const clock = createClock();
 
@@ -8,7 +8,6 @@ beforeEach(resetDatabase);
 afterAll(() => db.$disconnect());
 
 const epicContent = { title: "Account recovery", description: "Everything about getting back into an account." };
-const storyContent = { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] };
 
 async function givenEpic(people: People, overrides: Partial<typeof epicContent> = {}) {
   const created = await rules.createEpic(people.owner, people.project.id, { ...epicContent, ...overrides }, clock.now());

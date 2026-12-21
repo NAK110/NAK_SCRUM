@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { storyContent } from "./fixtures";
 import { db, firstAdminEmail, resetDatabase } from "./helpers";
 import { startApp } from "./http";
 
@@ -35,15 +36,14 @@ async function givenProject() {
   return { owner, master, dev, projectId: created.body.id as number };
 }
 
-const story = { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] };
 const bug = { title: "Sign in does nothing", description: "On Safari.", stepsToReproduce: "Click Sign in" };
 
 async function givenBacklog() {
   const people = await givenProject();
   const { owner, projectId } = people;
   await app.request(`/api/projects/${projectId}/epics`, { method: "POST", cookie: owner.cookie, body: { title: "Accounts", description: "" } });
-  await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: { ...story, epicKey: "NAK-1" } });
-  await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: story });
+  await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: { ...storyContent, epicKey: "NAK-1" } });
+  await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: storyContent });
   await app.request(`/api/projects/${projectId}/bugs`, { method: "POST", cookie: owner.cookie, body: bug });
   return people;
 }

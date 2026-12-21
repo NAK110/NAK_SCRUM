@@ -1,13 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createClock, db, resetDatabase, rules } from "./helpers";
-import { givenProject, type People } from "./fixtures";
+import { givenProject, storyContent, type People } from "./fixtures";
 
 const clock = createClock();
 
 beforeEach(resetDatabase);
 afterAll(() => db.$disconnect());
 
-const storyContent = { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] };
 const bugContent = { title: "Sign in does nothing", description: "On Safari.", stepsToReproduce: "Click Sign in" };
 
 async function givenStory(people: People) {

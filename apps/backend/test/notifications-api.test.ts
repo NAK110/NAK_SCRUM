@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { storyContent } from "./fixtures";
 import { db, firstAdminEmail, resetDatabase } from "./helpers";
 import { startApp } from "./http";
 
@@ -31,7 +32,7 @@ async function givenAssignedStory() {
   await app.request(`/api/projects/${created.body.id}/stories`, {
     method: "POST",
     cookie: owner.cookie,
-    body: { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] },
+    body: storyContent,
   });
   await app.request("/api/work-items/NAK-1/assignee", { method: "POST", cookie: master.cookie, body: { assigneeId: dev.id } });
   return { owner, master, dev };

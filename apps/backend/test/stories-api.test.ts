@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { storyContent } from "./fixtures";
 import { db, firstAdminEmail, resetDatabase } from "./helpers";
 import { startApp } from "./http";
 
@@ -35,7 +36,6 @@ async function givenProject() {
   return { owner, master, dev, projectId: created.body.id as number };
 }
 
-const content = { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] };
 
 describe("Story routes", () => {
   it("lets the Product Owner create a Story that appears in the Backlog and opens by its key", async () => {
@@ -44,13 +44,13 @@ describe("Story routes", () => {
     const created = await app.request(`/api/projects/${projectId}/stories`, {
       method: "POST",
       cookie: owner.cookie,
-      body: content,
+      body: storyContent,
     });
     const backlog = await app.request(`/api/projects/${projectId}/backlog`, { cookie: owner.cookie });
     const opened = await app.request("/api/work-items/NAK-1", { cookie: owner.cookie });
 
     expect(created.status).toBe(200);
-    expect(created.body).toMatchObject({ key: "NAK-1", ...content });
+    expect(created.body).toMatchObject({ key: "NAK-1", ...storyContent });
     expect(backlog.body).toEqual({
       canWrite: true,
       canReportBug: true,
@@ -63,7 +63,7 @@ describe("Story routes", () => {
 
   it("finds a Story when its key is typed in lower case", async () => {
     const { owner, projectId } = await givenProject();
-    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: content });
+    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: storyContent });
 
     const opened = await app.request("/api/work-items/nak-1", { cookie: owner.cookie });
 
@@ -76,7 +76,7 @@ describe("Story routes", () => {
     const response = await app.request(`/api/projects/${projectId}/stories`, {
       method: "POST",
       cookie: owner.cookie,
-      body: { ...content, title: "   " },
+      body: { ...storyContent, title: "   " },
     });
 
     expect(response.status).toBe(400);
@@ -84,12 +84,12 @@ describe("Story routes", () => {
 
   it("answers 403 to a Team Member who writes a Story and still lets them read it", async () => {
     const { owner, dev, projectId } = await givenProject();
-    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: content });
+    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: storyContent });
 
     const created = await app.request(`/api/projects/${projectId}/stories`, {
       method: "POST",
       cookie: dev.cookie,
-      body: content,
+      body: storyContent,
     });
     const opened = await app.request("/api/work-items/NAK-1", { cookie: dev.cookie });
 
@@ -110,17 +110,17 @@ describe("Story routes", () => {
 
   it("edits a Story, and answers 409 to a save of an outdated version", async () => {
     const { owner, master, projectId } = await givenProject();
-    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: content });
+    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: storyContent });
 
     const edited = await app.request("/api/work-items/NAK-1/edit", {
       method: "POST",
       cookie: owner.cookie,
-      body: { ...content, title: "Mine", version: 1 },
+      body: { ...storyContent, title: "Mine", version: 1 },
     });
     const outdated = await app.request("/api/work-items/NAK-1/edit", {
       method: "POST",
       cookie: master.cookie,
-      body: { ...content, title: "Theirs", version: 1 },
+      body: { ...storyContent, title: "Theirs", version: 1 },
     });
 
     expect(edited.body).toMatchObject({ title: "Mine", version: 2 });
@@ -130,7 +130,7 @@ describe("Story routes", () => {
 
   it("lets the Scrum Master split a Story into a Task that opens by its key, and refuses the Product Owner", async () => {
     const { owner, master, projectId } = await givenProject();
-    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: content });
+    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: storyContent });
     const task = { title: "Write the email", description: "" };
 
     const created = await app.request("/api/work-items/NAK-1/tasks", { method: "POST", cookie: master.cookie, body: task });
@@ -148,7 +148,7 @@ describe("Story routes", () => {
 
   it("edits a Task, and answers 400 to a Task without a title", async () => {
     const { owner, dev, projectId } = await givenProject();
-    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: content });
+    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: storyContent });
     await app.request("/api/work-items/NAK-1/tasks", {
       method: "POST",
       cookie: dev.cookie,

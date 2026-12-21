@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createClock, db, resetDatabase, rules } from "./helpers";
-import { givenProject, type People } from "./fixtures";
+import { givenProject, storyContent, type People } from "./fixtures";
 
 const clock = createClock();
 
@@ -65,7 +65,6 @@ describe("creating a Sprint", () => {
   });
 });
 
-const storyContent = { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] };
 
 async function givenReadyStory(people: People, storyPoints: 1 | 2 | 3 | 5 | 8 | 13 = 5, title = storyContent.title) {
   const created = await rules.createStory(people.owner, people.project.id, { ...storyContent, title }, clock.now());

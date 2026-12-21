@@ -1,17 +1,16 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createClock, db, resetDatabase, rules } from "./helpers";
-import { givenProject, type People } from "./fixtures";
+import { givenProject, storyContent, type People } from "./fixtures";
 
 const clock = createClock();
 
 beforeEach(resetDatabase);
 afterAll(() => db.$disconnect());
 
-const readyStory = { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] };
 const readyBug = { title: "Sign in does nothing", description: "On Safari.", stepsToReproduce: "Click Sign in" };
 
-async function givenStory(people: People, overrides: Partial<typeof readyStory & { epicKey: string | null }> = {}, points?: 1 | 2 | 3 | 5 | 8 | 13) {
-  const created = await rules.createStory(people.owner, people.project.id, { ...readyStory, ...overrides }, clock.now());
+async function givenStory(people: People, overrides: Partial<typeof storyContent & { epicKey: string | null }> = {}, points?: 1 | 2 | 3 | 5 | 8 | 13) {
+  const created = await rules.createStory(people.owner, people.project.id, { ...storyContent, ...overrides }, clock.now());
   if (!created.ok) throw new Error(`could not create the Story: ${created.refusal}`);
   if (points) await rules.setStoryPoints(people.master, created.value.key, points, clock.now());
   return created.value;
@@ -193,7 +192,7 @@ describe("ranking the Backlog", () => {
       scrumMasterId: people.master.id,
     });
     if (!task.ok || !other.ok) throw new Error("setup failed");
-    const foreign = await rules.createStory(people.owner, other.value.id, readyStory, clock.now());
+    const foreign = await rules.createStory(people.owner, other.value.id, storyContent, clock.now());
     if (!foreign.ok) throw new Error("setup failed");
     const notFound = { ok: false, refusal: "NotFound" };
 

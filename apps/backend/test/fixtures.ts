@@ -19,6 +19,8 @@ export async function givenProject() {
   return { admin, owner, master, dev, tester, outsider, project: created.value };
 }
 
+export const storyContent = { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] };
+
 export type People = Awaited<ReturnType<typeof givenProject>>;
 
 export type PointValue = 1 | 2 | 3 | 5 | 8 | 13;
@@ -36,7 +38,7 @@ export async function givenReadyStory(people: People, title = "Reset my password
   const created = await rules.createStory(
     people.owner,
     people.project.id,
-    { title, description: "As a user...", acceptanceCriteria: ["A link arrives"] },
+    { ...storyContent, title },
     now,
   );
   if (!created.ok) throw new Error(`could not create the Story: ${created.refusal}`);
