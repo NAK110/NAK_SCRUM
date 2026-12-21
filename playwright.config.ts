@@ -10,6 +10,8 @@ export const e2eFirstAdminEmail = "first.admin@nak.test";
 export default defineConfig({
   testDir: "e2e",
   globalSetup: "./e2e/global-setup.ts",
+  // ! Every spec signs in the first Administrator in one shared database, so specs running side by side race to create them.
+  workers: 1,
   use: { baseURL: frontendUrl },
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],
   webServer: [
