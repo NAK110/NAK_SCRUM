@@ -4,8 +4,8 @@ import { apiContract, type Sprint, type SprintContent } from "@nak/shared";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { callApi, RefusalError, sprintsQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, sprintsQuery } from "@/lib/api";
+import { failureMessage, reportFailure } from "@/lib/refusal-messages";
 import { timelineText } from "@/pages/AssignmentSection";
 import { CloseSprintForm } from "@/pages/CloseSprintForm";
 import { ClosedSprintSummary } from "@/pages/ClosedSprintSummary";
@@ -23,8 +23,7 @@ function SprintCard({ sprint, canPlan, projectId, plannedSprints }: { sprint: Sp
   const canChangeScope = canPlan && sprint.state === "active";
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
-  const failed = (fallback: string) => (failure: Error) =>
-    setError(failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : fallback);
+  const failed = reportFailure(setError);
 
   const edit = useMutation({
     mutationFn: (content: SprintContent) => callApi(apiContract.editSprint, { id: sprint.id, body: content }),
@@ -144,7 +143,7 @@ export function SprintsSection({ projectId }: { projectId: number }) {
       return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
     },
     onError: (failure) =>
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : "The Sprint could not be created."),
+      setError(failureMessage(failure, "The Sprint could not be created.")),
   });
 
   if (!data) return null;

@@ -4,8 +4,8 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { callApi, projectQuery, RefusalError, workItemQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, projectQuery, workItemQuery } from "@/lib/api";
+import { reportFailure } from "@/lib/refusal-messages";
 
 type Props = {
   workItemKey: string;
@@ -56,8 +56,7 @@ export function AssignmentSection({ workItemKey, projectId, assignee, timeline, 
     queryClient.setQueryData(workItemQuery(workItemKey).queryKey, updated);
     return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
   };
-  const failed = (fallback: string) => (failure: Error) =>
-    setError(failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : fallback);
+  const failed = reportFailure(setError);
 
   const assign = useMutation({
     mutationFn: (assigneeId: number) => callApi(apiContract.assignWorkItem, { id: workItemKey, body: { assigneeId } }),

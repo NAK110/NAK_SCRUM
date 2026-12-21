@@ -1,0 +1,10 @@
+import type { WorkItemStatus } from "@nak/shared";
+
+export const statusLabels: Record<WorkItemStatus, string> = {
+  to_do: "To Do",
+  in_progress: "In Progress",
+  in_review: "In Review",
+  done: "Done",
+};
+
+export const workItemTypeLabels = { story: "Story", bug: "Bug", task: "Task" } as const;

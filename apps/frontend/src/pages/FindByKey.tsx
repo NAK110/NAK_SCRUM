@@ -3,8 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { RefusalError, workItemQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { workItemQuery } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
 
 export function FindByKey() {
   const navigate = useNavigate();
@@ -18,7 +18,7 @@ export function FindByKey() {
     try {
       await queryClient.fetchQuery({ ...workItemQuery(normalized), staleTime: 0 });
     } catch (failure) {
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Work Item could not be loaded.");
+      setError(failureMessage(failure, "The Work Item could not be loaded."));
       return;
     }
     setError(null);

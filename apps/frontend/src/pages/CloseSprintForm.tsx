@@ -3,10 +3,10 @@ import { apiContract, type Sprint } from "@nak/shared";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { callApi, RefusalError } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi } from "@/lib/api";
+import { statusLabels } from "@/lib/labels";
+import { failureMessage } from "@/lib/refusal-messages";
 
-const statusNames = { to_do: "To Do", in_progress: "In Progress", in_review: "In Review", done: "Done" } as const;
 const backlogChoice = "backlog";
 
 export function CloseSprintForm({ sprint, plannedSprints, projectId }: { sprint: Sprint; plannedSprints: Sprint[]; projectId: number }) {
@@ -30,7 +30,7 @@ export function CloseSprintForm({ sprint, plannedSprints, projectId }: { sprint:
       return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
     },
     onError: (failure) =>
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : "The Sprint could not be closed."),
+      setError(failureMessage(failure, "The Sprint could not be closed.")),
   });
 
   function submit(event: FormEvent) {
@@ -56,7 +56,7 @@ export function CloseSprintForm({ sprint, plannedSprints, projectId }: { sprint:
               <li key={item.key} className="flex flex-wrap items-center gap-2 p-2">
                 <span>{item.key}</span>
                 <span className="grow">{item.title}</span>
-                <span>{statusNames[item.status]}</span>
+                <span>{statusLabels[item.status]}</span>
                 <Select
                   aria-label={`Destination of ${item.key}`}
                   value={choices[item.key] ?? ""}

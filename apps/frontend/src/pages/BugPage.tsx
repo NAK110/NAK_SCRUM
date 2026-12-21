@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiContract, type Bug, type BugContent } from "@nak/shared";
 import { useState } from "react";
-import { callApi, RefusalError, workItemQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, workItemQuery } from "@/lib/api";
+import { keepDraftWhenOutdated } from "@/lib/edit-refusal";
+import { failureMessage } from "@/lib/refusal-messages";
 import { AcceptanceSection } from "@/pages/AcceptanceSection";
 import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
@@ -28,11 +29,8 @@ export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug })
       return queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
     onError: async (failure, draft) => {
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Bug could not be saved.");
-      if (failure instanceof RefusalError && failure.refusal === "OutdatedVersion") {
-        setRefusedDraft(draft);
-        await queryClient.invalidateQueries({ queryKey: workItemQuery(workItemKey).queryKey });
-      }
+      setError(failureMessage(failure, "The Bug could not be saved."));
+      await keepDraftWhenOutdated(failure, queryClient, workItemKey, () => setRefusedDraft(draft));
     },
   });
 

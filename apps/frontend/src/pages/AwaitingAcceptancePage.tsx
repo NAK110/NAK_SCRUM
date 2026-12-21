@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { awaitingAcceptanceQuery, RefusalError } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { awaitingAcceptanceQuery } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
 import { BackToHome } from "@/pages/BackToHome";
 
 export function AwaitingAcceptancePage() {
@@ -13,7 +13,7 @@ export function AwaitingAcceptancePage() {
     return (
       <div className="mx-auto max-w-5xl space-y-4 p-6">
         <BackToHome />
-        <p role="alert">{loadError instanceof RefusalError ? refusalMessage(loadError.refusal) : "The list could not be loaded."}</p>
+        <p role="alert">{failureMessage(loadError, "The list could not be loaded.")}</p>
       </div>
     );
   }

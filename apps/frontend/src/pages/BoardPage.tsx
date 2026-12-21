@@ -1,22 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { apiContract, type BoardCard, type WorkItemStatus } from "@nak/shared";
+import { apiContract, WorkItemStatusSchema, type BoardCard, type WorkItemStatus } from "@nak/shared";
 import { useState, type DragEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
-import { boardQuery, callApi, RefusalError } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { boardQuery, callApi } from "@/lib/api";
+import { statusLabels, workItemTypeLabels } from "@/lib/labels";
+import { failureMessage } from "@/lib/refusal-messages";
 import { BlockedMark } from "@/pages/WorkMarks";
 
 // * ADR 0002: every Project has these four Statuses and no others.
-const statuses: { status: WorkItemStatus; label: string }[] = [
-  { status: "to_do", label: "To Do" },
-  { status: "in_progress", label: "In Progress" },
-  { status: "in_review", label: "In Review" },
-  { status: "done", label: "Done" },
-];
-
-const typeLabels: Record<BoardCard["type"], string> = { story: "Story", bug: "Bug", task: "Task" };
+const statuses = WorkItemStatusSchema.options.map((status) => ({ status, label: statusLabels[status] }));
 
 function WorkItemView({ item, onMove, onDragStart }: { item: BoardCard; onMove: (status: WorkItemStatus) => void; onDragStart: (item: BoardCard) => void }) {
   return (
@@ -29,7 +23,7 @@ function WorkItemView({ item, onMove, onDragStart }: { item: BoardCard; onMove: 
       className="space-y-1 rounded-md border bg-background p-2 text-sm"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{typeLabels[item.type]}</Badge>
+        <Badge variant="outline">{workItemTypeLabels[item.type]}</Badge>
         <Link to="/work-items/$key" params={{ key: item.key }} className="underline">
           {item.key}
         </Link>
@@ -69,7 +63,7 @@ export function BoardPage({ projectId }: { projectId: number }) {
       return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
     },
     onError: (failure) => {
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : "The Work Item could not be moved.");
+      setError(failureMessage(failure, "The Work Item could not be moved."));
       return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
     },
   });
@@ -84,7 +78,7 @@ export function BoardPage({ projectId }: { projectId: number }) {
     return (
       <div className="mx-auto max-w-6xl space-y-4 p-6">
         {back}
-        <p role="alert">{loadError instanceof RefusalError ? refusalMessage(loadError.refusal) : "The Board could not be loaded."}</p>
+        <p role="alert">{failureMessage(loadError, "The Board could not be loaded.")}</p>
       </div>
     );
   }

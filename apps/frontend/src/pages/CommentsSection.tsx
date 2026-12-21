@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiContract, type Comment, type CommentInput, type PersonRef } from "@nak/shared";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { callApi, commentsQuery, RefusalError } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, commentsQuery } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
 import { CommentEditor } from "@/pages/CommentEditor";
 
 const phnomPenhTime = new Intl.DateTimeFormat("en-GB", {
@@ -33,7 +33,7 @@ function CommentItem({
       await queryClient.invalidateQueries({ queryKey: commentsQuery(workItemKey).queryKey });
     },
     onError: (failure) =>
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The comment could not be saved."),
+      setError(failureMessage(failure, "The comment could not be saved.")),
   });
 
   return (
@@ -91,7 +91,7 @@ export function CommentsSection({ workItemKey }: { workItemKey: string }) {
       await queryClient.invalidateQueries({ queryKey: commentsQuery(workItemKey).queryKey });
     },
     onError: (failure) =>
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The comment could not be added."),
+      setError(failureMessage(failure, "The comment could not be added.")),
   });
 
   if (!data) return null;

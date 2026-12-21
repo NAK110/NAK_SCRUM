@@ -4,8 +4,8 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { backlogQuery, callApi, projectQuery, RefusalError } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { backlogQuery, callApi, projectQuery } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
 
 export function ScopeChangeForm({ sprint, projectId }: { sprint: Sprint; projectId: number }) {
   const queryClient = useQueryClient();
@@ -32,7 +32,7 @@ export function ScopeChangeForm({ sprint, projectId }: { sprint: Sprint; project
       return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
     },
     onError: (failure) =>
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : "The item could not be added to the Sprint."),
+      setError(failureMessage(failure, "The item could not be added to the Sprint.")),
   });
 
   function submit(event: FormEvent) {

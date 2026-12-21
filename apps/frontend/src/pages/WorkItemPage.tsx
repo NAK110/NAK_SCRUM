@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { RefusalError, workItemQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { workItemQuery } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
 import { ArchiveBar } from "@/pages/ArchiveBar";
 import { BackToHome } from "@/pages/BackToHome";
 import { BugPage } from "@/pages/BugPage";
@@ -16,7 +16,7 @@ export function WorkItemPage({ workItemKey }: { workItemKey: string }) {
       <div className="mx-auto max-w-4xl space-y-4 p-6">
         <BackToHome />
         <p role="alert">
-          {loadError instanceof RefusalError ? refusalMessage(loadError.refusal) : "The Work Item could not be loaded."}
+          {failureMessage(loadError, "The Work Item could not be loaded.")}
         </p>
       </div>
     );

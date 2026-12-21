@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { apiContract, type Epic, type EpicContent } from "@nak/shared";
 import { useState } from "react";
-import { callApi, RefusalError, workItemQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, workItemQuery } from "@/lib/api";
+import { keepDraftWhenOutdated } from "@/lib/edit-refusal";
+import { failureMessage } from "@/lib/refusal-messages";
 import { BackToHome } from "@/pages/BackToHome";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { EpicForm } from "@/pages/EpicForm";
@@ -24,11 +25,8 @@ export function EpicPage({ workItemKey, epic }: { workItemKey: string; epic: Epi
       return queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
     onError: async (failure, draft) => {
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Epic could not be saved.");
-      if (failure instanceof RefusalError && failure.refusal === "OutdatedVersion") {
-        setRefusedDraft(draft);
-        await queryClient.invalidateQueries({ queryKey: workItemQuery(workItemKey).queryKey });
-      }
+      setError(failureMessage(failure, "The Epic could not be saved."));
+      await keepDraftWhenOutdated(failure, queryClient, workItemKey, () => setRefusedDraft(draft));
     },
   });
 

@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { apiContract, type Task, type TaskContent } from "@nak/shared";
 import { useState } from "react";
-import { callApi, RefusalError, workItemQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, workItemQuery } from "@/lib/api";
+import { keepDraftWhenOutdated } from "@/lib/edit-refusal";
+import { failureMessage } from "@/lib/refusal-messages";
 import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
 import { BlockedSection } from "@/pages/BlockedSection";
@@ -27,11 +28,8 @@ export function TaskPage({ workItemKey, task }: { workItemKey: string; task: Tas
       return queryClient.invalidateQueries({ queryKey: workItemQuery(task.story.key).queryKey });
     },
     onError: async (failure, draft) => {
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Task could not be saved.");
-      if (failure instanceof RefusalError && failure.refusal === "OutdatedVersion") {
-        setRefusedDraft(draft);
-        await queryClient.invalidateQueries({ queryKey: workItemQuery(workItemKey).queryKey });
-      }
+      setError(failureMessage(failure, "The Task could not be saved."));
+      await keepDraftWhenOutdated(failure, queryClient, workItemKey, () => setRefusedDraft(draft));
     },
   });
 

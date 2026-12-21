@@ -1,17 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiContract, type Bug, type CommentInput, type Story, type WorkItemStatus } from "@nak/shared";
+import { apiContract, type Bug, type CommentInput, type Story } from "@nak/shared";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { callApi, commentsQuery, RefusalError, workItemQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, commentsQuery, workItemQuery } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
+import { statusLabels } from "@/lib/labels";
 import { CommentEditor } from "@/pages/CommentEditor";
-
-const statusLabels: Record<WorkItemStatus, string> = {
-  to_do: "To Do",
-  in_progress: "In Progress",
-  in_review: "In Review",
-  done: "Done",
-};
 
 const phnomPenhTime = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -36,7 +30,7 @@ export function AcceptanceSection({ item }: { item: Story | Bug }) {
   };
 
   const onError = async (failure: unknown) => {
-    setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The decision could not be saved.");
+    setError(failureMessage(failure, "The decision could not be saved."));
     await queryClient.invalidateQueries({ queryKey: workItemQuery(item.key).queryKey });
   };
 

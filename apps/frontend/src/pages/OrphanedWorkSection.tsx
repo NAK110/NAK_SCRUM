@@ -4,15 +4,15 @@ import { apiContract, type OrphanReason } from "@nak/shared";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
-import { callApi, projectQuery, RefusalError } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, projectQuery } from "@/lib/api";
+import { workItemTypeLabels } from "@/lib/labels";
+import { failureMessage } from "@/lib/refusal-messages";
 
 const reasonLabels: Record<OrphanReason, string> = {
   deactivated: "was deactivated",
   removed: "left the Project",
 };
 
-const typeLabels = { story: "Story", bug: "Bug", task: "Task" } as const;
 
 export function OrphanedWorkSection({ projectId }: { projectId: number }) {
   const queryClient = useQueryClient();
@@ -31,7 +31,7 @@ export function OrphanedWorkSection({ projectId }: { projectId: number }) {
       return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
     },
     onError: (failure) =>
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : "The Assignee could not be saved."),
+      setError(failureMessage(failure, "The Assignee could not be saved.")),
   });
 
   if (!data || data.items.length === 0) return null;
@@ -49,7 +49,7 @@ export function OrphanedWorkSection({ projectId }: { projectId: number }) {
       <ul aria-label="Open work without an active Assignee" className="divide-y rounded-md border">
         {data.items.map((item) => (
           <li key={item.key} className="flex flex-wrap items-center gap-2 p-2">
-            <Badge variant="outline">{typeLabels[item.type]}</Badge>
+            <Badge variant="outline">{workItemTypeLabels[item.type]}</Badge>
             <Link to="/work-items/$key" params={{ key: item.key }} className="underline">
               {item.key}
             </Link>

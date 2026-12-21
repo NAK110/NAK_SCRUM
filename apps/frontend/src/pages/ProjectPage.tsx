@@ -4,8 +4,8 @@ import { apiContract, type MembershipRole, type Project } from "@nak/shared";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { callApi, directoryQuery, projectQuery, projectsQuery, RefusalError } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, directoryQuery, projectQuery, projectsQuery } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
 import { Select } from "@/components/ui/select";
 import { BacklogSection } from "@/pages/BacklogSection";
 import { SprintsSection } from "@/pages/SprintsSection";
@@ -68,7 +68,7 @@ export function ProjectPage({ projectId, isAdministrator }: { projectId: number;
       return queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
     },
     onError: (failure) =>
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "Something went wrong. Try again."),
+      setError(failureMessage(failure, "Something went wrong. Try again.")),
   });
 
   const back = (
@@ -82,7 +82,7 @@ export function ProjectPage({ projectId, isAdministrator }: { projectId: number;
       <div className="mx-auto max-w-4xl space-y-4 p-6">
         {back}
         <p role="alert">
-          {loadError instanceof RefusalError ? refusalMessage(loadError.refusal) : "The Project could not be loaded."}
+          {failureMessage(loadError, "The Project could not be loaded.")}
         </p>
       </div>
     );

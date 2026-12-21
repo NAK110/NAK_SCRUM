@@ -3,8 +3,8 @@ import { apiContract, type MissingPiece, type StoryPoints } from "@nak/shared";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
-import { callApi, RefusalError, workItemQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, workItemQuery } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
 
 const scale: StoryPoints[] = [1, 2, 3, 5, 8, 13];
 
@@ -35,7 +35,7 @@ export function StoryPointsSection({ workItemKey, storyPoints, missing, canSet }
       return queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
     onError: (failure) =>
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Story Points could not be saved."),
+      setError(failureMessage(failure, "The Story Points could not be saved.")),
   });
 
   return (

@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { apiContract, type Story, type StoryContent, type TaskContent, type WorkItemStatus } from "@nak/shared";
+import { apiContract, type Story, type StoryContent, type TaskContent } from "@nak/shared";
 import { useState } from "react";
-import { backlogQuery, callApi, RefusalError, workItemQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { backlogQuery, callApi, workItemQuery } from "@/lib/api";
+import { keepDraftWhenOutdated } from "@/lib/edit-refusal";
+import { failureMessage } from "@/lib/refusal-messages";
+import { statusLabels } from "@/lib/labels";
 import { AcceptanceSection } from "@/pages/AcceptanceSection";
 import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
@@ -14,13 +16,6 @@ import { StoryForm } from "@/pages/StoryForm";
 import { StoryPointsSection } from "@/pages/StoryPointsSection";
 import { TaskForm } from "@/pages/TaskForm";
 import { SprintMark } from "@/pages/SprintMark";
-
-const statusLabels: Record<WorkItemStatus, string> = {
-  to_do: "To Do",
-  in_progress: "In Progress",
-  in_review: "In Review",
-  done: "Done",
-};
 
 function TasksSection({ story, workItemKey }: { story: Story; workItemKey: string }) {
   const queryClient = useQueryClient();
@@ -35,7 +30,7 @@ function TasksSection({ story, workItemKey }: { story: Story; workItemKey: strin
       await queryClient.invalidateQueries({ queryKey: workItemQuery(workItemKey).queryKey });
     },
     onError: async (failure) => {
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Task could not be saved.");
+      setError(failureMessage(failure, "The Task could not be saved."));
       await queryClient.invalidateQueries({ queryKey: workItemQuery(workItemKey).queryKey });
     },
   });
@@ -103,11 +98,8 @@ export function StoryPage({ workItemKey, story }: { workItemKey: string; story: 
       return queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
     onError: async (failure, draft) => {
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Story could not be saved.");
-      if (failure instanceof RefusalError && failure.refusal === "OutdatedVersion") {
-        setRefusedDraft(draft);
-        await queryClient.invalidateQueries({ queryKey: workItemQuery(workItemKey).queryKey });
-      }
+      setError(failureMessage(failure, "The Story could not be saved."));
+      await keepDraftWhenOutdated(failure, queryClient, workItemKey, () => setRefusedDraft(draft));
     },
   });
 

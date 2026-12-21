@@ -1,21 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type MyWorkItem, type WorkItemStatus } from "@nak/shared";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { myWorkQuery, RefusalError } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { myWorkQuery } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
+import { statusLabels, workItemTypeLabels } from "@/lib/labels";
 import { BackToHome } from "@/pages/BackToHome";
 import { BlockedMark, OverdueMark } from "@/pages/WorkMarks";
-
-const statusLabels: Record<WorkItemStatus, string> = {
-  to_do: "To Do",
-  in_progress: "In Progress",
-  in_review: "In Review",
-  done: "Done",
-};
-
-const typeLabels: Record<MyWorkItem["type"], string> = { story: "Story", bug: "Bug", task: "Task" };
 
 export function MyWorkPage() {
   const { data, error: loadError } = useQuery({ ...myWorkQuery, retry: false });
@@ -24,7 +15,7 @@ export function MyWorkPage() {
     return (
       <div className="mx-auto max-w-5xl space-y-4 p-6">
         <BackToHome />
-        <p role="alert">{loadError instanceof RefusalError ? refusalMessage(loadError.refusal) : "My Work could not be loaded."}</p>
+        <p role="alert">{failureMessage(loadError, "My Work could not be loaded.")}</p>
       </div>
     );
   }
@@ -56,7 +47,7 @@ export function MyWorkPage() {
               <TableRow key={item.key}>
                 <TableCell className="space-y-1 whitespace-normal">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{typeLabels[item.type]}</Badge>
+                    <Badge variant="outline">{workItemTypeLabels[item.type]}</Badge>
                     <Link to="/work-items/$key" params={{ key: item.key }} className="underline">
                       {item.key}
                     </Link>

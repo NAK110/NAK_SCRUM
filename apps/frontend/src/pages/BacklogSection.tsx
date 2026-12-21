@@ -5,8 +5,8 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { backlogQuery, callApi, noBacklogFilter, RefusalError, sprintsQuery, type BacklogFilterChoice } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { backlogQuery, callApi, noBacklogFilter, sprintsQuery, type BacklogFilterChoice } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
 import { BugForm } from "@/pages/BugForm";
 import { EpicForm } from "@/pages/EpicForm";
 import { StoryForm } from "@/pages/StoryForm";
@@ -52,7 +52,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
       await queryClient.invalidateQueries({ queryKey: ["projects", projectId, "backlog"] });
     },
     onError: (failure: Error) =>
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Work Item could not be saved."),
+      setError(failureMessage(failure, "The Work Item could not be saved.")),
   };
 
   const createStory = useMutation({
@@ -76,7 +76,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
       return queryClient.invalidateQueries({ queryKey: ["projects", projectId, "backlog"] });
     },
     onError: async (failure) => {
-      setRankError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Backlog could not be ranked.");
+      setRankError(failureMessage(failure, "The Backlog could not be ranked."));
       await queryClient.invalidateQueries({ queryKey: ["projects", projectId, "backlog"] });
     },
   });
@@ -90,7 +90,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
     },
     onError: (failure, move) =>
       setPlanError(
-        `${move.key} did not move into the Sprint. ${failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : "Try again."}`,
+        `${move.key} did not move into the Sprint. ${failureMessage(failure, "Try again.")}`,
       ),
   });
 

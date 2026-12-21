@@ -3,8 +3,8 @@ import { apiContract, type WorkItem } from "@nak/shared";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { callApi, RefusalError } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
 
 export function ArchiveBar({ item }: { item: WorkItem }) {
   const queryClient = useQueryClient();
@@ -23,7 +23,7 @@ export function ArchiveBar({ item }: { item: WorkItem }) {
     },
     onError: (failure) => {
       setConfirming(false);
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The item could not be archived.");
+      setError(failureMessage(failure, "The item could not be archived."));
     },
   });
 

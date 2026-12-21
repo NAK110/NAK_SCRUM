@@ -1,3 +1,4 @@
+import { RefusalError } from "@/lib/api";
 import { RefusalNameSchema, type AssignmentPiece, type MissingPiece, type RefusalDetails, type RefusalName } from "@nak/shared";
 
 const messages: Record<RefusalName, string> = {
@@ -93,6 +94,12 @@ export function refusalMessage(refusal: RefusalName, details: RefusalDetails = {
   if (details.conflicts?.length) return `${messages[refusal]} Affected: ${details.conflicts.join(", ")}.`;
   return messages[refusal];
 }
+
+export const failureMessage = (failure: unknown, fallback: string): string =>
+  failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : fallback;
+
+export const reportFailure = (setError: (message: string) => void) => (fallback: string) => (failure: unknown) =>
+  setError(failureMessage(failure, fallback));
 
 export function signInErrorMessage(code: string | undefined): string | null {
   if (!code) return null;

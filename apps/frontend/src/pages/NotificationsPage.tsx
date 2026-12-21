@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { apiContract, type Notification, type Notifications } from "@nak/shared";
 import { Button } from "@/components/ui/button";
-import { callApi, notificationsQuery, RefusalError } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, notificationsQuery } from "@/lib/api";
+import { failureMessage } from "@/lib/refusal-messages";
 import { BackToHome } from "@/pages/BackToHome";
 
 export function notificationText(notification: Notification): string {
@@ -72,7 +72,7 @@ export function NotificationsPage() {
     return (
       <div className="mx-auto max-w-3xl space-y-4 p-6">
         <BackToHome />
-        <p role="alert">{loadError instanceof RefusalError ? refusalMessage(loadError.refusal) : "Notifications could not be loaded."}</p>
+        <p role="alert">{failureMessage(loadError, "Notifications could not be loaded.")}</p>
       </div>
     );
   }

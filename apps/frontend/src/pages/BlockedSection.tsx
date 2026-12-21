@@ -3,8 +3,8 @@ import { apiContract, type WorkItem } from "@nak/shared";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { callApi, RefusalError, workItemQuery } from "@/lib/api";
-import { refusalMessage } from "@/lib/refusal-messages";
+import { callApi, workItemQuery } from "@/lib/api";
+import { reportFailure } from "@/lib/refusal-messages";
 import { BlockedMark } from "@/pages/WorkMarks";
 
 type Props = { workItemKey: string; projectId: number; blockedReason: string | null; canSetBlocked: boolean };
@@ -23,8 +23,7 @@ export function BlockedSection({ workItemKey, projectId, blockedReason, canSetBl
       queryClient.invalidateQueries({ queryKey: ["my-work"] }),
     ]);
   };
-  const failed = (fallback: string) => (failure: Error) =>
-    setError(failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : fallback);
+  const failed = reportFailure(setError);
 
   const mark = useMutation({
     mutationFn: () => callApi(apiContract.markBlocked, { id: workItemKey, body: { reason } }),

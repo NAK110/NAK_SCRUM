@@ -1,4 +1,5 @@
 import type { HistoryEntry } from "@nak/shared";
+import { statusLabels } from "@/lib/labels";
 import { priorityLabels } from "@/pages/BugForm";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -34,7 +35,6 @@ export function ShownValue({ value, isPriority = false }: { value: unknown; isPr
   );
 }
 
-const statusNames: Record<string, string> = { to_do: "To Do", in_progress: "In Progress", in_review: "In Review", done: "Done" };
 
 type Dates = { startDate: string; dueDate: string } | null;
 
@@ -51,7 +51,7 @@ function shownFor(kind: HistoryEntry["kind"], value: unknown): unknown {
   }
   if (kind === "status_changed") {
     const change = value as { status: string; sprint: { name: string } | null } | null;
-    return change && `${statusNames[change.status] ?? change.status}${change.sprint ? ` in ${change.sprint.name}` : ""}`;
+    return change && `${statusLabels[change.status as keyof typeof statusLabels] ?? change.status}${change.sprint ? ` in ${change.sprint.name}` : ""}`;
   }
   if (kind === "carried_over") {
     const change = value as { sprint: { name: string } | null } | null;
