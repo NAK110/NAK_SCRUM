@@ -97,6 +97,14 @@ export const sprintsRepository = {
     });
   },
 
+  async start(tx: Tx, id: number, startedAt: Date): Promise<void> {
+    await tx.sprint.update({ where: { id }, data: { state: "active", startedAt } });
+  },
+
+  async hasActive(tx: Tx, projectId: number): Promise<boolean> {
+    return (await tx.sprint.count({ where: { projectId, state: "active" } })) > 0;
+  },
+
   async findRecordById(tx: Tx, id: number): Promise<SprintRecord | null> {
     const row = await tx.sprint.findUnique({ where: { id } });
     return row && toRecord(row);
