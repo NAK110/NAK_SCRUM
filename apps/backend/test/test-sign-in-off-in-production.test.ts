@@ -34,6 +34,15 @@ describe("test-only sign-in in production", () => {
     );
   });
 
+  it("starts in staging but keeps test sign-in off there", () => {
+    const staging = { ...productionEnv, NODE_ENV: "staging" };
+
+    expect(() => loadConfig(staging)).not.toThrow();
+    expect(() => loadConfig({ ...staging, ENABLE_TEST_SIGN_IN: "true" })).toThrow(
+      /never be enabled in production/,
+    );
+  });
+
   it("is not reachable when the server runs in production", async () => {
     const config = loadConfig(productionEnv);
     const rules = createRules({ db, firstAdminEmail: config.firstAdminEmail });

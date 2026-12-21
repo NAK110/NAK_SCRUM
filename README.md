@@ -38,6 +38,7 @@ The backend reads its settings with dotenv from the repository root. `NODE_ENV` 
 |---|---|---|
 | `development` | `.env.development` | `pnpm dev` |
 | `test` | `.env.test` | Vitest |
+| `staging` | `.env.staging` | The server |
 | `production` | `.env.production` | The server |
 
 If a file exists, its values sit between a shared `.env` and the process environment. From highest to lowest, the order is the process environment, `.env.<NODE_ENV>`, then `.env`. A missing file is fine, so Docker and CI can pass every variable through the process environment. All `.env*` files except `.env.example` are ignored by git.
