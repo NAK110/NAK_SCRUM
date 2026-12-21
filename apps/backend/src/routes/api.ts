@@ -5,10 +5,12 @@ import { createAcceptanceRouter } from "./acceptance";
 import { createAssignmentsRouter } from "./assignments";
 import { createBacklogRouter } from "./backlog";
 import { createArchiveRouter } from "./archive";
+import { createBlockedRouter } from "./blocked";
 import { createBoardRouter } from "./board";
 import { createBugsRouter } from "./bugs";
 import { createCommentsRouter } from "./comments";
 import { createEpicsRouter } from "./epics";
+import { createMyWorkRouter } from "./my-work";
 import { createPeopleRouter } from "./people";
 import { createProjectsRouter } from "./projects";
 import { createSprintClosingRouter } from "./sprint-closing";
@@ -37,6 +39,8 @@ export function createApiRouter(controllers: Controllers) {
   router.use(createBoardRouter(controllers.board));
   router.use(createAcceptanceRouter(controllers.acceptance));
   router.use(createSprintClosingRouter(controllers.sprintClosing));
+  router.use(createBlockedRouter(controllers.blocked));
+  router.use(createMyWorkRouter(controllers.myWork));
 
   return router;
 }

@@ -147,6 +147,8 @@ enum HistoryEventKind {
   archived
   status_changed
   carried_over
+  blocked
+  unblocked
 
   @@map("history_event_kind")
 }
@@ -184,6 +186,8 @@ model WorkItem {
   sprintId           Int?                  @map("sprint_id")
   sprint             Sprint?               @relation(fields: [sprintId], references: [id], onDelete: Restrict)
   status             WorkItemStatus        @default(to_do)
+  blockedReason      String?               @map("blocked_reason")
+  blockedAt          DateTime?             @map("blocked_at")
   storyId            Int?                  @map("story_id")
   story              WorkItem?             @relation("StoryTasks", fields: [storyId], references: [id], onDelete: Restrict)
   tasks              WorkItem[]            @relation("StoryTasks")

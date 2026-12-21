@@ -6,6 +6,7 @@ import { callApi, RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
 import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
+import { BlockedSection } from "@/pages/BlockedSection";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
 import { TaskForm } from "@/pages/TaskForm";
@@ -66,6 +67,13 @@ export function TaskPage({ workItemKey, task }: { workItemKey: string; task: Tas
         timeline={task.timeline}
         sprint={task.sprint}
         canAssign={task.canAssign}
+      />
+
+      <BlockedSection
+        workItemKey={workItemKey}
+        projectId={task.projectId}
+        blockedReason={task.blockedReason}
+        canSetBlocked={task.canSetBlocked}
       />
 
       {task.canEdit ? (

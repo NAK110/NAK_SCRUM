@@ -60,6 +60,9 @@ const messages: Record<RefusalName, string> = {
   SprintNotActive: "Only the active Sprint can be closed.",
   DestinationsMissing: "Every unfinished item needs a destination before the Sprint can close.",
   DestinationNotPlanned: "An unfinished item can only go to a planned Sprint of this Project or to the Backlog.",
+  BlockedReasonRequired: "Give a reason of 1 to 1000 characters.",
+  ItemAlreadyBlocked: "This item is already Blocked. Remove the mark before giving a new reason.",
+  ItemAlreadyDone: "A Done item can't be marked Blocked.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };

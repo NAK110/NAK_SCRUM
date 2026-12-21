@@ -150,6 +150,8 @@ export const HistoryKindSchema = z.enum([
   "archived",
   "status_changed",
   "carried_over",
+  "blocked",
+  "unblocked",
 ]);
 export type HistoryKind = z.infer<typeof HistoryKindSchema>;
 
@@ -201,11 +203,17 @@ export const AcceptanceSchema = z.object({ acceptedBy: PersonRefSchema, accepted
 export type Acceptance = z.infer<typeof AcceptanceSchema>;
 
 const AcceptanceShape = { acceptance: AcceptanceSchema.nullable(), canAccept: z.boolean() };
+// * blockedReason is null unless the item is Blocked. canSetBlocked says whether this person may set or remove the mark, not whether the rules allow it right now.
+const BlockedShape = { blockedReason: z.string().nullable(), canSetBlocked: z.boolean() };
+
+export const MarkBlockedBodySchema = z.object({ reason: z.string() });
+export type MarkBlockedInput = z.infer<typeof MarkBlockedBodySchema>;
 
 export const StorySchema = StoryContentSchema.omit({ epicKey: true }).extend({
   ...ArchiveStateShape,
   ...AssignmentShape,
   ...AcceptanceShape,
+  ...BlockedShape,
   type: z.literal("story"),
   key: z.string(),
   projectId: z.number().int(),
@@ -235,6 +243,7 @@ export type EditTaskInput = z.infer<typeof EditTaskBodySchema>;
 export const TaskSchema = TaskContentSchema.extend({
   ...ArchiveStateShape,
   ...AssignmentShape,
+  ...BlockedShape,
   type: z.literal("task"),
   key: z.string(),
   projectId: z.number().int(),
@@ -268,6 +277,7 @@ export const BugSchema = BugContentSchema.omit({ priority: true }).extend({
   ...ArchiveStateShape,
   ...AssignmentShape,
   ...AcceptanceShape,
+  ...BlockedShape,
   type: z.literal("bug"),
   key: z.string(),
   projectId: z.number().int(),
@@ -403,6 +413,7 @@ export const BoardCardSchema = z.object({
   dueDate: z.iso.date().nullable(),
   storyPoints: z.number().int().nullable(),
   storyKey: z.string().nullable(),
+  blockedReason: z.string().nullable(),
   canMove: z.boolean(),
 });
 export type BoardCard = z.infer<typeof BoardCardSchema>;
@@ -416,6 +427,24 @@ export const BoardSchema = z.object({
 export type Board = z.infer<typeof BoardSchema>;
 
 export const BoardQuerySchema = z.object({ assigneeId: z.coerce.number().int().positive().optional() });
+
+// * One row of My Work. `overdue` is true when the due date is before today in Phnom Penh time. `blockedReason` is null unless the item is Blocked.
+export const MyWorkItemSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  type: z.enum(["story", "bug", "task"]),
+  status: WorkItemStatusSchema,
+  project: z.object({ id: z.number().int(), key: z.string(), name: z.string() }),
+  sprint: SprintReferenceSchema,
+  storyKey: z.string().nullable(),
+  dueDate: z.iso.date().nullable(),
+  overdue: z.boolean(),
+  blockedReason: z.string().nullable(),
+});
+export type MyWorkItem = z.infer<typeof MyWorkItemSchema>;
+
+export const MyWorkSchema = z.object({ items: z.array(MyWorkItemSchema) });
+export type MyWork = z.infer<typeof MyWorkSchema>;
 
 export const SprintItemBodySchema = z.object({ key: z.string() });
 
@@ -523,6 +552,9 @@ export const apiContract = {
   moveWorkItem: post("/api/work-items/:id/status", MoveWorkItemBodySchema, BoardCardSchema),
   acceptWorkItem: post("/api/work-items/:id/accept", NothingSchema, WorkItemSchema),
   sendBackWorkItem: post("/api/work-items/:id/send-back", CommentInputSchema, WorkItemSchema),
+  showMyWork: get("/api/my-work", MyWorkSchema),
+  markBlocked: post("/api/work-items/:id/blocked", MarkBlockedBodySchema, WorkItemSchema),
+  removeBlocked: post("/api/work-items/:id/unblocked", NothingSchema, WorkItemSchema),
   rankBacklogItem: post("/api/work-items/:id/rank", RankBacklogItemBodySchema, NothingSchema),
   assignWorkItem: post("/api/work-items/:id/assignee", AssignWorkItemBodySchema, WorkItemSchema),
   setTimeline: post("/api/work-items/:id/timeline", SetTimelineBodySchema, WorkItemSchema),

@@ -7,6 +7,7 @@ export type BoardCardRow = {
   number: number;
   title: string;
   status: WorkItemStatus;
+  blockedReason: string | null;
   assignee: PersonName | null;
   dueDate: string | null;
   storyPoints: number | null;
@@ -19,7 +20,7 @@ export type BoardRow = { sprint: SprintRecord; projectKey: string; items: BoardI
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
 const assigneeSelect = { select: { id: true, name: true } };
-const cardSelect = { number: true, title: true, status: true, dueDate: true, storyPoints: true, assignee: assigneeSelect };
+const cardSelect = { number: true, title: true, status: true, blockedReason: true, dueDate: true, storyPoints: true, assignee: assigneeSelect };
 
 type StoredCard = Omit<BoardCardRow, "dueDate"> & { dueDate: Date | null };
 

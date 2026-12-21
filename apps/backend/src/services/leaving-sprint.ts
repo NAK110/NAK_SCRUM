@@ -22,3 +22,19 @@ export async function moveOnFromReview(
     },
   ]);
 }
+
+// * Only an item in an active Sprint can be marked or unmarked Blocked, so a mark that leaves with the item could never be removed. The reason belonged to the old Sprint, so the mark is removed and the Scrum Master's action is recorded as an `unblocked` event.
+export async function removeBlockedMark(
+  repositories: Pick<Repositories, "blocked" | "workItems">,
+  tx: Tx,
+  row: Pick<WorkItemRow, "id" | "blockedReason">,
+  sprint: { id: number; name: string },
+  actorId: number,
+  now: Date,
+): Promise<void> {
+  if (row.blockedReason === null) return;
+  await repositories.blocked.save(tx, row.id, null, now);
+  await repositories.workItems.addHistory(tx, [
+    { workItemId: row.id, actorId, kind: "unblocked", oldValue: { reason: row.blockedReason, sprint }, newValue: null, occurredAt: now },
+  ]);
+}

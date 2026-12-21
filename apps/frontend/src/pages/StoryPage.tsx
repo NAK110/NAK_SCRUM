@@ -7,6 +7,7 @@ import { refusalMessage } from "@/lib/refusal-messages";
 import { AcceptanceSection } from "@/pages/AcceptanceSection";
 import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
+import { BlockedSection } from "@/pages/BlockedSection";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
 import { StoryForm } from "@/pages/StoryForm";
@@ -143,6 +144,13 @@ export function StoryPage({ workItemKey, story }: { workItemKey: string; story: 
         timeline={story.timeline}
         sprint={story.sprint}
         canAssign={story.canAssign}
+      />
+
+      <BlockedSection
+        workItemKey={workItemKey}
+        projectId={story.projectId}
+        blockedReason={story.blockedReason}
+        canSetBlocked={story.canSetBlocked}
       />
 
       {story.canEdit ? (

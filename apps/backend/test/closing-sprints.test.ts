@@ -131,6 +131,24 @@ describe("closing a Sprint", () => {
     });
   });
 
+  it("removes the Blocked mark of a carried-over item and records who removed it", async () => {
+    const people = await givenProject();
+    const { sprint, next, working, waiting } = await givenSprintReadyToClose(people);
+    await given("block", rules.markBlocked(people.dev, working.key, "Waiting for the API", clock.now()));
+    await given("block", rules.markBlocked(people.dev, waiting.key, "No access", clock.now()));
+
+    await given("close", rules.closeSprint(people.master, sprint.id, [toNext(working.key, next.id), toBacklog(waiting.key), toBacklog("NAK-2")], clock.now()));
+
+    for (const item of [working, waiting]) {
+      expect(await rules.showWorkItem(people.dev, item.key)).toMatchObject({ ok: true, value: { blockedReason: null } });
+    }
+    const events = await db.historyEvent.findMany({ where: { kind: "unblocked" }, orderBy: { id: "asc" }, include: { workItem: true } });
+    expect(events.map((event) => [event.workItem.number, event.actorId, event.oldValue, event.newValue])).toEqual([
+      [3, people.master.id, { reason: "Waiting for the API", sprint: { id: sprint.id, name: "Sprint 1" } }, null],
+      [4, people.master.id, { reason: "No access", sprint: { id: sprint.id, name: "Sprint 1" } }, null],
+    ]);
+  });
+
   it("records each carry-over as a History Event of its own, and no Scope Change", async () => {
     const people = await givenProject();
     const { sprint, next, working, waiting } = await givenSprintReadyToClose(people);

@@ -3,7 +3,7 @@ import { UniqueViolation, type ProjectRow, type Repositories, type SprintRecord,
 import { createAdministratorAccess } from "./access";
 import { isActiveTeamMember } from "./assignments";
 import { placeInBacklog } from "./backlog-ranking";
-import { moveOnFromReview } from "./leaving-sprint";
+import { moveOnFromReview, removeBlockedMark } from "./leaving-sprint";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { endDateFor } from "./sprint-dates";
@@ -256,7 +256,9 @@ export function createSprintServices(repositories: Repositories): SprintServices
         await clearTimelines(workItems, tx, row, actor.id, now);
         await placeInBacklog(workItems, tx, project.id, row.id, null);
         if (sprint.state === "active") {
-          await moveOnFromReview(repositories, tx, row, { id: sprint.id, name: sprint.name }, actor.id, now);
+          const leaving = { id: sprint.id, name: sprint.name };
+          await moveOnFromReview(repositories, tx, row, leaving, actor.id, now);
+          await removeBlockedMark(repositories, tx, row, leaving, actor.id, now);
           await workItems.addHistory(tx, [
             {
               workItemId: row.id,

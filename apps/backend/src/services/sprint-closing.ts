@@ -1,7 +1,7 @@
 import type { Sprint, SprintDestinationChoice } from "@nak/shared";
 import type { Repositories, SprintPastEnd } from "../repositories";
 import { placeInBacklog } from "./backlog-ranking";
-import { moveOnFromReview } from "./leaving-sprint";
+import { moveOnFromReview, removeBlockedMark } from "./leaving-sprint";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { phnomPenhDay } from "./sprint-dates";
@@ -67,6 +67,7 @@ export function createSprintClosingServices(repositories: Repositories): SprintC
 
           await clearTimelines(workItems, tx, full, actor.id, now);
           await moveOnFromReview(repositories, tx, full, leaving, actor.id, now);
+          await removeBlockedMark(repositories, tx, full, leaving, actor.id, now);
           await workItems.saveSprint(tx, item.id, destinationId);
           if (destinationId === null) toBacklog.push(item.id);
           const destination = destinationId === null ? null : await sprints.findRecordById(tx, destinationId);

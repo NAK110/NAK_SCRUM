@@ -231,6 +231,20 @@ describe("removing an item from an active Sprint", () => {
     ]);
   });
 
+  it("removes the Blocked mark of an item taken out and records who removed it", async () => {
+    const people = await givenProject();
+    const { sprint, planned } = await givenActiveSprint(people);
+    await rules.markBlocked(people.dev, planned.key, "Waiting for the API", clock.now());
+
+    await rules.removeFromSprint(people.master, sprint.id, planned.key, clock.now());
+
+    expect(await rules.showWorkItem(people.dev, planned.key)).toMatchObject({ ok: true, value: { blockedReason: null } });
+    const events = await db.historyEvent.findMany({ where: { kind: "unblocked" } });
+    expect(events.map((event) => [event.actorId, event.oldValue, event.newValue])).toEqual([
+      [people.master.id, { reason: "Waiting for the API", sprint: { id: sprint.id, name: "Sprint 1" } }, null],
+    ]);
+  });
+
   it("refuses a Done item and changes nothing", async () => {
     const people = await givenProject();
     const { sprint, planned } = await givenActiveSprint(people);

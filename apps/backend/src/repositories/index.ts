@@ -1,8 +1,10 @@
 import type { Db, Tx } from "../db";
+import { blockedRepository } from "./blocked";
 import { boardRepository } from "./board";
 import { commentsRepository } from "./comments";
 import { invitationsRepository } from "./invitations";
 import { membershipsRepository } from "./memberships";
+import { myWorkRepository } from "./my-work";
 import { peopleRepository } from "./people";
 import { projectsRepository } from "./projects";
 import { sessionsRepository } from "./sessions";
@@ -13,6 +15,7 @@ export type { Tx } from "../db";
 export type { BoardCardRow, BoardItemRow, BoardRow } from "./board";
 export type { CommentRow } from "./comments";
 export type { MembershipRecord } from "./memberships";
+export type { MyWorkRow } from "./my-work";
 export type { ProjectRow } from "./projects";
 export type { NewSprintResult, SprintItemRow, SprintPastEnd, SprintRecord, SprintResultRow, SprintRow } from "./sprints";
 export type { AssignedRow, HistoryEventRecord, JsonValue, NewHistoryEvent, PersonName, SprintWindow, TimelineRecord, WorkItemRow } from "./work-items";
@@ -40,6 +43,8 @@ export function createRepositories(db: Db) {
     workItems: workItemsRepository,
     comments: commentsRepository,
     board: boardRepository,
+    blocked: blockedRepository,
+    myWork: myWorkRepository,
 
     // * A single read or write that needs no transaction of its own.
     connection: db satisfies Tx,
