@@ -10,7 +10,7 @@ Both are in the one application, in three layers. Each layer calls only the one 
 
 1. **Screens** (frontend): React pages built with shadcn/ui. They show data and send actions.
 2. **Server entry points** (backend): Next.js server components, server actions, and the scheduled jobs. They identify the person and call the rules module.
-3. **Rules module** (backend): every Scrum rule and permission check. Only this layer uses Drizzle to reach PostgreSQL.
+3. **Rules module** (backend): every Scrum rule and permission check. Only this layer uses Drizzle to reach PostgreSQL, except that Better Auth reads and writes its own sign-in and session tables.
 
 There is no separate public API, because no other client needs one yet.
 
