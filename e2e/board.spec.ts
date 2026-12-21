@@ -92,3 +92,13 @@ test("a Task is marked Done by its Assignee, then the Story enters In Review and
   await expect(page.getByRole("cell", { name: "Changed the Status" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "In Review in Sprint 1" })).toBeVisible();
 });
+
+test("a Team Member drags a card to another column", async ({ page, baseURL }) => {
+  const { projectId, signIn, emailOf } = await givenActiveSprint(page, baseURL!, "BRF");
+  await signIn(emailOf("dev"), "Dev Member");
+
+  await page.goto(`/projects/${projectId}/board`);
+  await page.getByRole("listitem").filter({ hasText: "Reset my password" }).dragTo(page.getByRole("region", { name: "In Progress" }));
+  await expect(page.getByRole("region", { name: "In Progress" })).toContainText("BRF-1");
+  await expect(page.getByRole("region", { name: "To Do" })).not.toContainText("Reset my password");
+});
