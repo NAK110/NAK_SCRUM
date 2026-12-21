@@ -1,7 +1,9 @@
 import { apiContract } from "@nak/shared";
 import { Router } from "express";
 import type { Controllers } from "../controllers";
+import { createBugsRouter } from "./bugs";
 import { createCommentsRouter } from "./comments";
+import { createEpicsRouter } from "./epics";
 import { createPeopleRouter } from "./people";
 import { createProjectsRouter } from "./projects";
 import { createStoriesRouter } from "./stories";
@@ -19,6 +21,8 @@ export function createApiRouter(controllers: Controllers) {
   router.use(createProjectsRouter(controllers.projects));
   router.use(createStoriesRouter(controllers.stories));
   router.use(createCommentsRouter(controllers.comments));
+  router.use(createEpicsRouter(controllers.epics));
+  router.use(createBugsRouter(controllers.bugs));
 
   return router;
 }

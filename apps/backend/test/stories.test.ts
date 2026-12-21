@@ -140,11 +140,13 @@ describe("the Backlog", () => {
       ok: true,
       value: {
         canWrite: false,
-        stories: [
-          { key: "NAK-1", title: "First" },
-          { key: "NAK-2", title: "Second" },
-          { key: "NAK-3", title: "Third" },
+        canReportBug: true,
+        items: [
+          { key: "NAK-1", title: "First", type: "story" },
+          { key: "NAK-2", title: "Second", type: "story" },
+          { key: "NAK-3", title: "Third", type: "story" },
         ],
+        epics: [],
       },
     });
   });
@@ -155,7 +157,7 @@ describe("the Backlog", () => {
 
     const backlog = await rules.showBacklog(people.owner, people.project.id);
 
-    expect(backlog.ok && backlog.value.stories.map((story) => story.key)).toEqual(
+    expect(backlog.ok && backlog.value.items.map((item) => item.key)).toEqual(
       Array.from({ length: 12 }, (_, index) => `NAK-${index + 1}`),
     );
   });

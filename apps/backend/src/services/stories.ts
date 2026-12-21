@@ -3,7 +3,7 @@ import type { NewHistoryEvent, Repositories, Tx, WorkItemRow } from "../reposito
 import { createAdministratorAccess } from "./access";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
-import { canWriteStories, keyOf, parseKey, roleIn, toStory, toTask } from "./work-item-views";
+import { bottomRank, canWriteStories, keyOf, parseKey, roleIn, toStory, toWorkItem } from "./work-item-views";
 
 export type StoryServices = {
   createStory(actor: Actor, projectId: number, content: StoryContent, now: Date): Promise<Result<Story>>;
@@ -12,15 +12,18 @@ export type StoryServices = {
   editStory(actor: Actor, key: string, input: EditStoryInput, now: Date): Promise<Result<Story>>;
 };
 
-// TODO: Replace with a rank that can sit between two others when Product Owners can reorder the Backlog.
-const bottomRank = (number: number) => String(number).padStart(10, "0");
-
 function checkCanWrite(role: MembershipRole | undefined): Result<null> {
   if (!role) return refuse("NotProjectMember");
   return canWriteStories(role) ? ok(null) : refuse("NotProductOwnerOrScrumMaster");
 }
 
-function changesBetween(row: WorkItemRow, input: StoryContent): Pick<NewHistoryEvent, "kind" | "oldValue" | "newValue">[] {
+const epicKeyOf = (row: WorkItemRow) => (row.epic ? keyOf({ number: row.epic.number, project: row.project }) : null);
+
+function changesBetween(
+  row: WorkItemRow,
+  input: StoryContent,
+  nextEpicKey: string | null,
+): Pick<NewHistoryEvent, "kind" | "oldValue" | "newValue">[] {
   const criteria = row.acceptanceCriteria.map((criterion) => criterion.text);
   const changes: Pick<NewHistoryEvent, "kind" | "oldValue" | "newValue">[] = [];
   if (row.title !== input.title) {
@@ -32,6 +35,9 @@ function changesBetween(row: WorkItemRow, input: StoryContent): Pick<NewHistoryE
   if (JSON.stringify(criteria) !== JSON.stringify(input.acceptanceCriteria)) {
     changes.push({ kind: "acceptance_criteria_changed", oldValue: criteria, newValue: input.acceptanceCriteria });
   }
+  if (epicKeyOf(row) !== nextEpicKey) {
+    changes.push({ kind: "epic_changed", oldValue: epicKeyOf(row), newValue: nextEpicKey });
+  }
   return changes;
 }
 
@@ -42,6 +48,13 @@ export function createStoryServices(repositories: Repositories): StoryServices {
   async function reload(tx: Tx, id: number, role: MembershipRole): Promise<Result<Story>> {
     const row = await workItems.findById(tx, id);
     return row ? ok(toStory(row, role)) : refuse("NotFound");
+  }
+
+  async function epicIdFor(tx: Tx, projectKey: string, epicKey: string | null): Promise<Result<number | null>> {
+    if (epicKey === null) return ok(null);
+    const parsed = parseKey(epicKey);
+    const epic = parsed && (await workItems.findByKey(tx, parsed.projectKey, parsed.number));
+    return epic && epic.type === "epic" && epic.project.key === projectKey ? ok(epic.id) : refuse("NotFound");
   }
 
   async function readableRole(
@@ -65,19 +78,33 @@ export function createStoryServices(repositories: Repositories): StoryServices {
         const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
 
+        const epicKey = content.epicKey?.toUpperCase() ?? null;
+        const epicId = await epicIdFor(tx, project.key, epicKey);
+        if (!epicId.ok) return epicId;
+
         const number = await workItems.takeNextNumber(tx, projectId);
         const id = await workItems.createStory(tx, {
           projectId,
           number,
           title: content.title,
           description: content.description,
+          epicId: epicId.value,
           createdById: actor.id,
           backlogRank: bottomRank(number),
         });
         await workItems.replaceCriteria(tx, id, content.acceptanceCriteria);
-        await workItems.addHistory(tx, [
-          { workItemId: id, actorId: actor.id, kind: "created", oldValue: null, newValue: content, occurredAt: now },
-        ]);
+        const created = {
+          title: content.title,
+          description: content.description,
+          acceptanceCriteria: content.acceptanceCriteria,
+        };
+        const events: NewHistoryEvent[] = [
+          { workItemId: id, actorId: actor.id, kind: "created", oldValue: null, newValue: created, occurredAt: now },
+        ];
+        if (epicKey) {
+          events.push({ workItemId: id, actorId: actor.id, kind: "epic_changed", oldValue: null, newValue: epicKey, occurredAt: now });
+        }
+        await workItems.addHistory(tx, events);
         return reload(tx, id, role!);
       }),
 
@@ -86,10 +113,17 @@ export function createStoryServices(repositories: Repositories): StoryServices {
         const readable = await readableRole(tx, actor, projectId);
         if (!readable.ok) return readable;
 
-        const rows = await workItems.listBacklog(tx, projectId);
+        const [rows, epics] = await Promise.all([
+          workItems.listBacklog(tx, projectId),
+          workItems.listEpics(tx, projectId),
+        ]);
         return ok({
           canWrite: canWriteStories(readable.value.role),
-          stories: rows.map((row) => ({ key: keyOf(row), title: row.title })),
+          canReportBug: readable.value.role !== undefined,
+          items: rows.flatMap((row) =>
+            row.type === "story" || row.type === "bug" ? [{ key: keyOf(row), title: row.title, type: row.type }] : [],
+          ),
+          epics: epics.map((epic) => ({ key: keyOf(epic), title: epic.title })),
         });
       }),
 
@@ -101,7 +135,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
 
         const readable = await readableRole(tx, actor, row.project.id);
         if (!readable.ok) return readable;
-        return ok(row.type === "task" ? toTask(row, readable.value.role) : toStory(row, readable.value.role));
+        return ok(toWorkItem(row, readable.value.role, actor));
       }),
 
     editStory: (actor, key, input, now) =>
@@ -116,13 +150,18 @@ export function createStoryServices(repositories: Repositories): StoryServices {
         if (!permitted.ok) return permitted;
         if (row.version !== input.version) return refuse("OutdatedVersion");
 
-        const changes = changesBetween(row, input);
+        const nextEpicKey = input.epicKey === undefined ? epicKeyOf(row) : (input.epicKey?.toUpperCase() ?? null);
+        const epicId = await epicIdFor(tx, row.project.key, nextEpicKey);
+        if (!epicId.ok) return epicId;
+
+        const changes = changesBetween(row, input, nextEpicKey);
         if (changes.length === 0) return ok(toStory(row, role));
 
         // ! Save first: a concurrent save of the same version makes this update match no row, so nothing else is written.
         const saved = await workItems.saveIfVersion(tx, row.id, input.version, {
           title: input.title,
           description: input.description,
+          epicId: epicId.value,
         });
         if (!saved) return refuse("OutdatedVersion");
 

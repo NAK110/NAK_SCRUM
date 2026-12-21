@@ -24,6 +24,7 @@ export const RefusalNameSchema = z.enum([
   "NotScrumMasterOrTeamMember",
   "OnlyStoriesHaveTasks",
   "StoryNotOpenForTasks",
+  "NotBugReporterProductOwnerOrScrumMaster",
 ]);
 
 export type RefusalName = z.infer<typeof RefusalNameSchema>;

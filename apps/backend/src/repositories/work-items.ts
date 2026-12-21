@@ -1,4 +1,4 @@
-import type { HistoryKind, WorkItemStatus } from "@nak/shared";
+import type { BugPriority, HistoryKind, WorkItemStatus } from "@nak/shared";
 import { Prisma } from "../generated/prisma/client";
 import type { Tx } from "../db";
 
@@ -19,9 +19,14 @@ export type WorkItemRow = {
   type: "epic" | "story" | "bug" | "task";
   title: string;
   description: string;
+  stepsToReproduce: string | null;
+  priority: BugPriority | null;
+  createdById: number;
   status: WorkItemStatus;
   version: number;
   project: { id: number; key: string };
+  epic: { number: number; title: string } | null;
+  epicStories: { number: number; title: string }[];
   story: { number: number; title: string } | null;
   tasks: { number: number; title: string; status: WorkItemStatus }[];
   acceptanceCriteria: { text: string }[];
@@ -39,6 +44,8 @@ export type NewHistoryEvent = {
 
 const withDetails = {
   project: { select: { id: true, key: true } },
+  epic: { select: { number: true, title: true } },
+  epicStories: { orderBy: { backlogRank: "asc" as const }, select: { number: true, title: true } },
   story: { select: { number: true, title: true } },
   tasks: { orderBy: { number: "asc" as const }, select: { number: true, title: true, status: true } },
   acceptanceCriteria: { orderBy: { position: "asc" as const }, select: { text: true } },
@@ -69,11 +76,35 @@ export const workItemsRepository = {
       number: number;
       title: string;
       description: string;
+      epicId: number | null;
       createdById: number;
       backlogRank: string;
     },
   ): Promise<number> {
     return (await tx.workItem.create({ data: { ...data, type: "story" }, select: { id: true } })).id;
+  },
+
+  async createEpic(
+    tx: Tx,
+    data: { projectId: number; number: number; title: string; description: string; createdById: number },
+  ): Promise<number> {
+    return (await tx.workItem.create({ data: { ...data, type: "epic" }, select: { id: true } })).id;
+  },
+
+  async createBug(
+    tx: Tx,
+    data: {
+      projectId: number;
+      number: number;
+      title: string;
+      description: string;
+      stepsToReproduce: string;
+      priority: BugPriority | null;
+      createdById: number;
+      backlogRank: string;
+    },
+  ): Promise<number> {
+    return (await tx.workItem.create({ data: { ...data, type: "bug" }, select: { id: true } })).id;
   },
 
   async createTask(
@@ -91,10 +122,21 @@ export const workItemsRepository = {
     return tx.workItem.findUnique({ where: { id }, include: withDetails });
   },
 
-  listBacklog(tx: Tx, projectId: number): Promise<{ number: number; title: string; project: { key: string } }[]> {
+  listBacklog(
+    tx: Tx,
+    projectId: number,
+  ): Promise<{ number: number; title: string; type: "epic" | "story" | "bug" | "task"; project: { key: string } }[]> {
     return tx.workItem.findMany({
-      where: { projectId, type: "story" },
+      where: { projectId, type: { in: ["story", "bug"] } },
       orderBy: { backlogRank: "asc" },
+      select: { number: true, title: true, type: true, project: { select: { key: true } } },
+    });
+  },
+
+  listEpics(tx: Tx, projectId: number): Promise<{ number: number; title: string; project: { key: string } }[]> {
+    return tx.workItem.findMany({
+      where: { projectId, type: "epic" },
+      orderBy: { number: "asc" },
       select: { number: true, title: true, project: { select: { key: true } } },
     });
   },
@@ -105,7 +147,13 @@ export const workItemsRepository = {
     tx: Tx,
     id: number,
     version: number,
-    changes: { title: string; description: string },
+    changes: {
+      title: string;
+      description: string;
+      stepsToReproduce?: string;
+      priority?: BugPriority | null;
+      epicId?: number | null;
+    },
   ): Promise<boolean> {
     const saved = await tx.workItem.updateMany({
       where: { id, version },
