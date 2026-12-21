@@ -11,10 +11,10 @@ A Scrum tool for one company's teams. The Product Owner supplies the work, and t
 
 ```sh
 pnpm install
-cp .env.example .env
+cp .env.example .env.development
 ```
 
-Edit `.env`:
+Edit `.env.development`:
 
 - Set `FIRST_ADMIN_EMAIL` to the Google address of the first Administrator.
 - Set `BETTER_AUTH_SECRET` to a random string of at least 32 characters.
@@ -28,7 +28,21 @@ pnpm dev
 
 It starts PostgreSQL in Docker, applies the database migrations, and starts the API and the frontend. Open <http://localhost:5173>. The frontend forwards every `/api` request to the API, so people use one address.
 
-The app name comes from `APP_NAME` in `.env` and defaults to "NAK Scrum".
+The app name comes from `APP_NAME` and defaults to "NAK Scrum".
+
+## Environment files
+
+The backend reads its settings with dotenv from the repository root. `NODE_ENV` picks the file:
+
+| `NODE_ENV` | File | Set by |
+|---|---|---|
+| `development` | `.env.development` | `pnpm dev` |
+| `test` | `.env.test` | Vitest |
+| `production` | `.env.production` | The server |
+
+If a file exists, its values sit between a shared `.env` and the process environment. From highest to lowest, the order is the process environment, `.env.<NODE_ENV>`, then `.env`. A missing file is fine, so Docker and CI can pass every variable through the process environment. All `.env*` files except `.env.example` are ignored by git.
+
+The backend never defaults `NODE_ENV` to development. A server that forgets to set it loads no environment file and refuses to enable test sign-in.
 
 ## Create the Google sign-in credentials
 
@@ -37,7 +51,7 @@ The app name comes from `APP_NAME` in `.env` and defaults to "NAK Scrum".
 3. Go to APIs & Services, then Credentials. Choose Create credentials, then OAuth client ID, and set the application type to Web application.
 4. Add `http://localhost:5173` under Authorized JavaScript origins.
 5. Add `http://localhost:5173/api/auth/callback/google` under Authorized redirect URIs.
-6. Copy the client ID and client secret into `.env`.
+6. Copy the client ID and client secret into `.env.development`.
 
 Only people who have been invited can sign in. The first Administrator is the only exception, and `FIRST_ADMIN_EMAIL` sets who that is.
 

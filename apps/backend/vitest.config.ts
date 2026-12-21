@@ -1,4 +1,7 @@
 import { defineConfig } from "vitest/config";
+import { loadEnvFiles } from "./src/load-env";
+
+loadEnvFiles();
 
 export default defineConfig({
   test: {

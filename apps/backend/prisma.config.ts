@@ -1,10 +1,7 @@
 import { defineConfig } from "prisma/config";
+import { loadEnvFiles } from "./src/load-env";
 
-try {
-  process.loadEnvFile("../../.env");
-} catch {
-  // ? .env is optional: CI and Docker pass DATABASE_URL directly.
-}
+loadEnvFiles();
 
 export default defineConfig({
   schema: "prisma/schema.prisma",

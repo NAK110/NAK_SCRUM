@@ -2,7 +2,10 @@ import { createApp } from "./app";
 import { createAuth } from "./auth";
 import { loadConfig } from "./config";
 import { createDb } from "./db";
+import { loadEnvFiles } from "./load-env";
 import { createRules } from "./rules";
+
+loadEnvFiles();
 
 const config = loadConfig(process.env);
 const db = createDb(config.databaseUrl);
