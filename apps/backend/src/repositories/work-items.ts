@@ -24,11 +24,12 @@ export type WorkItemRow = {
   createdById: number;
   status: WorkItemStatus;
   version: number;
+  archivedAt: Date | null;
   project: { id: number; key: string };
   epic: { number: number; title: string } | null;
-  epicStories: { number: number; title: string }[];
+  epicStories: { id: number; number: number; title: string }[];
   story: { number: number; title: string } | null;
-  tasks: { number: number; title: string; status: WorkItemStatus }[];
+  tasks: { id: number; number: number; title: string; status: WorkItemStatus; archivedAt: Date | null }[];
   acceptanceCriteria: { text: string }[];
   historyEvents: HistoryEventRecord[];
 };
@@ -45,9 +46,16 @@ export type NewHistoryEvent = {
 const withDetails = {
   project: { select: { id: true, key: true } },
   epic: { select: { number: true, title: true } },
-  epicStories: { orderBy: { backlogRank: "asc" as const }, select: { number: true, title: true } },
+  epicStories: {
+    where: { archivedAt: null },
+    orderBy: { backlogRank: "asc" as const },
+    select: { id: true, number: true, title: true },
+  },
   story: { select: { number: true, title: true } },
-  tasks: { orderBy: { number: "asc" as const }, select: { number: true, title: true, status: true } },
+  tasks: {
+    orderBy: { number: "asc" as const },
+    select: { id: true, number: true, title: true, status: true, archivedAt: true },
+  },
   acceptanceCriteria: { orderBy: { position: "asc" as const }, select: { text: true } },
   historyEvents: {
     orderBy: { id: "asc" as const },
@@ -127,7 +135,7 @@ export const workItemsRepository = {
     projectId: number,
   ): Promise<{ number: number; title: string; type: "epic" | "story" | "bug" | "task"; project: { key: string } }[]> {
     return tx.workItem.findMany({
-      where: { projectId, type: { in: ["story", "bug"] } },
+      where: { projectId, type: { in: ["story", "bug"] }, archivedAt: null },
       orderBy: { backlogRank: "asc" },
       select: { number: true, title: true, type: true, project: { select: { key: true } } },
     });
@@ -135,7 +143,7 @@ export const workItemsRepository = {
 
   listEpics(tx: Tx, projectId: number): Promise<{ number: number; title: string; project: { key: string } }[]> {
     return tx.workItem.findMany({
-      where: { projectId, type: "epic" },
+      where: { projectId, type: "epic", archivedAt: null },
       orderBy: { number: "asc" },
       select: { number: true, title: true, project: { select: { key: true } } },
     });
@@ -160,6 +168,16 @@ export const workItemsRepository = {
       data: { ...changes, version: { increment: 1 } },
     });
     return saved.count > 0;
+  },
+
+  // * Only rows that aren't Archived yet are touched, so the caller records history for exactly the items this call archived.
+  async archive(tx: Tx, ids: number[], now: Date): Promise<number[]> {
+    const open = await tx.workItem.findMany({ where: { id: { in: ids }, archivedAt: null }, select: { id: true } });
+    await tx.workItem.updateMany({
+      where: { id: { in: open.map((item) => item.id) } },
+      data: { archivedAt: now, version: { increment: 1 } },
+    });
+    return open.map((item) => item.id);
   },
 
   async replaceCriteria(tx: Tx, workItemId: number, texts: string[]): Promise<void> {

@@ -62,6 +62,7 @@ export function createBugServices(repositories: Repositories): BugServices {
         if (!role) return refuse("NotProjectMember");
         if (row.type !== "bug") return refuse("NotFound");
         if (!canEditBug(role, actor, row)) return refuse("NotBugReporterProductOwnerOrScrumMaster");
+        if (row.archivedAt) return refuse("ItemArchived");
         if (row.version !== input.version) return refuse("OutdatedVersion");
 
         const nextPriority = input.priority === undefined ? row.priority : input.priority;

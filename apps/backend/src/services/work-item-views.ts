@@ -18,6 +18,11 @@ export const canWriteStories = (role: MembershipRole | undefined) =>
 export const canWriteTasks = (role: MembershipRole | undefined) =>
   role === "scrum_master" || role === "team_member";
 
+export const canArchive = (role: MembershipRole | undefined, row: Pick<WorkItemRow, "type" | "archivedAt">) => {
+  if (row.archivedAt) return false;
+  return row.type === "task" ? role === "scrum_master" : canWriteStories(role);
+};
+
 export const canEditBug = (role: MembershipRole | undefined, actor: Actor, row: Pick<WorkItemRow, "createdById">) =>
   canWriteStories(role) || (role !== undefined && row.createdById === actor.id);
 
@@ -48,9 +53,12 @@ export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Sto
     epic: row.epic && { key: `${row.project.key}-${row.epic.number}`, title: row.epic.title },
     status: row.status,
     version: row.version,
-    canEdit: canWriteStories(role),
-    canAddTask: canWriteTasks(role) && isOpenForTasks(row),
-    tasks: row.tasks.map((task) => ({
+    archived: row.archivedAt !== null,
+    canArchive: canArchive(role, row),
+    canEdit: canWriteStories(role) && !row.archivedAt,
+    canAddTask: canWriteTasks(role) && isOpenForTasks(row) && !row.archivedAt,
+    // * An Archived Story still lists its Tasks, which were Archived with it. Otherwise a Task that was Archived on its own is hidden.
+    tasks: row.tasks.filter((task) => row.archivedAt || !task.archivedAt).map((task) => ({
       key: `${row.project.key}-${task.number}`,
       title: task.title,
       status: task.status,
@@ -69,7 +77,9 @@ export function toTask(row: WorkItemRow, role: MembershipRole | undefined): Task
     status: row.status,
     story: { key: `${row.project.key}-${story.number}`, title: story.title },
     version: row.version,
-    canEdit: canWriteTasks(role),
+    archived: row.archivedAt !== null,
+    canArchive: canArchive(role, row),
+    canEdit: canWriteTasks(role) && !row.archivedAt,
     history: historyOf(row),
   };
 }
@@ -83,7 +93,9 @@ export function toEpic(row: WorkItemRow, role: MembershipRole | undefined): Epic
     description: row.description,
     stories: row.epicStories.map((story) => ({ key: `${row.project.key}-${story.number}`, title: story.title })),
     version: row.version,
-    canEdit: canWriteStories(role),
+    archived: row.archivedAt !== null,
+    canArchive: canArchive(role, row),
+    canEdit: canWriteStories(role) && !row.archivedAt,
     history: historyOf(row),
   };
 }
@@ -99,8 +111,10 @@ export function toBug(row: WorkItemRow, role: MembershipRole | undefined, actor:
     priority: row.priority,
     status: row.status,
     version: row.version,
-    canEdit: canEditBug(role, actor, row),
-    canSetPriority: canWriteStories(role),
+    archived: row.archivedAt !== null,
+    canArchive: canArchive(role, row),
+    canEdit: canEditBug(role, actor, row) && !row.archivedAt,
+    canSetPriority: canWriteStories(role) && !row.archivedAt,
     history: historyOf(row),
   };
 }
