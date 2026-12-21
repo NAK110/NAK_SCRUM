@@ -129,6 +129,29 @@ describe("starting a Sprint", () => {
     expect(await db.sprint.findUniqueOrThrow({ where: { id: sprint.id } })).toMatchObject({ state: "planned" });
   });
 
+  it("is refused for an Assignee who is no longer an active Team Member, and lists the item", async () => {
+    const people = await givenProject();
+    const sprint = await givenPlannedSprint(people);
+    const removed = await givenPlannedStory(people, sprint.id, "Removed");
+    const deactivated = await givenPlannedStory(people, sprint.id, "Deactivated");
+    await rules.assignWorkItem(people.master, deactivated.key, people.tester.id, clock.now());
+    await rules.removeTeamMember(people.master, people.project.id, people.dev.id, clock.now());
+    await rules.deactivatePerson(people.admin, people.tester.id, clock.now());
+
+    const started = await rules.startSprint(people.master, sprint.id, clock.now());
+
+    expect(started).toEqual({
+      ok: false,
+      refusal: "SprintItemsIncomplete",
+      details: {
+        incomplete: [
+          { key: removed.key, title: "Removed", missing: ["assignee"] },
+          { key: deactivated.key, title: "Deactivated", missing: ["assignee"] },
+        ],
+      },
+    });
+  });
+
   it("is refused to everyone but the Scrum Master", async () => {
     const people = await givenProject();
     const sprint = await givenPlannedSprint(people);

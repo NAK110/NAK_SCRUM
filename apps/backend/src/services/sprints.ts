@@ -24,11 +24,11 @@ export type SprintServices = {
   startSprint(actor: Actor, sprintId: number, now: Date): Promise<Result<Sprint>>;
 };
 
-// * Starting rechecks what planning guaranteed earlier. A Timeline outside the Sprint's dates counts as missing.
-function incompleteItemsOf(row: SprintRow): IncompleteItem[] {
+// * Starting rechecks what planning guaranteed earlier. A Timeline outside the Sprint's dates, or an Assignee who has since left the team, counts as missing.
+function incompleteItemsOf(row: SprintRow, project: ProjectRow): IncompleteItem[] {
   return row.workItems.flatMap((item) => {
     const missing: IncompleteItem["missing"] = [];
-    if (!item.assignee) missing.push("assignee");
+    if (!item.assignee || !isActiveTeamMember(project, item.assignee.id)) missing.push("assignee");
     if (!item.timeline || !fitsWithin(item.timeline, row)) missing.push("timeline");
     return missing.length > 0 ? [{ key: keyOf(item), title: item.title, missing }] : [];
   });
@@ -289,7 +289,7 @@ export function createSprintServices(repositories: Repositories): SprintServices
           if (await sprints.hasActive(tx, planned.value.project.id)) return refuse("AnotherSprintActive");
 
           const row = await sprints.findRowById(tx, sprintId);
-          const incomplete = row ? incompleteItemsOf(row) : [];
+          const incomplete = row ? incompleteItemsOf(row, planned.value.project) : [];
           if (incomplete.length > 0) return refuse("SprintItemsIncomplete", { incomplete });
 
           await sprints.start(tx, sprintId, now);
