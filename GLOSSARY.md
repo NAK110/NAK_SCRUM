@@ -13,6 +13,14 @@ A person's place in one Project, carrying exactly one role: Product Owner, Scrum
 A person allowed to create Projects, invite people, and choose each Project's Product Owner and Scrum Master. It is separate from any Project role.
 _Avoid_: Superuser, owner
 
+**Invitation**:
+An Administrator's permission for one email address to sign in. It is pending until the person signs in, and an Administrator can cancel it while it is pending. The tool sends no email, so the Administrator sends the person the link.
+_Avoid_: Account, sign-up
+
+**Deactivated**:
+The state of a person who has left. They cannot sign in and their sessions end at once, but their record and history stay. An Administrator can make them active again.
+_Avoid_: Deleted, disabled, removed
+
 **Product Owner**:
 The person who decides what a Project needs and writes its Epics, Stories, and Bugs.
 _Avoid_: PO (in prose), client, requester

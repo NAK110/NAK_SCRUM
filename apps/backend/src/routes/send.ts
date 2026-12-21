@@ -1,6 +1,23 @@
-import type { ApiResponse, ApiRoute } from "@nak/shared";
+import { type ApiResponse, type ApiRoute, type RefusalName } from "@nak/shared";
 import type { Response } from "express";
+import type { Result } from "../rules";
+
+const statusByRefusal: Partial<Record<RefusalName, number>> = {
+  NotSignedIn: 401,
+  PersonDeactivated: 401,
+  NotAdministrator: 403,
+  NotFound: 404,
+};
 
 export function sendJson<R extends ApiRoute>(res: Response, route: R, body: ApiResponse<R>) {
   res.json(route.response.parse(body));
+}
+
+export function sendRefusal(res: Response, refusal: RefusalName) {
+  res.status(statusByRefusal[refusal] ?? 409).json({ refusal });
+}
+
+export function sendResult<R extends ApiRoute>(res: Response, route: R, result: Result<ApiResponse<R>>) {
+  if (result.ok) sendJson(res, route, result.value);
+  else sendRefusal(res, result.refusal);
 }

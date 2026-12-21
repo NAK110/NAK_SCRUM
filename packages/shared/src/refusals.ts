@@ -5,6 +5,11 @@ export const RefusalNameSchema = z.enum([
   "PersonDeactivated",
   "EmailNotVerified",
   "NotSignedIn",
+  "NotAdministrator",
+  "NotFound",
+  "PersonAlreadyExists",
+  "InvitationNotPending",
+  "LastAdministrator",
 ]);
 
 export type RefusalName = z.infer<typeof RefusalNameSchema>;

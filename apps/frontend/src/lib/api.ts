@@ -1,26 +1,63 @@
-import { apiContract, parseResponse, type ApiResponse, type ApiRoute } from "@nak/shared";
+import {
+  apiContract,
+  parseResponse,
+  pathFor,
+  RefusalNameSchema,
+  type ApiBody,
+  type ApiResponse,
+  type ApiRoute,
+  type RefusalName,
+} from "@nak/shared";
 import { createAuthClient } from "better-auth/react";
 
 export const authClient = createAuthClient();
 
-async function fetchApi<R extends ApiRoute>(route: R): Promise<ApiResponse<R>> {
-  const response = await fetch(route.path, { credentials: "same-origin" });
-  if (!response.ok) throw new Error(`${route.path} failed with status ${response.status}`);
-  return parseResponse(route, await response.json());
+export class RefusalError extends Error {
+  constructor(readonly refusal: RefusalName) {
+    super(refusal);
+  }
+}
+
+type CallOptions<R extends ApiRoute> = { id?: number } & (ApiBody<R> extends undefined ? {} : { body?: ApiBody<R> });
+
+export async function callApi<R extends ApiRoute>(route: R, options: CallOptions<R> = {} as CallOptions<R>): Promise<ApiResponse<R>> {
+  const body = "body" in options ? options.body : undefined;
+  const response = await fetch(pathFor(route, options.id), {
+    method: route.method,
+    credentials: "same-origin",
+    headers: route.method === "POST" ? { "content-type": "application/json" } : undefined,
+    body: route.method === "POST" ? JSON.stringify(body ?? {}) : undefined,
+  });
+  const json: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const refusal = RefusalNameSchema.safeParse((json as { refusal?: unknown } | null)?.refusal);
+    if (refusal.success) throw new RefusalError(refusal.data);
+    throw new Error(`${route.path} failed with status ${response.status}`);
+  }
+  return parseResponse(route, json);
 }
 
 export const configQuery = {
   queryKey: ["config"],
-  queryFn: () => fetchApi(apiContract.config),
+  queryFn: () => callApi(apiContract.config),
   staleTime: Infinity,
 };
 
 export const meQuery = {
   queryKey: ["me"],
   queryFn: async () => {
-    const response = await fetch(apiContract.me.path, { credentials: "same-origin" });
-    if (response.status === 401) return null;
-    if (!response.ok) throw new Error(`${apiContract.me.path} failed with status ${response.status}`);
-    return parseResponse(apiContract.me, await response.json());
+    try {
+      return await callApi(apiContract.me);
+    } catch (error) {
+      const signedOut = error instanceof RefusalError && ["NotSignedIn", "PersonDeactivated"].includes(error.refusal);
+      if (signedOut) return null;
+      throw error;
+    }
   },
+};
+
+export const peopleQuery = {
+  queryKey: ["people"],
+  queryFn: () => callApi(apiContract.listPeople),
 };

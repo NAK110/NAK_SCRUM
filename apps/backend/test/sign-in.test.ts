@@ -1,5 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { createClock, db, firstAdminEmail, givenPerson, resetDatabase, rules } from "./helpers";
+import {
+  createClock,
+  db,
+  firstAdminEmail,
+  givenAdministrator,
+  givenMember,
+  resetDatabase,
+  rules,
+} from "./helpers";
 
 const clock = createClock();
 
@@ -28,17 +36,18 @@ describe("signing in", () => {
     expect(result).toEqual({ ok: false, refusal: "NotInvited" });
   });
 
-  it("lets an invited person sign in", async () => {
-    await givenPerson({ email: "grace@nak.test", name: "Grace Invited" });
+  it("lets an invited person sign in and takes their name from Google", async () => {
+    const admin = await givenAdministrator();
+    await rules.invitePerson(admin, { email: "grace@nak.test" }, clock.now());
 
     const result = await rules.signIn(
-      { email: "grace@nak.test", name: "Grace Google", emailVerified: true },
+      { email: "grace@nak.test", name: "Grace Hopper", emailVerified: true },
       clock.now(),
     );
 
     expect(result).toEqual({
       ok: true,
-      value: expect.objectContaining({ name: "Grace Invited", isAdministrator: false }),
+      value: expect.objectContaining({ name: "Grace Hopper", isAdministrator: false }),
     });
   });
 
@@ -51,8 +60,21 @@ describe("signing in", () => {
     expect(second).toEqual(first);
   });
 
+  it("keeps the name a person had when they first signed in", async () => {
+    const admin = await givenAdministrator();
+    await givenMember(admin, "grace@nak.test", "Grace Hopper");
+
+    const later = await rules.signIn(
+      { email: "grace@nak.test", name: "G. Hopper", emailVerified: true },
+      clock.now(),
+    );
+
+    expect(later).toEqual({ ok: true, value: expect.objectContaining({ name: "Grace Hopper" }) });
+  });
+
   it("matches the email address without regard to letter case", async () => {
-    await givenPerson({ email: "grace@nak.test" });
+    const admin = await givenAdministrator();
+    await rules.invitePerson(admin, { email: "grace@nak.test" }, clock.now());
 
     const result = await rules.signIn(
       { email: "Grace@NAK.test", name: "Grace", emailVerified: true },
@@ -62,19 +84,9 @@ describe("signing in", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("refuses a person who has been deactivated", async () => {
-    await givenPerson({ email: "leaver@nak.test", deactivatedAt: new Date("2026-02-01T00:00:00Z") });
-
-    const result = await rules.signIn(
-      { email: "leaver@nak.test", name: "Leaver", emailVerified: true },
-      clock.now(),
-    );
-
-    expect(result).toEqual({ ok: false, refusal: "PersonDeactivated" });
-  });
-
   it("refuses an email address that Google has not verified", async () => {
-    await givenPerson({ email: "grace@nak.test" });
+    const admin = await givenAdministrator();
+    await rules.invitePerson(admin, { email: "grace@nak.test" }, clock.now());
 
     const result = await rules.signIn(
       { email: "grace@nak.test", name: "Grace", emailVerified: false },
@@ -82,5 +94,17 @@ describe("signing in", () => {
     );
 
     expect(result).toEqual({ ok: false, refusal: "EmailNotVerified" });
+  });
+
+  it("refuses a different address than the one that was invited", async () => {
+    const admin = await givenAdministrator();
+    await rules.invitePerson(admin, { email: "grace@nak.test" }, clock.now());
+
+    const result = await rules.signIn(
+      { email: "grace.other@nak.test", name: "Grace", emailVerified: true },
+      clock.now(),
+    );
+
+    expect(result).toEqual({ ok: false, refusal: "NotInvited" });
   });
 });

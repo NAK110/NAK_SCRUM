@@ -155,6 +155,8 @@ flowchart LR
 
 The diagrams use database names. `Person` is separate from the Better Auth `user` table, because a person exists from the moment they are invited, before their first sign-in.
 
+A `PERSON` row is created when an Administrator invites an address. The first Administrator's row is created at first sign-in, without an `INVITATION`. A person can sign in unless they are deactivated or every one of their invitations was cancelled before they ever signed in. Signing in with a pending invitation accepts it and takes the person's name from Google.
+
 Every `id` is a number that PostgreSQL assigns, as in LOS. Only the Better Auth tables use the text ids that the library creates. People never see an `id`. They see a key such as `NAK-12`, made from the Project's `key` and the Work Item's `number`.
 
 ### People, Projects, and Sprints
@@ -317,6 +319,7 @@ The rules module checks everything first. These constraints also protect the dat
 |---|---|
 | One active Sprint per Project | Unique `project_id` on `SPRINT` where `state` is active |
 | One Product Owner and one Scrum Master per Project | Unique `project_id` and `role` on `MEMBERSHIP` where the role is one of those two and `removed_at` is null |
+| One pending Invitation per person | Unique `person_id` on `INVITATION` where `accepted_at` and `cancelled_at` are null |
 | One Membership per person per Project | Unique `project_id` and `person_id` on `MEMBERSHIP` |
 | Keys are never reused | Unique `project_id` and `number` on `WORK_ITEM` |
 | Fields fit the type | Checks on `WORK_ITEM`, for example that a Task has a `story_id` and an Epic has no `sprint_id` |

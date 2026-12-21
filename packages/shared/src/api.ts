@@ -12,20 +12,56 @@ export const PersonSchema = z.object({
 });
 export type Person = z.infer<typeof PersonSchema>;
 
+export const PersonStatusSchema = z.enum(["active", "invited", "invitation_cancelled", "deactivated"]);
+export type PersonStatus = z.infer<typeof PersonStatusSchema>;
+
+export const PersonListItemSchema = PersonSchema.extend({
+  status: PersonStatusSchema,
+  invitationId: z.number().int().nullable(),
+});
+export type PersonListItem = z.infer<typeof PersonListItemSchema>;
+
 export const MeSchema = z.object({ person: PersonSchema });
+
+export const PeopleSchema = z.object({ people: z.array(PersonListItemSchema) });
+
+export const InvitePersonBodySchema = z.object({ email: z.email() });
+export const SetAdministratorBodySchema = z.object({ isAdministrator: z.boolean() });
+export const NothingSchema = z.object({});
 
 export const TestSignInRequestSchema = z.object({
   email: z.email(),
   name: z.string(),
 });
 
+export type ApiRoute = {
+  method: "GET" | "POST";
+  path: string;
+  body?: z.ZodType;
+  response: z.ZodType;
+};
+
+const get = <R extends z.ZodType>(path: string, response: R) => ({ method: "GET", path, response }) as const;
+const post = <B extends z.ZodType, R extends z.ZodType>(path: string, body: B, response: R) =>
+  ({ method: "POST", path, body, response }) as const;
+
 export const apiContract = {
-  config: { path: "/api/config", response: AppConfigSchema },
-  me: { path: "/api/me", response: MeSchema },
+  config: get("/api/config", AppConfigSchema),
+  me: get("/api/me", MeSchema),
+  listPeople: get("/api/people", PeopleSchema),
+  invitePerson: post("/api/people/invitations", InvitePersonBodySchema, PersonListItemSchema),
+  cancelInvitation: post("/api/people/invitations/:id/cancel", NothingSchema, NothingSchema),
+  setAdministrator: post("/api/people/:id/administrator", SetAdministratorBodySchema, PersonListItemSchema),
+  deactivatePerson: post("/api/people/:id/deactivate", NothingSchema, PersonListItemSchema),
+  reactivatePerson: post("/api/people/:id/reactivate", NothingSchema, PersonListItemSchema),
 } as const;
 
-export type ApiRoute = (typeof apiContract)[keyof typeof apiContract];
 export type ApiResponse<R extends ApiRoute> = z.infer<R["response"]>;
+export type ApiBody<R extends ApiRoute> = R extends { body: infer B extends z.ZodType } ? z.infer<B> : undefined;
+
+export function pathFor(route: ApiRoute, id?: number): string {
+  return id === undefined ? route.path : route.path.replace(":id", String(id));
+}
 
 export function parseResponse<R extends ApiRoute>(route: R, data: unknown): ApiResponse<R> {
   // ? zod cannot tie the schema's output to the generic R, so the cast restates what parse guarantees.

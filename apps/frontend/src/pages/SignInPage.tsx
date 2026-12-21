@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { authClient, configQuery } from "@/lib/api";
-import { signInErrorMessage } from "@/lib/sign-in-errors";
+import { signInErrorMessage } from "@/lib/refusal-messages";
 
 export function SignInPage({ error }: { error: string | undefined }) {
   const { data: config } = useQuery(configQuery);

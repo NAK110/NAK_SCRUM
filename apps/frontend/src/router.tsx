@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { configQuery, meQuery } from "@/lib/api";
 import { HomePage } from "@/pages/HomePage";
+import { PeoplePage } from "@/pages/PeoplePage";
 import { SignInPage } from "@/pages/SignInPage";
 
 type RouterContext = { queryClient: QueryClient };
@@ -40,6 +41,21 @@ const homeRoute = createRoute({
   },
 });
 
+const peopleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/people",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (!me) throw redirect({ to: "/sign-in" });
+    if (!me.person.isAdministrator) throw redirect({ to: "/" });
+    return { person: me.person };
+  },
+  component: function People() {
+    const { person } = peopleRoute.useRouteContext();
+    return <PeoplePage currentPersonId={person.id} />;
+  },
+});
+
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sign-in",
@@ -56,7 +72,7 @@ const signInRoute = createRoute({
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
-    routeTree: rootRoute.addChildren([homeRoute, signInRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, signInRoute]),
     context: { queryClient },
   });
 }

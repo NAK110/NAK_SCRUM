@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { Person } from "@nak/shared";
 import { Button } from "@/components/ui/button";
 import { authClient, configQuery } from "@/lib/api";
@@ -20,6 +20,11 @@ export function HomePage({ person }: { person: Person }) {
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">{config?.appName}</h1>
         <div className="flex items-center gap-3">
+          {person.isAdministrator && (
+            <Link to="/people" className="text-sm underline">
+              People
+            </Link>
+          )}
           <span>{person.name}</span>
           <Button variant="outline" onClick={signOut}>
             Sign out

@@ -24,22 +24,6 @@ export async function resetDatabase() {
   );
 }
 
-export function givenPerson(input: {
-  email: string;
-  name?: string;
-  isAdministrator?: boolean;
-  deactivatedAt?: Date;
-}) {
-  return db.person.create({
-    data: {
-      email: input.email,
-      name: input.name ?? "Invited Person",
-      isAdministrator: input.isAdministrator ?? false,
-      deactivatedAt: input.deactivatedAt ?? null,
-    },
-  });
-}
-
 export async function givenSignedInUser(personId: number, authUserId = "auth-user-1") {
   const person = await db.person.findUniqueOrThrow({ where: { id: personId } });
   await db.authUser.create({
@@ -48,6 +32,16 @@ export async function givenSignedInUser(personId: number, authUserId = "auth-use
   return authUserId;
 }
 
-export function deactivate(personId: number, at: Date) {
-  return db.person.update({ where: { id: personId }, data: { deactivatedAt: at } });
+export async function givenAdministrator(email = firstAdminEmail, name = "Ada Admin") {
+  const signedIn = await rules.signIn({ email, name, emailVerified: true }, createClock().now());
+  if (!signedIn.ok) throw new Error(`could not sign in the first Administrator: ${signedIn.refusal}`);
+  return signedIn.value;
+}
+
+export async function givenMember(admin: { id: number }, email: string, name = "Team Member") {
+  const invited = await rules.invitePerson(admin, { email }, createClock().now());
+  if (!invited.ok) throw new Error(`could not invite ${email}: ${invited.refusal}`);
+  const signedIn = await rules.signIn({ email, name, emailVerified: true }, createClock().now());
+  if (!signedIn.ok) throw new Error(`could not sign in ${email}: ${signedIn.refusal}`);
+  return signedIn.value;
 }

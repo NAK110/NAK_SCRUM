@@ -1,10 +1,7 @@
-import type { AddressInfo } from "node:net";
 import { afterAll, describe, expect, it } from "vitest";
-import { createApp } from "../src/app";
-import { createAuth } from "../src/auth";
 import { loadConfig } from "../src/config";
-import { createRules } from "../src/rules";
 import { db } from "./helpers";
+import { startApp } from "./http";
 import { testDatabaseUrl } from "./prepare-database";
 
 const productionEnv = {
@@ -44,22 +41,17 @@ describe("test-only sign-in in production", () => {
   });
 
   it("is not reachable when the server runs in production", async () => {
-    const config = loadConfig(productionEnv);
-    const rules = createRules({ db, firstAdminEmail: config.firstAdminEmail });
-    const app = createApp({ config, rules, auth: createAuth({ config, db, rules }) });
-    const server = app.listen(0);
+    const app = await startApp({ NODE_ENV: "production", BETTER_AUTH_URL: productionEnv.BETTER_AUTH_URL });
     try {
-      const { port } = server.address() as AddressInfo;
-      const response = await fetch(`http://localhost:${port}/api/auth/test/sign-in`, {
+      const response = await app.request("/api/auth/test/sign-in", {
         method: "POST",
-        headers: { "content-type": "application/json", origin: config.baseUrl },
-        body: JSON.stringify({ email: config.firstAdminEmail, name: "Intruder" }),
+        body: { email: productionEnv.FIRST_ADMIN_EMAIL, name: "Intruder" },
       });
 
       expect(response.status).toBe(404);
       expect(response.headers.get("set-cookie")).toBeNull();
     } finally {
-      server.close();
+      app.close();
     }
   });
 });
