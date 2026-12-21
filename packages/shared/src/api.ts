@@ -458,6 +458,39 @@ export const CommentsSchema = z.object({
 });
 export type Comments = z.infer<typeof CommentsSchema>;
 
+export const NotificationKindSchema = z.enum([
+  "assigned",
+  "story_content_changed",
+  "story_edited",
+  "mentioned",
+  "in_review",
+  "accepted",
+  "sent_back",
+  "blocked",
+  "due_tomorrow",
+  "overdue",
+  "sprint_past_end",
+]);
+export type NotificationKind = z.infer<typeof NotificationKindSchema>;
+
+// * `actor` is null for a reminder the daily job creates. `workItem` is null for a Sprint reminder, which names `sprint` instead.
+export const NotificationSchema = z.object({
+  id: z.number().int(),
+  kind: NotificationKindSchema,
+  actor: PersonRefSchema.nullable(),
+  workItem: z.object({ key: z.string(), title: z.string() }).nullable(),
+  sprint: z.object({ id: z.number().int(), name: z.string(), projectId: z.number().int() }).nullable(),
+  createdAt: z.iso.datetime(),
+  read: z.boolean(),
+});
+export type Notification = z.infer<typeof NotificationSchema>;
+
+export const NotificationsSchema = z.object({
+  unreadCount: z.number().int(),
+  notifications: z.array(NotificationSchema),
+});
+export type Notifications = z.infer<typeof NotificationsSchema>;
+
 export const TestSignInRequestSchema = z.object({
   email: z.email(),
   name: z.string(),
@@ -523,6 +556,9 @@ export const apiContract = {
   createTask: post("/api/work-items/:id/tasks", TaskContentSchema, TaskSchema),
   editTask: post("/api/work-items/:id/edit-task", EditTaskBodySchema, TaskSchema),
   archiveWorkItem: post("/api/work-items/:id/archive", NothingSchema, WorkItemSchema),
+  listNotifications: get("/api/notifications", NotificationsSchema),
+  readNotification: post("/api/notifications/:id/read", NothingSchema, NotificationsSchema),
+  readAllNotifications: post("/api/notifications/read-all", NothingSchema, NotificationsSchema),
 } as const;
 
 export type ApiResponse<R extends ApiRoute> = z.infer<R["response"]>;

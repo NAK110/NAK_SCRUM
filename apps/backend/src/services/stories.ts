@@ -1,6 +1,7 @@
 import type { Backlog, BacklogFilter, EditStoryInput, MembershipRole, Story, StoryContent, WorkItem } from "@nak/shared";
 import type { NewHistoryEvent, Repositories, Tx, WorkItemRow } from "../repositories";
 import { createAdministratorAccess } from "./access";
+import { createNotifier, holderOf, type NotificationDraft } from "./notifier";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { bottomRank, canWriteStories, keyOf, missingOf, parseKey, roleIn, toStory, toWorkItem } from "./work-item-views";
@@ -55,6 +56,7 @@ function changesBetween(
 export function createStoryServices(repositories: Repositories): StoryServices {
   const { projects, workItems, transaction } = repositories;
   const { isAdministrator } = createAdministratorAccess(repositories);
+  const { notify } = createNotifier(repositories);
 
   async function reload(tx: Tx, id: number, role: MembershipRole, actor: Actor): Promise<Result<Story>> {
     const row = await workItems.findById(tx, id);
@@ -196,6 +198,17 @@ export function createStoryServices(repositories: Repositories): StoryServices {
           tx,
           changes.map((change) => ({ ...change, workItemId: row.id, actorId: actor.id, occurredAt: now })),
         );
+
+        const drafts: NotificationDraft[] = [];
+        const contentChanged = changes.some((change) => change.kind === "description_changed" || change.kind === "acceptance_criteria_changed");
+        if (contentChanged && row.sprint && row.assignee) {
+          drafts.push({ recipientId: row.assignee.id, kind: "story_content_changed", workItemId: row.id });
+        }
+        const scrumMasterId = holderOf(project!, "scrum_master");
+        if (row.sprint?.state === "active" && scrumMasterId !== undefined) {
+          drafts.push({ recipientId: scrumMasterId, kind: "story_edited", workItemId: row.id });
+        }
+        await notify(tx, actor.id, drafts, now);
         return reload(tx, row.id, role!, actor);
       }),
   };

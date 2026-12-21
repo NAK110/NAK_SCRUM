@@ -4,6 +4,7 @@ import { createAdministratorAccess } from "./access";
 import { sprintOf } from "./assignments";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
+import { createNotifier, holderOf } from "./notifier";
 import { createWorkItemAccess } from "./work-item-access";
 import { keyOf as keyOfRow, roleIn } from "./work-item-views";
 
@@ -41,6 +42,7 @@ export function createBoardServices(repositories: Repositories): BoardServices {
   const { projects, board, workItems, transaction } = repositories;
   const { isAdministrator } = createAdministratorAccess(repositories);
   const { findByKey } = createWorkItemAccess(repositories);
+  const { notify } = createNotifier(repositories);
 
   return {
     showBoard: (actor, projectId, filter) =>
@@ -123,6 +125,10 @@ export function createBoardServices(repositories: Repositories): BoardServices {
             occurredAt: now,
           },
         ]);
+        const productOwnerId = holderOf(project!, "product_owner");
+        if (status === "in_review" && row.type !== "task" && productOwnerId !== undefined) {
+          await notify(tx, actor.id, [{ recipientId: productOwnerId, kind: "in_review", workItemId: row.id }], now);
+        }
         const moved = await workItems.findById(tx, row.id);
         return moved ? ok(cardOfRow(moved, role, actor)) : refuse("NotFound");
       }),

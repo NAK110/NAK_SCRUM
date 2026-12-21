@@ -14,6 +14,7 @@ import { createConfigController } from "./config";
 import { createEpicsController } from "./epics";
 import { meController } from "./me";
 import { createMyWorkController } from "./my-work";
+import { createNotificationsController } from "./notifications";
 import { createPeopleController } from "./people";
 import { createProjectsController } from "./projects";
 import { createSprintsController } from "./sprints";
@@ -40,6 +41,7 @@ export function createControllers({ config, services, auth }: ControllerDependen
     acceptance: createAcceptanceController(services),
     blocked: createBlockedController(services),
     myWork: createMyWorkController(services),
+    notifications: createNotificationsController(services),
   };
 }
 
@@ -58,3 +60,4 @@ export type BoardController = Controllers["board"];
 export type AcceptanceController = Controllers["acceptance"];
 export type BlockedController = Controllers["blocked"];
 export type MyWorkController = Controllers["myWork"];
+export type NotificationsController = Controllers["notifications"];
