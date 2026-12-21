@@ -26,6 +26,11 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
+      - name: Install the PostgreSQL 17 client tools for the backup test
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
