@@ -65,7 +65,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
     if (epicKey === null) return ok(null);
     const parsed = parseKey(epicKey);
     const epic = parsed && (await workItems.findByKey(tx, parsed.projectKey, parsed.number));
-    return epic && epic.type === "epic" && epic.project.key === projectKey ? ok(epic.id) : refuse("NotFound");
+    return epic && epic.type === "epic" && !epic.archivedAt && epic.project.key === projectKey ? ok(epic.id) : refuse("NotFound");
   }
 
   async function readableRole(
@@ -171,6 +171,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
         const role = project ? roleIn(project, actor) : undefined;
         const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
+        if (row.archivedAt) return refuse("ItemArchived");
         if (row.version !== input.version) return refuse("OutdatedVersion");
 
         const nextEpicKey = input.epicKey === undefined ? epicKeyOf(row) : (input.epicKey?.toUpperCase() ?? null);

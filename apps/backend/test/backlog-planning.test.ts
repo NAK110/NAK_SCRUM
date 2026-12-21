@@ -289,3 +289,29 @@ describe("who may rank", () => {
     expect(await canRank(people.admin)).toBe(false);
   });
 });
+
+describe("an Archived item", () => {
+  it("refuses Story Points and ranking, and is not a position in the Backlog", async () => {
+    const people = await givenProject();
+    await givenFiveItems(people);
+    await rules.archiveWorkItem(people.owner, "NAK-2", clock.now());
+
+    expect(await rules.setStoryPoints(people.master, "NAK-2", 5, clock.now())).toEqual({ ok: false, refusal: "ItemArchived" });
+    expect(await rules.rankBacklogItem(people.owner, "NAK-2", null)).toEqual({ ok: false, refusal: "ItemArchived" });
+    expect(await rules.rankBacklogItem(people.owner, "NAK-4", "NAK-2")).toEqual({ ok: false, refusal: "NotFound" });
+    expect(await rules.rankBacklogItem(people.owner, "NAK-4", null)).toEqual({ ok: true, value: {} });
+    expect(await order(people)).toEqual(["NAK-4", "NAK-1", "NAK-3", "NAK-5"]);
+  });
+
+  it("is left out of an Epic's Story Points", async () => {
+    const people = await givenProject();
+    const epic = await givenEpic(people);
+    await givenStory(people, { epicKey: epic.key }, 5);
+    const archived = await givenStory(people, { epicKey: epic.key }, 8);
+    await rules.archiveWorkItem(people.owner, archived.key, clock.now());
+
+    const shown = await rules.showWorkItem(people.dev, epic.key);
+
+    expect(shown).toMatchObject({ ok: true, value: { storyPoints: 5 } });
+  });
+});

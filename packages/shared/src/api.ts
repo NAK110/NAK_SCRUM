@@ -120,6 +120,7 @@ export const HistoryKindSchema = z.enum([
   "steps_to_reproduce_changed",
   "priority_changed",
   "story_points_changed",
+  "archived",
 ]);
 export type HistoryKind = z.infer<typeof HistoryKindSchema>;
 
@@ -146,7 +147,11 @@ export type TaskSummary = z.infer<typeof TaskSummarySchema>;
 export const WorkItemReferenceSchema = z.object({ key: z.string(), title: z.string() });
 export type WorkItemReference = z.infer<typeof WorkItemReferenceSchema>;
 
+// * An Archived item stays open by its link but can't be changed. canArchive says whether this person may archive it, not whether the rules allow it right now.
+const ArchiveStateShape = { archived: z.boolean(), canArchive: z.boolean() };
+
 export const StorySchema = StoryContentSchema.omit({ epicKey: true }).extend({
+  ...ArchiveStateShape,
   type: z.literal("story"),
   key: z.string(),
   projectId: z.number().int(),
@@ -173,6 +178,7 @@ export const EditTaskBodySchema = TaskContentSchema.extend({ version: z.number()
 export type EditTaskInput = z.infer<typeof EditTaskBodySchema>;
 
 export const TaskSchema = TaskContentSchema.extend({
+  ...ArchiveStateShape,
   type: z.literal("task"),
   key: z.string(),
   status: WorkItemStatusSchema,
@@ -184,6 +190,7 @@ export const TaskSchema = TaskContentSchema.extend({
 export type Task = z.infer<typeof TaskSchema>;
 
 export const EpicSchema = EpicContentSchema.extend({
+  ...ArchiveStateShape,
   type: z.literal("epic"),
   key: z.string(),
   projectId: z.number().int(),
@@ -196,6 +203,7 @@ export const EpicSchema = EpicContentSchema.extend({
 export type Epic = z.infer<typeof EpicSchema>;
 
 export const BugSchema = BugContentSchema.omit({ priority: true }).extend({
+  ...ArchiveStateShape,
   type: z.literal("bug"),
   key: z.string(),
   projectId: z.number().int(),
@@ -319,6 +327,7 @@ export const apiContract = {
   setStoryPoints: post("/api/work-items/:id/story-points", SetStoryPointsBodySchema, WorkItemSchema),
   createTask: post("/api/work-items/:id/tasks", TaskContentSchema, TaskSchema),
   editTask: post("/api/work-items/:id/edit-task", EditTaskBodySchema, TaskSchema),
+  archiveWorkItem: post("/api/work-items/:id/archive", NothingSchema, WorkItemSchema),
 } as const;
 
 export type ApiResponse<R extends ApiRoute> = z.infer<R["response"]>;

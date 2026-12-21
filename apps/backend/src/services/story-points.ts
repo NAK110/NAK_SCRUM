@@ -24,6 +24,7 @@ export function createStoryPointServices(repositories: Repositories): StoryPoint
         if (!role) return refuse("NotProjectMember");
         if (!canSetStoryPoints(role)) return refuse("NotScrumMaster");
         if (row.type !== "story" && row.type !== "bug") return refuse("OnlyStoriesAndBugsHaveStoryPoints");
+        if (row.archivedAt) return refuse("ItemArchived");
         if (row.storyPoints === storyPoints) return ok(toWorkItem(row, role, actor));
 
         await workItems.saveStoryPoints(tx, row.id, storyPoints);

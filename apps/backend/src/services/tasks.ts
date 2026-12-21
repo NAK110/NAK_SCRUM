@@ -47,6 +47,7 @@ export function createTaskServices(repositories: Repositories): TaskServices {
         const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
         if (story.type !== "story") return refuse("OnlyStoriesHaveTasks");
+        if (story.archivedAt) return refuse("ItemArchived");
         if (!isOpenForTasks(story)) return refuse("StoryNotOpenForTasks");
 
         const number = await workItems.takeNextNumber(tx, story.project.id);
@@ -72,6 +73,7 @@ export function createTaskServices(repositories: Repositories): TaskServices {
         const role = await roleOf(tx, actor, row.project.id);
         const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
+        if (row.archivedAt) return refuse("ItemArchived");
         if (row.version !== input.version) return refuse("OutdatedVersion");
 
         const changes = changesBetween(row, input);

@@ -59,6 +59,7 @@ export function createEpicServices(repositories: Repositories): EpicServices {
         const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
         if (row.type !== "epic") return refuse("NotFound");
+        if (row.archivedAt) return refuse("ItemArchived");
         if (row.version !== input.version) return refuse("OutdatedVersion");
 
         const changes: Pick<NewHistoryEvent, "kind" | "oldValue" | "newValue">[] = [];

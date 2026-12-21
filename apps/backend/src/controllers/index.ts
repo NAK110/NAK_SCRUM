@@ -3,6 +3,7 @@ import type { Config } from "../config";
 import type { Services } from "../services";
 import { requireActor } from "./actor";
 import { createBacklogController } from "./backlog";
+import { createArchiveController } from "./archive";
 import { createBugsController } from "./bugs";
 import { createCommentsController } from "./comments";
 import { createConfigController } from "./config";
@@ -26,6 +27,7 @@ export function createControllers({ config, services, auth }: ControllerDependen
     epics: createEpicsController(services),
     bugs: createBugsController(services),
     backlog: createBacklogController(services),
+    archive: createArchiveController(services),
   };
 }
 
@@ -37,3 +39,4 @@ export type CommentsController = Controllers["comments"];
 export type EpicsController = Controllers["epics"];
 export type BugsController = Controllers["bugs"];
 export type BacklogController = Controllers["backlog"];
+export type ArchiveController = Controllers["archive"];

@@ -1,0 +1,111 @@
+# Production stack. Start it with:
+#   docker compose --env-file .env.production -f compose.production.yaml up -d --build
+# See docs/production.md.
+name: nak-scrum
+
+x-backend: &backend
+  build:
+    context: .
+    target: backend
+  image: nak-scrum-backend
+  restart: unless-stopped
+  environment: &backend-environment
+    NODE_ENV: production
+    PORT: "3000"
+    DATABASE_URL: postgresql://nak:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}@db:5432/nak_scrum
+    BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env.production}
+    BETTER_AUTH_URL: https://${DOMAIN:?Set DOMAIN in .env.production}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Set GOOGLE_CLIENT_ID in .env.production}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?Set GOOGLE_CLIENT_SECRET in .env.production}
+    FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL:?Set FIRST_ADMIN_EMAIL in .env.production}
+    APP_NAME: ${APP_NAME:-NAK Scrum}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: nak_scrum
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nak -d nak_scrum"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["prisma", "migrate", "deploy"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    command: ["tsx", "src/main.ts"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/config').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  jobs:
+    <<: *backend
+    command: ["tsx", "src/jobs.ts"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      target: web
+    image: nak-scrum-web
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env.production}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+  backup:
+    build:
+      context: .
+      dockerfile: deploy/backup.Dockerfile
+    image: nak-scrum-backup
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      PGHOST: db
+      PGUSER: nak
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+      PGDATABASE: nak_scrum
+      BACKUP_TIME: ${BACKUP_TIME:-02:30}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_SECOND_LOCATION: /second-location
+    volumes:
+      - ${BACKUP_FOLDER:-./backups}:/backups
+      - ${BACKUP_SECOND_FOLDER:?Set BACKUP_SECOND_FOLDER in .env.production}:/second-location
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

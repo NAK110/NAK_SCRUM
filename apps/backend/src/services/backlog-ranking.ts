@@ -32,9 +32,10 @@ export function createBacklogRankingServices(repositories: Repositories): Backlo
         if (!role) return refuse("NotProjectMember");
         if (role !== "product_owner") return refuse("NotProductOwner");
         if (!isRankable(row)) return refuse("NotFound");
+        if (row.archivedAt) return refuse("ItemArchived");
 
         const after = afterKey === null ? null : await findByKey(tx, afterKey);
-        if (afterKey !== null && (!after || after.project.id !== row.project.id || !isRankable(after))) {
+        if (afterKey !== null && (!after || after.project.id !== row.project.id || !isRankable(after) || after.archivedAt)) {
           return refuse("NotFound");
         }
 
