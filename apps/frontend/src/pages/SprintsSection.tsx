@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { callApi, RefusalError, sprintsQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+import { timelineText } from "@/pages/AssignmentSection";
 import { SprintForm } from "@/pages/SprintForm";
 
 const stateLabels: Record<Sprint["state"], string> = { planned: "Planned", active: "Active", closed: "Closed" };
@@ -29,6 +30,14 @@ function SprintCard({ sprint, canPlan, projectId }: { sprint: Sprint; canPlan: b
     },
     onError: failed("The Sprint could not be saved."),
   });
+  const start = useMutation({
+    mutationFn: () => callApi(apiContract.startSprint, { id: sprint.id }),
+    onSuccess: () => {
+      setError(null);
+      return refresh();
+    },
+    onError: failed("The Sprint could not be started."),
+  });
   const remove = useMutation({
     mutationFn: (key: string) => callApi(apiContract.removeFromSprint, { id: sprint.id, body: { key } }),
     onSuccess: () => {
@@ -50,6 +59,11 @@ function SprintCard({ sprint, canPlan, projectId }: { sprint: Sprint; canPlan: b
         {canChange && !editing && (
           <Button size="xs" variant="outline" aria-label={`Edit ${sprint.name}`} onClick={() => setEditing(true)}>
             Edit
+          </Button>
+        )}
+        {canChange && (
+          <Button size="xs" aria-label={`Start ${sprint.name}`} disabled={start.isPending} onClick={() => start.mutate()}>
+            Start Sprint
           </Button>
         )}
       </div>
@@ -86,6 +100,8 @@ function SprintCard({ sprint, canPlan, projectId }: { sprint: Sprint; canPlan: b
                 </span>
               )}
               <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : `${item.storyPoints} points`}</Badge>
+              <span>{item.assignee ? item.assignee.name : "Not assigned"}</span>
+              <span>{timelineText(item.timeline)}</span>
               {canChange && (
                 <Button
                   size="xs"

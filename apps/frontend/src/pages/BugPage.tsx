@@ -3,6 +3,7 @@ import { apiContract, type Bug, type BugContent } from "@nak/shared";
 import { useState } from "react";
 import { callApi, RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
 import { BugForm, priorityLabels } from "@/pages/BugForm";
 import { CommentsSection } from "@/pages/CommentsSection";
@@ -55,6 +56,15 @@ export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug })
         storyPoints={bug.storyPoints}
         missing={bug.missing}
         canSet={bug.canSetStoryPoints}
+      />
+
+      <AssignmentSection
+        workItemKey={workItemKey}
+        projectId={bug.projectId}
+        assignee={bug.assignee}
+        timeline={bug.timeline}
+        sprint={bug.sprint}
+        canAssign={bug.canAssign}
       />
 
       {bug.canEdit ? (

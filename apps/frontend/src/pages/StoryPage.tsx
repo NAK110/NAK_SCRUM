@@ -4,6 +4,7 @@ import { apiContract, type Story, type StoryContent, type TaskContent, type Work
 import { useState } from "react";
 import { backlogQuery, callApi, RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
@@ -54,7 +55,10 @@ function TasksSection({ story, workItemKey }: { story: Story; workItemKey: strin
                 </Link>{" "}
                 {task.title}
               </span>
-              <span>{statusLabels[task.status]}</span>
+              <span>
+                {task.assignee ? task.assignee.name : "Not assigned"}, {task.timeline ? `${task.timeline.startDate} to ${task.timeline.dueDate}` : "no Timeline"},{" "}
+                {statusLabels[task.status]}
+              </span>
             </li>
           ))}
         </ol>
@@ -127,6 +131,15 @@ export function StoryPage({ workItemKey, story }: { workItemKey: string; story: 
         storyPoints={story.storyPoints}
         missing={story.missing}
         canSet={story.canSetStoryPoints}
+      />
+
+      <AssignmentSection
+        workItemKey={workItemKey}
+        projectId={story.projectId}
+        assignee={story.assignee}
+        timeline={story.timeline}
+        sprint={story.sprint}
+        canAssign={story.canAssign}
       />
 
       {story.canEdit ? (

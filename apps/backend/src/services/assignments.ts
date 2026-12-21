@@ -1,7 +1,7 @@
 import type { Timeline, WorkItem } from "@nak/shared";
 import type { ProjectRow, Repositories, SprintWindow, WorkItemRow } from "../repositories";
 import type { Actor } from "./person";
-import { ok, refuse, type Result } from "./result";
+import { refuse, type Result } from "./result";
 import { createWorkItemAccess } from "./work-item-access";
 import { asSpan, fitsWithin } from "./timelines";
 import { roleIn } from "./work-item-views";
