@@ -133,6 +133,7 @@ enum HistoryEventKind {
   scope_added
   scope_removed
   archived
+  status_changed
 
   @@map("history_event_kind")
 }

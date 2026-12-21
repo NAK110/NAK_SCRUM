@@ -41,11 +41,16 @@ export function createTaskServices(repositories: Repositories): TaskServices {
   return {
     createTask: (actor, storyKey, content, now) =>
       transaction(async (tx) => {
-        const story = await findByKey(tx, storyKey);
-        if (!story) return refuse("NotFound");
-        const role = await roleOf(tx, actor, story.project.id);
+        const found = await findByKey(tx, storyKey);
+        if (!found) return refuse("NotFound");
+        const role = await roleOf(tx, actor, found.project.id);
         const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
+
+        // ! Moving a Story to In Review takes the same Project lock. Without it a Task could be created in the instant after the move checked that every Task was Done, leaving an open Task in a Story that is In Review.
+        await workItems.lockProject(tx, found.project.id);
+        const story = await workItems.findById(tx, found.id);
+        if (!story) return refuse("NotFound");
         if (story.type !== "story") return refuse("OnlyStoriesHaveTasks");
         if (story.archivedAt) return refuse("ItemArchived");
         if (!isOpenForTasks(story)) return refuse("StoryNotOpenForTasks");

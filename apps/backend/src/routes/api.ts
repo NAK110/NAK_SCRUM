@@ -4,6 +4,7 @@ import type { Controllers } from "../controllers";
 import { createAssignmentsRouter } from "./assignments";
 import { createBacklogRouter } from "./backlog";
 import { createArchiveRouter } from "./archive";
+import { createBoardRouter } from "./board";
 import { createBugsRouter } from "./bugs";
 import { createCommentsRouter } from "./comments";
 import { createEpicsRouter } from "./epics";
@@ -31,6 +32,7 @@ export function createApiRouter(controllers: Controllers) {
   router.use(createArchiveRouter(controllers.archive));
   router.use(createSprintsRouter(controllers.sprints));
   router.use(createAssignmentsRouter(controllers.assignments));
+  router.use(createBoardRouter(controllers.board));
 
   return router;
 }

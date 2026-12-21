@@ -49,6 +49,12 @@ const messages: Record<RefusalName, string> = {
   AssignmentRequired: "An item added to a running Sprint needs an Assignee and a Timeline.",
   ItemDone: "A Done item stays in its Sprint.",
   AnotherSprintActive: "Another Sprint in this Project is active. Close it before you start this one.",
+  ItemNotInActiveSprint: "Only Stories, Bugs, and Tasks in the active Sprint move on the Board.",
+  NotAssigneeOrScrumMaster: "Only the Assignee or the Scrum Master can move this item.",
+  AcceptanceRequired: "A Story or Bug reaches Done only when the Product Owner accepts it.",
+  StatusSetByAcceptance: "A Story or Bug in In Review or Done changes only by the Product Owner's decision.",
+  StoryHasOpenTasks: "Every Task must be Done before the Story can enter In Review.",
+  StoryClosedToTaskMoves: "This Story is In Review or Done, so its Tasks can't move.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };
@@ -69,6 +75,9 @@ export function refusalMessage(refusal: RefusalName, details: RefusalDetails = {
   if (refusal === "SprintItemsIncomplete" && details.incomplete?.length) {
     const lacking = details.incomplete.map((item) => `${item.key} (${item.missing.map((piece) => assignmentLabels[piece]).join(" and ")})`);
     return `${messages[refusal]} Still needed: ${lacking.join(", ")}.`;
+  }
+  if (refusal === "StoryHasOpenTasks" && details.openTasks?.length) {
+    return `${messages[refusal]} Still open: ${details.openTasks.map((task) => `${task.key} ${task.title}`).join(", ")}.`;
   }
   if (details.conflicts?.length) return `${messages[refusal]} Affected: ${details.conflicts.join(", ")}.`;
   return messages[refusal];

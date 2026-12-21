@@ -124,6 +124,8 @@ export const RefusalDetailsSchema = z.object({
   missing: z.array(MissingPieceSchema).optional(),
   incomplete: z.array(IncompleteItemSchema).optional(),
   conflicts: z.array(z.string()).optional(),
+  // * `openTasks` lists the Tasks that stop a Story from entering In Review.
+  openTasks: z.array(z.object({ key: z.string(), title: z.string() })).optional(),
 });
 export type RefusalDetails = z.infer<typeof RefusalDetailsSchema>;
 
@@ -144,6 +146,7 @@ export const HistoryKindSchema = z.enum([
   "scope_added",
   "scope_removed",
   "archived",
+  "status_changed",
 ]);
 export type HistoryKind = z.infer<typeof HistoryKindSchema>;
 
@@ -338,6 +341,33 @@ export type Sprints = z.infer<typeof SprintsSchema>;
 
 export const SetTimelineBodySchema = TimelineSchema;
 
+export const MoveWorkItemBodySchema = z.object({ status: WorkItemStatusSchema });
+export type MoveWorkItemInput = z.infer<typeof MoveWorkItemBodySchema>;
+
+// * A card is a Story, a Bug, or one of their Tasks. A Task has no Story Points and names its Story. canMove says whether this person may move the card, not whether the rules allow it right now.
+export const BoardCardSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  type: z.enum(["story", "bug", "task"]),
+  status: WorkItemStatusSchema,
+  assignee: PersonRefSchema.nullable(),
+  dueDate: z.iso.date().nullable(),
+  storyPoints: z.number().int().nullable(),
+  storyKey: z.string().nullable(),
+  canMove: z.boolean(),
+});
+export type BoardCard = z.infer<typeof BoardCardSchema>;
+
+// * `sprint` is null while the Project has no active Sprint. `people` lists everyone who has a card on the Board, ignoring the filter, so a filtered Board can still switch person.
+export const BoardSchema = z.object({
+  sprint: z.object({ id: z.number().int(), name: z.string(), goal: z.string(), startDate: z.iso.date(), endDate: z.iso.date() }).nullable(),
+  people: z.array(PersonRefSchema),
+  cards: z.array(BoardCardSchema),
+});
+export type Board = z.infer<typeof BoardSchema>;
+
+export const BoardQuerySchema = z.object({ assigneeId: z.coerce.number().int().positive().optional() });
+
 export const SprintItemBodySchema = z.object({ key: z.string() });
 
 // * An active Sprint takes an item only with its Assignee and Timeline in the same request. A planned Sprint ignores both.
@@ -439,6 +469,8 @@ export const apiContract = {
   removeFromSprint: post("/api/sprints/:id/items/remove", SprintItemBodySchema, SprintSchema),
   startSprint: post("/api/sprints/:id/start", NothingSchema, SprintSchema),
   listOrphanedWork: get("/api/projects/:id/orphaned-work", OrphanedWorkSchema),
+  showBoard: get("/api/projects/:id/board", BoardSchema),
+  moveWorkItem: post("/api/work-items/:id/status", MoveWorkItemBodySchema, BoardCardSchema),
   rankBacklogItem: post("/api/work-items/:id/rank", RankBacklogItemBodySchema, NothingSchema),
   assignWorkItem: post("/api/work-items/:id/assignee", AssignWorkItemBodySchema, WorkItemSchema),
   setTimeline: post("/api/work-items/:id/timeline", SetTimelineBodySchema, WorkItemSchema),

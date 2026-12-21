@@ -1,0 +1,94 @@
+import { expect, test, type Page } from "@playwright/test";
+import { e2eFirstAdminEmail } from "../playwright.config";
+
+async function givenActiveSprint(page: Page, baseURL: string, projectKey: string) {
+  const headers = { origin: baseURL };
+  const signIn = (email: string, name: string) =>
+    page.request.post("/api/auth/test/sign-in", { data: { email, name }, headers });
+  const emailOf = (role: string) => `${projectKey.toLowerCase()}.${role}@nak.test`;
+
+  await signIn(e2eFirstAdminEmail, "Ada Admin");
+  const ids: Record<string, number> = {};
+  for (const role of ["owner", "master", "dev", "tester"]) {
+    const response = await page.request.post("/api/people/invitations", { data: { email: emailOf(role) }, headers });
+    ids[role] = (await response.json()).id;
+  }
+  const project = await page.request.post("/api/projects", {
+    data: { name: "Move work", key: projectKey, productOwnerId: ids.owner, scrumMasterId: ids.master },
+    headers,
+  });
+  const projectId = (await project.json()).id as number;
+
+  await signIn(emailOf("dev"), "Dev Member");
+  await signIn(emailOf("tester"), "Tess Tester");
+  await signIn(emailOf("owner"), "Olga Owner");
+  await page.request.post(`/api/projects/${projectId}/stories`, {
+    data: { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] },
+    headers,
+  });
+
+  await signIn(emailOf("master"), "Sam Master");
+  for (const role of ["dev", "tester"]) {
+    await page.request.post(`/api/projects/${projectId}/members`, { data: { personId: ids[role] }, headers });
+  }
+  await page.request.post(`/api/work-items/${projectKey}-1/story-points`, { data: { storyPoints: 5 }, headers });
+  const sprint = await page.request.post(`/api/projects/${projectId}/sprints`, {
+    data: { name: "Sprint 1", goal: "Let people recover accounts", startDate: "2026-03-02" },
+    headers,
+  });
+  const sprintId = (await sprint.json()).id as number;
+  await page.request.post(`/api/sprints/${sprintId}/items`, { data: { key: `${projectKey}-1` }, headers });
+  await page.request.post(`/api/work-items/${projectKey}-1/assignee`, { data: { assigneeId: ids.dev }, headers });
+  await page.request.post(`/api/work-items/${projectKey}-1/timeline`, { data: { startDate: "2026-03-02", dueDate: "2026-03-06" }, headers });
+  await page.request.post(`/api/work-items/${projectKey}-1/tasks`, { data: { title: "Send the link", description: "" }, headers });
+  await page.request.post(`/api/work-items/${projectKey}-2/assignee`, { data: { assigneeId: ids.tester }, headers });
+  await page.request.post(`/api/sprints/${sprintId}/start`, { data: {}, headers });
+  return { projectId, signIn, emailOf };
+}
+
+test("a Team Member moves their Story across the Board, and the open Task stops it entering In Review", async ({ page, baseURL }) => {
+  const { projectId, signIn, emailOf } = await givenActiveSprint(page, baseURL!, "BRD");
+  await signIn(emailOf("dev"), "Dev Member");
+
+  await page.goto(`/projects/${projectId}/board`);
+  const todo = page.getByRole("region", { name: "To Do" });
+  await expect(todo).toContainText("BRD-1");
+  await expect(todo).toContainText("Reset my password");
+  await expect(todo).toContainText("Dev Member");
+  await expect(todo).toContainText("Due 2026-03-06");
+  await expect(todo).toContainText("5 points");
+  await expect(page.getByRole("combobox", { name: "Move BRD-2" })).toHaveCount(0);
+
+  await page.getByRole("combobox", { name: "Move BRD-1" }).selectOption({ label: "In Progress" });
+  await expect(page.getByRole("region", { name: "In Progress" })).toContainText("BRD-1");
+
+  await page.getByRole("combobox", { name: "Move BRD-1" }).selectOption({ label: "In Review" });
+  await expect(page.getByRole("alert")).toContainText("Every Task must be Done before the Story can enter In Review. Still open: BRD-2 Send the link.");
+  await expect(page.getByRole("region", { name: "In Progress" })).toContainText("BRD-1");
+
+  await page.getByRole("combobox", { name: "Move BRD-1" }).selectOption({ label: "Done" });
+  await expect(page.getByRole("alert")).toContainText("A Story or Bug reaches Done only when the Product Owner accepts it.");
+});
+
+test("a Task is marked Done by its Assignee, then the Story enters In Review and the Board filters by person", async ({ page, baseURL }) => {
+  const { projectId, signIn, emailOf } = await givenActiveSprint(page, baseURL!, "BRE");
+  await signIn(emailOf("tester"), "Tess Tester");
+
+  await page.goto(`/projects/${projectId}/board`);
+  await page.getByRole("combobox", { name: "Move BRE-2" }).selectOption({ label: "Done" });
+  await expect(page.getByRole("region", { name: "Done" })).toContainText("BRE-2");
+  await expect(page.getByRole("combobox", { name: "Move BRE-1" })).toHaveCount(0);
+
+  await signIn(emailOf("master"), "Sam Master");
+  await page.goto(`/projects/${projectId}/board`);
+  await page.getByRole("combobox", { name: "Move BRE-1" }).selectOption({ label: "In Review" });
+  await expect(page.getByRole("region", { name: "In Review" })).toContainText("BRE-1");
+
+  await page.getByRole("combobox", { name: "Filter by person" }).selectOption({ label: "Tess Tester" });
+  await expect(page.getByRole("region", { name: "Done" })).toContainText("BRE-2");
+  await expect(page.getByRole("region", { name: "In Review" })).not.toContainText("BRE-1");
+
+  await page.goto("/work-items/BRE-1");
+  await expect(page.getByRole("cell", { name: "Changed the Status" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "In Review in Sprint 1" })).toBeVisible();
+});

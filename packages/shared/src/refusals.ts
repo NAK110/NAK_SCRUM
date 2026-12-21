@@ -48,6 +48,12 @@ export const RefusalNameSchema = z.enum([
   "AnotherSprintActive",
   "AssignmentRequired",
   "ItemDone",
+  "ItemNotInActiveSprint",
+  "NotAssigneeOrScrumMaster",
+  "AcceptanceRequired",
+  "StatusSetByAcceptance",
+  "StoryHasOpenTasks",
+  "StoryClosedToTaskMoves",
 ]);
 
 export type RefusalName = z.infer<typeof RefusalNameSchema>;

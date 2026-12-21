@@ -5,6 +5,7 @@ import { requireActor } from "./actor";
 import { createAssignmentsController } from "./assignments";
 import { createBacklogController } from "./backlog";
 import { createArchiveController } from "./archive";
+import { createBoardController } from "./board";
 import { createBugsController } from "./bugs";
 import { createCommentsController } from "./comments";
 import { createConfigController } from "./config";
@@ -32,6 +33,7 @@ export function createControllers({ config, services, auth }: ControllerDependen
     archive: createArchiveController(services),
     sprints: createSprintsController(services),
     assignments: createAssignmentsController(services),
+    board: createBoardController(services),
   };
 }
 
@@ -46,3 +48,4 @@ export type BacklogController = Controllers["backlog"];
 export type ArchiveController = Controllers["archive"];
 export type SprintsController = Controllers["sprints"];
 export type AssignmentsController = Controllers["assignments"];
+export type BoardController = Controllers["board"];

@@ -363,6 +363,8 @@ The Scrum Master's list of open work without an active Assignee is worked out wh
 
 Starting a Sprint locks the Project row, like ranking the Backlog does. Adding an item, removing one, changing the Sprint's dates, setting a Timeline, and starting all take the same lock, so a start never races an item that still lacks an Assignee or a Timeline. The partial unique index is the last guard against a second active Sprint.
 
+The Board shows the Stories, Bugs, and Tasks of the Project's active Sprint in four fixed columns. A move changes `WORK_ITEM.status` and writes a `status_changed` History Event. Its old and new values are each `{ "status": ..., "sprint": { "id": ..., "name": ... } }`, so the event names the Sprint without a separate column. A move takes the Project lock, like creating a Task does, so a Story can't enter In Review at the same moment as a Task is added to it. A Team Member may move only the cards assigned to them, the Scrum Master may move any card, a Story or Bug never moves to Done or out of In Review on the Board because that is Acceptance, and a Task needs no Acceptance.
+
 A refusal can carry details for the screen, such as the pieces an item is missing when it isn't Ready. The API sends them next to the refusal name, as in `{ "refusal": "ItemNotReady", "missing": ["story_points"] }`.
 
 ## How states change
