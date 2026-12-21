@@ -106,9 +106,11 @@ export const boardQuery = (projectId: number, assigneeId = "") => ({
   queryFn: () => callApi(apiContract.showBoard, { id: projectId, query: assigneeId ? { assigneeId } : {} }),
 });
 
+// ! A refetch on window focus would swap in a newer version under the edit form and drop what the person typed, and the save would then pass the version check without warning. The version check on save tells the person about a newer version.
 export const workItemQuery = (key: string) => ({
   queryKey: ["work-items", key],
   queryFn: () => callApi(apiContract.showWorkItem, { id: key }),
+  refetchOnWindowFocus: false,
 });
 
 export const commentsQuery = (key: string) => ({

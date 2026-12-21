@@ -81,3 +81,22 @@ test("a refused save shows the newer version and keeps what the person typed", a
   await expect(page.getByLabel("Title")).toHaveValue("Their title");
   await expect(page.getByRole("region", { name: "Your changes that were not saved" })).toContainText("My title");
 });
+
+test("coming back to the window keeps what the person typed, even when someone else saved meanwhile", async ({ page, baseURL }) => {
+  const { projectId, headers } = await givenProjectOwnedBy(page, baseURL!, "FCS");
+  const content = { title: "Original", description: "", acceptanceCriteria: [] };
+  await page.request.post(`/api/projects/${projectId}/stories`, { data: content, headers });
+
+  await page.goto("/work-items/FCS-1");
+  await expect(page.getByLabel("Title")).toHaveValue("Original");
+  await page.getByLabel("Title").fill("My title");
+  await page.request.post("/api/work-items/FCS-1/edit", {
+    data: { ...content, title: "Their title", version: 1 },
+    headers,
+  });
+  await page.evaluate('window.dispatchEvent(new Event("visibilitychange"))');
+  await page.getByRole("button", { name: "Save changes" }).click();
+
+  await expect(page.getByRole("alert")).toContainText("Someone else changed this item first");
+  await expect(page.getByLabel("Title")).toHaveValue("Their title");
+});
