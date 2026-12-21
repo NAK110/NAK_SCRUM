@@ -5,6 +5,7 @@ import { placeInBacklog } from "./backlog-ranking";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { endDateFor } from "./sprint-dates";
+import { clearTimelines } from "./timelines";
 import { createWorkItemAccess } from "./work-item-access";
 import { keyOf, readinessOf, roleIn } from "./work-item-views";
 
@@ -13,7 +14,7 @@ export type SprintServices = {
   editSprint(actor: Actor, sprintId: number, content: SprintContent): Promise<Result<Sprint>>;
   listSprints(actor: Actor, projectId: number): Promise<Result<Sprints>>;
   addToSprint(actor: Actor, sprintId: number, key: string): Promise<Result<Sprint>>;
-  removeFromSprint(actor: Actor, sprintId: number, key: string): Promise<Result<Sprint>>;
+  removeFromSprint(actor: Actor, sprintId: number, key: string, now: Date): Promise<Result<Sprint>>;
 };
 
 function toSprint(row: SprintRow): Sprint {
@@ -141,7 +142,7 @@ export function createSprintServices(repositories: Repositories): SprintServices
         return reload(tx, sprintId);
       }),
 
-    removeFromSprint: (actor, sprintId, key) =>
+    removeFromSprint: (actor, sprintId, key, now) =>
       transaction(async (tx) => {
         const planned = await plannedSprintOf(tx, actor, sprintId);
         if (!planned.ok) return planned;
@@ -153,6 +154,7 @@ export function createSprintServices(repositories: Repositories): SprintServices
         if (row.sprintId !== sprintId) return refuse("ItemNotInSprint");
 
         await workItems.saveSprint(tx, row.id, null);
+        await clearTimelines(workItems, tx, row, actor.id, now);
         await placeInBacklog(workItems, tx, projectId, row.id, null);
         return reload(tx, sprintId);
       }),

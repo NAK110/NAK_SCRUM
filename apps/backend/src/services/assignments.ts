@@ -1,12 +1,14 @@
-import type { WorkItem } from "@nak/shared";
+import type { Timeline, WorkItem } from "@nak/shared";
 import type { ProjectRow, Repositories, SprintWindow, WorkItemRow } from "../repositories";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { createWorkItemAccess } from "./work-item-access";
+import { asSpan, fitsWithin } from "./timelines";
 import { roleIn } from "./work-item-views";
 
 export type AssignmentServices = {
   assignWorkItem(actor: Actor, key: string, assigneeId: number, now: Date): Promise<Result<WorkItem>>;
+  setTimeline(actor: Actor, key: string, timeline: Timeline, now: Date): Promise<Result<WorkItem>>;
 };
 
 // * A Task has no Sprint of its own. It takes the Sprint of its Story.
@@ -49,6 +51,48 @@ export function createAssignmentServices(repositories: Repositories): Assignment
             newValue: { id: assigneeId, name: assignee.person.name },
             occurredAt: now,
           },
+        ]);
+        return reload(tx, row.id, role, actor);
+      }),
+
+    setTimeline: (actor, key, timeline, now) =>
+      transaction(async (tx) => {
+        const found = await findByKey(tx, key);
+        if (!found) return refuse("NotFound");
+
+        const project = await projects.findRowById(tx, found.project.id);
+        const role = project ? roleIn(project, actor) : undefined;
+        if (!role) return refuse("NotProjectMember");
+        if (role !== "scrum_master") return refuse("NotScrumMaster");
+
+        // * The Project lock makes this wait for starting the Sprint and for changing its dates, and the row is read again once the lock is held.
+        await workItems.lockProject(tx, found.project.id);
+        const row = await workItems.findById(tx, found.id);
+        if (!row) return refuse("NotFound");
+        if (row.archivedAt) return refuse("ItemArchived");
+
+        const sprint = sprintOf(row);
+        if (!sprint) return refuse("ItemHasNoSprint");
+        if (sprint.state === "closed") return refuse("SprintClosed");
+        if (timeline.startDate > timeline.dueDate) return refuse("TimelineOutOfOrder");
+
+        if (row.story) {
+          if (!row.story.timeline) return refuse("StoryHasNoTimeline");
+          if (!fitsWithin(timeline, asSpan(row.story.timeline))) return refuse("TimelineOutsideStory");
+        } else {
+          if (!fitsWithin(timeline, sprint)) return refuse("TimelineOutsideSprint");
+          const conflicts = row.tasks
+            .filter((task) => !task.archivedAt && task.timeline && !fitsWithin(task.timeline, { startDate: timeline.startDate, endDate: timeline.dueDate }))
+            .map((task) => `${row.project.key}-${task.number}`);
+          if (conflicts.length > 0) return refuse("TimelineExcludesTasks", { conflicts });
+        }
+
+        const unchanged = row.timeline?.startDate === timeline.startDate && row.timeline.dueDate === timeline.dueDate;
+        if (unchanged) return reload(tx, row.id, role, actor);
+
+        await workItems.saveTimeline(tx, row.id, timeline);
+        await workItems.addHistory(tx, [
+          { workItemId: row.id, actorId: actor.id, kind: "timeline_changed", oldValue: row.timeline, newValue: timeline, occurredAt: now },
         ]);
         return reload(tx, row.id, role, actor);
       }),

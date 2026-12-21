@@ -232,7 +232,7 @@ describe("moving an item out of a Sprint", () => {
     await rules.addToSprint(people.master, sprint.id, moved.key);
     expect(await backlogKeys(people)).toEqual([first.key, second.key]);
 
-    const removed = await rules.removeFromSprint(people.master, sprint.id, moved.key);
+    const removed = await rules.removeFromSprint(people.master, sprint.id, moved.key, clock.now());
 
     expect(removed).toMatchObject({ ok: true, value: { totalStoryPoints: 0, items: [] } });
     expect(await backlogKeys(people)).toEqual([moved.key, first.key, second.key]);
@@ -248,7 +248,7 @@ describe("moving an item out of a Sprint", () => {
     await rules.rankBacklogItem(people.owner, c.key, null);
     await rules.addToSprint(people.master, sprint.id, b.key);
 
-    await rules.removeFromSprint(people.master, sprint.id, b.key);
+    await rules.removeFromSprint(people.master, sprint.id, b.key, clock.now());
     const ranked = await rules.rankBacklogItem(people.owner, a.key, null);
 
     expect(ranked).toEqual({ ok: true, value: {} });
@@ -262,11 +262,11 @@ describe("moving an item out of a Sprint", () => {
     const story = await givenReadyStory(people);
     await rules.addToSprint(people.master, other.id, story.key);
 
-    expect(await rules.removeFromSprint(people.master, sprint.id, story.key)).toEqual({ ok: false, refusal: "ItemNotInSprint" });
-    expect(await rules.removeFromSprint(people.owner, other.id, story.key)).toEqual({ ok: false, refusal: "NotScrumMaster" });
-    expect(await rules.removeFromSprint(people.dev, other.id, story.key)).toEqual({ ok: false, refusal: "NotScrumMaster" });
-    expect(await rules.removeFromSprint(people.outsider, other.id, story.key)).toEqual({ ok: false, refusal: "NotProjectMember" });
-    expect(await rules.removeFromSprint(people.master, other.id, "NAK-99")).toEqual({ ok: false, refusal: "NotFound" });
+    expect(await rules.removeFromSprint(people.master, sprint.id, story.key, clock.now())).toEqual({ ok: false, refusal: "ItemNotInSprint" });
+    expect(await rules.removeFromSprint(people.owner, other.id, story.key, clock.now())).toEqual({ ok: false, refusal: "NotScrumMaster" });
+    expect(await rules.removeFromSprint(people.dev, other.id, story.key, clock.now())).toEqual({ ok: false, refusal: "NotScrumMaster" });
+    expect(await rules.removeFromSprint(people.outsider, other.id, story.key, clock.now())).toEqual({ ok: false, refusal: "NotProjectMember" });
+    expect(await rules.removeFromSprint(people.master, other.id, "NAK-99", clock.now())).toEqual({ ok: false, refusal: "NotFound" });
     expect(await rules.listSprints(people.dev, people.project.id)).toMatchObject({ ok: true, value: { sprints: [{ items: [] }, { items: [{ key: story.key }] }] } });
   });
 });
@@ -291,7 +291,7 @@ describe("Tasks and the Sprint of their Story", () => {
       value: { sprints: [{ items: [{ tasks: [{ key: early.value.key }, { key: late.value.key }] }] }] },
     });
 
-    await rules.removeFromSprint(people.master, sprint.id, story.key);
+    await rules.removeFromSprint(people.master, sprint.id, story.key, clock.now());
     expect(await rules.showWorkItem(people.dev, early.value.key)).toMatchObject({ ok: true, value: { sprint: null } });
     expect(await rules.showWorkItem(people.dev, late.value.key)).toMatchObject({ ok: true, value: { sprint: null } });
   });
@@ -345,7 +345,7 @@ describe("a Sprint that is not planned", () => {
 
     expect(await rules.editSprint(people.master, sprint.id, sprintContent)).toEqual({ ok: false, refusal: "SprintNotPlanned" });
     expect(await rules.addToSprint(people.master, sprint.id, story.key)).toEqual({ ok: false, refusal: "SprintNotPlanned" });
-    expect(await rules.removeFromSprint(people.master, sprint.id, inside.key)).toEqual({ ok: false, refusal: "SprintNotPlanned" });
+    expect(await rules.removeFromSprint(people.master, sprint.id, inside.key, clock.now())).toEqual({ ok: false, refusal: "SprintNotPlanned" });
     expect(await rules.addToSprint(people.master, other.id, inside.key)).toEqual({ ok: false, refusal: "SprintNotPlanned" });
   });
 });
@@ -365,7 +365,7 @@ describe("the archive and the Sprint", () => {
     expect(await rules.archiveWorkItem(people.owner, bug.key, clock.now())).toEqual({ ok: false, refusal: "ItemInSprint" });
     expect(await rules.archiveWorkItem(people.master, task.value.key, clock.now())).toEqual({ ok: false, refusal: "ItemInSprint" });
 
-    await rules.removeFromSprint(people.master, sprint.id, story.key);
+    await rules.removeFromSprint(people.master, sprint.id, story.key, clock.now());
     expect(await rules.archiveWorkItem(people.master, task.value.key, clock.now())).toMatchObject({ ok: true, value: { archived: true } });
     expect(await rules.archiveWorkItem(people.owner, story.key, clock.now())).toMatchObject({ ok: true, value: { archived: true } });
   });
