@@ -8,22 +8,24 @@ datasource db {
 }
 
 model Person {
-  id              Int            @id @default(autoincrement())
-  email           String         @unique
-  name            String
-  isAdministrator Boolean        @default(false) @map("is_administrator")
-  deactivatedAt   DateTime?      @map("deactivated_at")
-  authUser        AuthUser?
-  invitations     Invitation[]   @relation("invitee")
-  invitationsSent Invitation[]   @relation("inviter")
-  memberships     Membership[]
-  workItemsMade   WorkItem[]
-  assignedItems   WorkItem[]     @relation("assignee")
-  acceptedItems   WorkItem[]     @relation("acceptor")
-  historyEvents   HistoryEvent[]
-  comments        Comment[]
-  mentions        Mention[]
-  sprintResults   SprintResult[]
+  id                    Int            @id @default(autoincrement())
+  email                 String         @unique
+  name                  String
+  isAdministrator       Boolean        @default(false) @map("is_administrator")
+  deactivatedAt         DateTime?      @map("deactivated_at")
+  authUser              AuthUser?
+  invitations           Invitation[]   @relation("invitee")
+  invitationsSent       Invitation[]   @relation("inviter")
+  memberships           Membership[]
+  workItemsMade         WorkItem[]
+  assignedItems         WorkItem[]     @relation("assignee")
+  acceptedItems         WorkItem[]     @relation("acceptor")
+  historyEvents         HistoryEvent[]
+  comments              Comment[]
+  mentions              Mention[]
+  notificationsReceived Notification[] @relation("recipient")
+  notificationsCaused   Notification[] @relation("notificationActor")
+  sprintResults         SprintResult[]
 
   @@map("person")
 }
@@ -100,6 +102,7 @@ model Sprint {
   historyEvents HistoryEvent[]
   results       SprintResult[] @relation("closed")
   carriedIn     SprintResult[] @relation("destination")
+  notifications Notification[]
 
   @@index([projectId])
   @@map("sprint")
@@ -200,6 +203,7 @@ model WorkItem {
   historyEvents      HistoryEvent[]
   comments           Comment[]
   sprintResults      SprintResult[]
+  notifications      Notification[]
 
   @@unique([projectId, number])
   @@index([projectId, backlogRank])
@@ -281,6 +285,42 @@ model Mention {
   @@id([commentId, personId])
   @@index([personId])
   @@map("mention")
+}
+
+enum NotificationKind {
+  assigned
+  story_content_changed
+  story_edited
+  mentioned
+  in_review
+  accepted
+  sent_back
+  blocked
+  due_tomorrow
+  overdue
+  sprint_past_end
+
+  @@map("notification_kind")
+}
+
+// * What happened, kept apart from how it is delivered. The in-app list reads these rows, and Release 2 can send the same rows to Telegram.
+model Notification {
+  id          Int              @id @default(autoincrement())
+  recipientId Int              @map("recipient_id")
+  recipient   Person           @relation("recipient", fields: [recipientId], references: [id])
+  actorId     Int?             @map("actor_id")
+  actor       Person?          @relation("notificationActor", fields: [actorId], references: [id])
+  workItemId  Int?             @map("work_item_id")
+  workItem    WorkItem?        @relation(fields: [workItemId], references: [id])
+  sprintId    Int?             @map("sprint_id")
+  sprint      Sprint?          @relation(fields: [sprintId], references: [id])
+  kind        NotificationKind
+  onceKey     String?          @unique @map("once_key")
+  createdAt   DateTime         @map("created_at")
+  readAt      DateTime?        @map("read_at")
+
+  @@index([recipientId, readAt])
+  @@map("notification")
 }
 
 model AuthUser {

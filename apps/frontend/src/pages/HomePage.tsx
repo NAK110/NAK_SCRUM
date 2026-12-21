@@ -4,6 +4,7 @@ import type { Person } from "@nak/shared";
 import { Button } from "@/components/ui/button";
 import { authClient, configQuery } from "@/lib/api";
 import { FindByKey } from "@/pages/FindByKey";
+import { NotificationsLink } from "@/pages/NotificationsLink";
 import { ProjectsSection } from "@/pages/ProjectsSection";
 
 export function HomePage({ person }: { person: Person }) {
@@ -25,6 +26,7 @@ export function HomePage({ person }: { person: Person }) {
           <Link to="/my-work" className="text-sm underline">
             My Work
           </Link>
+          <NotificationsLink />
           {person.isAdministrator && (
             <Link to="/people" className="text-sm underline">
               People

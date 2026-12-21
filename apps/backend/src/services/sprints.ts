@@ -4,6 +4,7 @@ import { createAdministratorAccess } from "./access";
 import { isActiveTeamMember } from "./assignments";
 import { placeInBacklog } from "./backlog-ranking";
 import { moveOnFromReview, removeBlockedMark } from "./leaving-sprint";
+import { createNotifier } from "./notifier";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { endDateFor } from "./sprint-dates";
@@ -100,6 +101,7 @@ export function createSprintServices(repositories: Repositories): SprintServices
   const { projects, sprints, workItems, transaction } = repositories;
   const { isAdministrator } = createAdministratorAccess(repositories);
   const { findByKey } = createWorkItemAccess(repositories);
+  const { notify } = createNotifier(repositories);
 
   async function reload(tx: Tx, id: number): Promise<Result<Sprint>> {
     const row = await sprints.findRowById(tx, id);
@@ -238,6 +240,7 @@ export function createSprintServices(repositories: Repositories): SprintServices
             sprintId,
           },
         ]);
+        if (row.assignee?.id !== assigneeId) await notify(tx, actor.id, [{ recipientId: assigneeId, kind: "assigned", workItemId: row.id }], now);
         return reload(tx, sprintId);
       }),
 

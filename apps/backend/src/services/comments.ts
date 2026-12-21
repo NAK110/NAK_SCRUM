@@ -1,6 +1,7 @@
 import type { Comment, CommentInput, Comments } from "@nak/shared";
 import type { CommentRow, Repositories, Tx } from "../repositories";
 import { createAdministratorAccess } from "./access";
+import { createNotifier } from "./notifier";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { parseKey } from "./work-item-views";
@@ -26,7 +27,10 @@ function toComment(row: CommentRow, actor: Actor): Comment {
 }
 
 // * Writing a comment inside a transaction the caller already holds lets another change, such as sending an item back, save the comment and its own change together.
-export function createCommentWriter({ comments }: Pick<Repositories, "comments">) {
+export function createCommentWriter(repositories: Pick<Repositories, "comments" | "notifications">) {
+  const { comments } = repositories;
+  const { notify } = createNotifier(repositories);
+
   async function checkMentions(tx: Tx, projectId: number, mentionIds: number[]): Promise<Result<number[]>> {
     const unique = [...new Set(mentionIds)];
     const mentionable = new Set((await comments.listMentionable(tx, projectId)).map((person) => person.id));
@@ -48,6 +52,7 @@ export function createCommentWriter({ comments }: Pick<Repositories, "comments">
 
       const id = await comments.create(tx, { workItemId: item.id, authorId: actor.id, body, createdAt: now });
       await comments.replaceMentions(tx, id, mentions.value);
+      await notify(tx, actor.id, mentions.value.map((recipientId) => ({ recipientId, kind: "mentioned", workItemId: item.id })), now);
       return ok(id);
     },
 
@@ -60,6 +65,7 @@ export function createCommentServices(repositories: Repositories): CommentServic
   const { workItems, comments, projects, transaction } = repositories;
   const { isAdministrator } = createAdministratorAccess(repositories);
   const { writeComment, checkMentions, validBody } = createCommentWriter(repositories);
+  const { notify } = createNotifier(repositories);
 
   const isMember = async (tx: Tx, actor: Actor, projectId: number) => {
     const project = await projects.findRowById(tx, projectId);
@@ -115,6 +121,9 @@ export function createCommentServices(repositories: Repositories): CommentServic
 
         await comments.update(tx, commentId, { body, editedAt: now });
         await comments.replaceMentions(tx, commentId, mentions.value);
+        const alreadyMentioned = new Set(row.mentions.map((mention) => mention.person.id));
+        const added = mentions.value.filter((id) => !alreadyMentioned.has(id));
+        await notify(tx, actor.id, added.map((recipientId) => ({ recipientId, kind: "mentioned", workItemId: row.workItemId })), now);
         return reload(tx, commentId, actor);
       }),
   };

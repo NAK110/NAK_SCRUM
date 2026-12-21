@@ -2,6 +2,7 @@ import type { Timeline, WorkItem } from "@nak/shared";
 import type { ProjectRow, Repositories, SprintWindow, WorkItemRow } from "../repositories";
 import type { Actor } from "./person";
 import { refuse, type Result } from "./result";
+import { createNotifier } from "./notifier";
 import { createWorkItemAccess } from "./work-item-access";
 import { asSpan, fitsWithin } from "./timelines";
 import { roleIn } from "./work-item-views";
@@ -23,6 +24,7 @@ export const isActiveTeamMember = (project: ProjectRow, personId: number) =>
 export function createAssignmentServices(repositories: Repositories): AssignmentServices {
   const { projects, workItems, transaction } = repositories;
   const { findByKey, reload } = createWorkItemAccess(repositories);
+  const { notify } = createNotifier(repositories);
 
   return {
     assignWorkItem: (actor, key, assigneeId, now) =>
@@ -52,6 +54,7 @@ export function createAssignmentServices(repositories: Repositories): Assignment
             occurredAt: now,
           },
         ]);
+        await notify(tx, actor.id, [{ recipientId: assigneeId, kind: "assigned", workItemId: row.id }], now);
         return reload(tx, row.id, role, actor);
       }),
 

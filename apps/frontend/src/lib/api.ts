@@ -120,3 +120,9 @@ export const myWorkQuery = {
   queryKey: ["my-work"],
   queryFn: () => callApi(apiContract.showMyWork),
 };
+
+export const notificationsQuery = {
+  queryKey: ["notifications"],
+  queryFn: () => callApi(apiContract.listNotifications),
+  refetchInterval: 30_000,
+};
