@@ -75,5 +75,5 @@ test("the Product Owner sends a Story back with a comment", async ({ page, baseU
 
   await expect(page.getByRole("button", { name: "Accept" })).toHaveCount(0);
   await expect(page.getByText("The link must expire")).toBeVisible();
-  await expect(page.getByRole("cell", { name: "In Progress in Sprint 1" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Status" }).getByText("In Progress", { exact: true })).toBeVisible();
 });
