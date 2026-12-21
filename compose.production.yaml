@@ -1,6 +1,4 @@
-# Production stack. Start it with:
-#   docker compose --env-file .env.production -f compose.production.yaml up -d --build
-# See docs/production.md.
+# * Production stack. Start it with `docker compose --env-file .env.production -f compose.production.yaml up -d --build`. See docs/production.md.
 name: nak-scrum
 
 x-backend: &backend

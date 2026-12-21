@@ -1,6 +1,6 @@
 #!/bin/sh
-# Makes one backup of the database, copies it to the second location, and removes backups older than BACKUP_KEEP_DAYS.
-# Connection settings come from the standard PG* variables. Any failure prints "BACKUP FAILED" to stderr and exits 1.
+# * Makes one backup of the database, copies it to the second location, and removes backups older than BACKUP_KEEP_DAYS.
+# * Connection settings come from the standard PG* variables. Any failure prints "BACKUP FAILED" to stderr and exits 1.
 set -u
 
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
@@ -18,7 +18,7 @@ fail() {
   exit 1
 }
 
-# Deleting everything older than KEEP-1 whole days leaves KEEP backups when one runs each night.
+# * Deleting everything older than KEEP-1 whole days leaves KEEP backups when one runs each night.
 prune() {
   find "$1" -maxdepth 1 -name "${PGDATABASE}-*.dump" -mtime "+$((BACKUP_KEEP_DAYS - 1))" -delete
 }

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs backup.sh every day at BACKUP_TIME (HH:MM, in the container's time zone). A failed backup is logged and the next night tries again.
-# With --print-wait it prints the seconds until the next run and exits.
+# * Runs backup.sh every day at BACKUP_TIME (HH:MM, in the container's time zone). A failed backup is logged and the next night tries again.
+# * With --print-wait it prints the seconds until the next run and exits.
 set -u
 
 BACKUP_TIME="${BACKUP_TIME:-02:30}"
@@ -33,6 +33,6 @@ echo "Nightly backup runs every day at $BACKUP_TIME"
 while true; do
   sleep "$(seconds_until_next_run)"
   backup.sh || echo "The next backup will run tomorrow at $BACKUP_TIME" >&2
-  # The run can finish inside the same second it started, so wait before computing the next one.
+  # ! The run can finish inside the same second it started, so wait before computing the next one. Otherwise the next wait is zero and the backup runs twice.
   sleep 1
 done

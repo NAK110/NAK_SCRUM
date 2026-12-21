@@ -1,7 +1,7 @@
 #!/bin/sh
-# Restores a backup file into an empty database. Creates the database when it does not exist.
-# Usage: restore.sh BACKUP_FILE [DATABASE]. DATABASE defaults to PGDATABASE.
-# Connection settings come from the standard PG* variables.
+# * Restores a backup file into an empty database. Creates the database when it does not exist.
+# * Usage: restore.sh BACKUP_FILE [DATABASE]. DATABASE defaults to PGDATABASE.
+# * Connection settings come from the standard PG* variables.
 set -u
 
 log() {
