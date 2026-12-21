@@ -1,52 +1,91 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { apiContract, type HistoryEntry, type StoryContent } from "@nak/shared";
+import { apiContract, type Story, type StoryContent, type TaskContent, type WorkItemStatus } from "@nak/shared";
 import { useState } from "react";
 import { callApi, RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BackToHome } from "@/pages/BackToHome";
+import { HistorySection, ShownValue } from "@/pages/HistorySection";
 import { StoryForm } from "@/pages/StoryForm";
+import { TaskForm } from "@/pages/TaskForm";
 
-const changeLabels: Record<HistoryEntry["kind"], string> = {
-  created: "Created the Story",
-  title_changed: "Changed the title",
-  description_changed: "Changed the description",
-  acceptance_criteria_changed: "Changed the acceptance criteria",
+const statusLabels: Record<WorkItemStatus, string> = {
+  to_do: "To Do",
+  in_progress: "In Progress",
+  in_review: "In Review",
+  done: "Done",
 };
 
-function ShownValue({ value }: { value: unknown }) {
-  if (value === null || value === undefined) return <span>None</span>;
-  if (typeof value === "string") return <span className="whitespace-pre-wrap">{value || "(empty)"}</span>;
-  if (Array.isArray(value)) {
-    return value.length === 0 ? (
-      <span>(none)</span>
-    ) : (
-      <ol className="list-decimal pl-4">
-        {value.map((item, index) => (
-          <li key={index}>{String(item)}</li>
-        ))}
-      </ol>
-    );
-  }
-  const content = value as Partial<StoryContent>;
+function TasksSection({ story, workItemKey }: { story: Story; workItemKey: string }) {
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const [formVersion, setFormVersion] = useState(0);
+
+  const create = useMutation({
+    mutationFn: (content: TaskContent) => callApi(apiContract.createTask, { id: workItemKey, body: content }),
+    onSuccess: async () => {
+      setError(null);
+      setFormVersion((version) => version + 1);
+      await queryClient.invalidateQueries({ queryKey: workItemQuery(workItemKey).queryKey });
+    },
+    onError: async (failure) => {
+      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Task could not be saved.");
+      await queryClient.invalidateQueries({ queryKey: workItemQuery(workItemKey).queryKey });
+    },
+  });
+
   return (
-    <div className="space-y-1">
-      <p>{content.title}</p>
-      {content.description && <p className="whitespace-pre-wrap">{content.description}</p>}
-      <ShownValue value={content.acceptanceCriteria} />
-    </div>
+    <section aria-labelledby="tasks-heading" className="space-y-3">
+      <h2 id="tasks-heading" className="font-semibold">
+        Tasks
+      </h2>
+      {story.tasks.length === 0 ? (
+        <p className="text-sm">This Story has no Tasks yet.</p>
+      ) : (
+        <ol className="divide-y rounded-md border">
+          {story.tasks.map((task) => (
+            <li key={task.key} className="flex justify-between p-2 text-sm">
+              <span>
+                <Link to="/work-items/$key" params={{ key: task.key }} className="underline">
+                  {task.key}
+                </Link>{" "}
+                {task.title}
+              </span>
+              <span>{statusLabels[task.status]}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {error && (
+        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+          {error}
+        </p>
+      )}
+      {story.canAddTask ? (
+        <TaskForm
+          key={formVersion}
+          submitLabel="Add Task"
+          pending={create.isPending}
+          onSubmit={(content) => create.mutate(content)}
+        />
+      ) : (
+        (story.status === "in_review" || story.status === "done") && (
+          <p className="text-sm">Tasks can't be added while a Story is In Review or Done.</p>
+        )
+      )}
+    </section>
   );
 }
 
-export function WorkItemPage({ workItemKey }: { workItemKey: string }) {
+export function StoryPage({ workItemKey, story }: { workItemKey: string; story: Story }) {
   const queryClient = useQueryClient();
-  const { data: story, error: loadError } = useQuery({ ...workItemQuery(workItemKey), retry: false });
   const [error, setError] = useState<string | null>(null);
   const [refusedDraft, setRefusedDraft] = useState<StoryContent | null>(null);
 
   const save = useMutation({
     mutationFn: (content: StoryContent) =>
-      callApi(apiContract.editStory, { id: workItemKey, body: { ...content, version: story!.version } }),
+      callApi(apiContract.editStory, { id: workItemKey, body: { ...content, version: story.version } }),
     onSuccess: (updated) => {
       setError(null);
       setRefusedDraft(null);
@@ -62,31 +101,13 @@ export function WorkItemPage({ workItemKey }: { workItemKey: string }) {
     },
   });
 
-  const back = (
-    <Link to="/" className="text-sm underline">
-      Back to home
-    </Link>
-  );
-
-  if (loadError) {
-    return (
-      <div className="mx-auto max-w-4xl space-y-4 p-6">
-        {back}
-        <p role="alert">
-          {loadError instanceof RefusalError ? refusalMessage(loadError.refusal) : "The Work Item could not be loaded."}
-        </p>
-      </div>
-    );
-  }
-  if (!story) return null;
-
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">
           {story.key} {story.title}
         </h1>
-        {back}
+        <BackToHome />
       </header>
 
       {error && (
@@ -122,35 +143,9 @@ export function WorkItemPage({ workItemKey }: { workItemKey: string }) {
         </section>
       )}
 
-      <section className="space-y-2">
-        <h2 className="font-semibold">History</h2>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>When</TableHead>
-              <TableHead>Who</TableHead>
-              <TableHead>Change</TableHead>
-              <TableHead>Old</TableHead>
-              <TableHead>New</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...story.history].reverse().map((entry) => (
-              <TableRow key={entry.id}>
-                <TableCell>{new Date(entry.occurredAt).toLocaleString()}</TableCell>
-                <TableCell>{entry.actor.name}</TableCell>
-                <TableCell>{changeLabels[entry.kind]}</TableCell>
-                <TableCell>
-                  <ShownValue value={entry.oldValue} />
-                </TableCell>
-                <TableCell>
-                  <ShownValue value={entry.newValue} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </section>
+      <TasksSection story={story} workItemKey={workItemKey} />
+
+      <HistorySection history={story.history} itemName="Story" />
     </div>
   );
 }
