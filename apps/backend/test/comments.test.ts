@@ -42,6 +42,18 @@ async function givenComment(
 }
 
 describe("commenting on a Work Item", () => {
+  it("lets a member comment on a Task", async () => {
+    const people = await givenProject();
+    const task = await rules.createTask(people.master, people.key, { title: "Write the email", description: "" }, clock.now());
+    if (!task.ok) throw new Error(`could not create the Task: ${task.refusal}`);
+
+    const added = await rules.addComment(people.dev, task.value.key, { body: "On it", mentionIds: [] }, clock.now());
+    const shown = await rules.showComments(people.dev, task.value.key);
+
+    expect(added.ok).toBe(true);
+    expect(shown.ok && shown.value.comments.map((comment) => comment.body)).toEqual(["On it"]);
+  });
+
   it("lets the Product Owner, the Scrum Master, and a Team Member each comment", async () => {
     const people = await givenProject();
 

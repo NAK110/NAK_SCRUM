@@ -25,6 +25,12 @@ async function givenStoryAs(page: Page, baseURL: string, projectKey: string) {
     data: { title: "Reset my password", description: "", acceptanceCriteria: [] },
     headers,
   });
+  await signIn(masterEmail, "Sam Master");
+  await page.request.post(`/api/work-items/${projectKey}-1/tasks`, {
+    data: { title: "Write the reset email", description: "" },
+    headers,
+  });
+  await signIn(ownerEmail, "Olga Owner");
 }
 
 test("a member comments with a mention, shows HTML as text, and marks an edit", async ({ page, baseURL }) => {
@@ -53,4 +59,17 @@ test("a member comments with a mention, shows HTML as text, and marks an edit", 
   await page.getByLabel("Edit comment").fill("Updated text");
   await page.getByRole("button", { name: "Save comment" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Updated text" })).toContainText("(edited)");
+});
+
+test("a member comments on a Task from the Task page", async ({ page, baseURL }) => {
+  await givenStoryAs(page, baseURL!, "CMX");
+
+  await page.goto("/work-items/CMX-2");
+  await expect(page.getByRole("heading", { name: /CMX-2/ })).toBeVisible();
+  await page.getByLabel("New comment").fill("Start with the plain text version");
+  await page.getByRole("button", { name: "Add comment" }).click();
+
+  await expect(page.getByRole("listitem").filter({ hasText: "Start with the plain text version" })).toContainText(
+    "Olga Owner",
+  );
 });

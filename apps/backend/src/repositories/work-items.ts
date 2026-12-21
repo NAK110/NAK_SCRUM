@@ -1,4 +1,4 @@
-import type { HistoryKind } from "@nak/shared";
+import type { HistoryKind, WorkItemStatus } from "@nak/shared";
 import { Prisma } from "../generated/prisma/client";
 import type { Tx } from "../db";
 
@@ -16,10 +16,14 @@ export type HistoryEventRecord = {
 export type WorkItemRow = {
   id: number;
   number: number;
+  type: "epic" | "story" | "bug" | "task";
   title: string;
   description: string;
+  status: WorkItemStatus;
   version: number;
   project: { id: number; key: string };
+  story: { number: number; title: string } | null;
+  tasks: { number: number; title: string; status: WorkItemStatus }[];
   acceptanceCriteria: { text: string }[];
   historyEvents: HistoryEventRecord[];
 };
@@ -35,6 +39,8 @@ export type NewHistoryEvent = {
 
 const withDetails = {
   project: { select: { id: true, key: true } },
+  story: { select: { number: true, title: true } },
+  tasks: { orderBy: { number: "asc" as const }, select: { number: true, title: true, status: true } },
   acceptanceCriteria: { orderBy: { position: "asc" as const }, select: { text: true } },
   historyEvents: {
     orderBy: { id: "asc" as const },
@@ -68,6 +74,13 @@ export const workItemsRepository = {
     },
   ): Promise<number> {
     return (await tx.workItem.create({ data: { ...data, type: "story" }, select: { id: true } })).id;
+  },
+
+  async createTask(
+    tx: Tx,
+    data: { projectId: number; number: number; title: string; description: string; createdById: number; storyId: number },
+  ): Promise<number> {
+    return (await tx.workItem.create({ data: { ...data, type: "task" }, select: { id: true } })).id;
   },
 
   findByKey(tx: Tx, projectKey: string, number: number): Promise<WorkItemRow | null> {

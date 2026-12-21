@@ -3,7 +3,7 @@ import type { CommentRow, Repositories, Tx } from "../repositories";
 import { createAdministratorAccess } from "./access";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
-import { parseKey } from "./stories";
+import { parseKey } from "./work-item-views";
 
 export type CommentServices = {
   showComments(actor: Actor, key: string): Promise<Result<Comments>>;

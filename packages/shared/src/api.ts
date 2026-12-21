@@ -93,13 +93,50 @@ export const HistoryEntrySchema = z.object({
 });
 export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
 
-export const StorySchema = StoryContentSchema.extend({
+export const WorkItemStatusSchema = z.enum(["to_do", "in_progress", "in_review", "done"]);
+export type WorkItemStatus = z.infer<typeof WorkItemStatusSchema>;
+
+export const TaskSummarySchema = z.object({
   key: z.string(),
+  title: z.string(),
+  status: WorkItemStatusSchema,
+});
+export type TaskSummary = z.infer<typeof TaskSummarySchema>;
+
+export const StorySchema = StoryContentSchema.extend({
+  type: z.literal("story"),
+  key: z.string(),
+  status: WorkItemStatusSchema,
+  version: z.number().int(),
+  canEdit: z.boolean(),
+  canAddTask: z.boolean(),
+  tasks: z.array(TaskSummarySchema),
+  history: z.array(HistoryEntrySchema),
+});
+export type Story = z.infer<typeof StorySchema>;
+
+export const TaskContentSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(10000),
+});
+export type TaskContent = z.infer<typeof TaskContentSchema>;
+
+export const EditTaskBodySchema = TaskContentSchema.extend({ version: z.number().int().min(1) });
+export type EditTaskInput = z.infer<typeof EditTaskBodySchema>;
+
+export const TaskSchema = TaskContentSchema.extend({
+  type: z.literal("task"),
+  key: z.string(),
+  status: WorkItemStatusSchema,
+  story: z.object({ key: z.string(), title: z.string() }),
   version: z.number().int(),
   canEdit: z.boolean(),
   history: z.array(HistoryEntrySchema),
 });
-export type Story = z.infer<typeof StorySchema>;
+export type Task = z.infer<typeof TaskSchema>;
+
+export const WorkItemSchema = z.discriminatedUnion("type", [StorySchema, TaskSchema]);
+export type WorkItem = z.infer<typeof WorkItemSchema>;
 
 export const BacklogSchema = z.object({
   canWrite: z.boolean(),
@@ -169,11 +206,13 @@ export const apiContract = {
   removeTeamMember: post("/api/projects/:id/members/remove", PersonIdBodySchema, ProjectSchema),
   showBacklog: get("/api/projects/:id/backlog", BacklogSchema),
   createStory: post("/api/projects/:id/stories", StoryContentSchema, StorySchema),
-  showWorkItem: get("/api/work-items/:id", StorySchema),
   showComments: get("/api/work-items/:id/comments", CommentsSchema),
   addComment: post("/api/work-items/:id/comments", CommentInputSchema, CommentSchema),
   editComment: post("/api/comments/:id/edit", CommentInputSchema, CommentSchema),
+  showWorkItem: get("/api/work-items/:id", WorkItemSchema),
   editStory: post("/api/work-items/:id/edit", EditStoryBodySchema, StorySchema),
+  createTask: post("/api/work-items/:id/tasks", TaskContentSchema, TaskSchema),
+  editTask: post("/api/work-items/:id/edit-task", EditTaskBodySchema, TaskSchema),
 } as const;
 
 export type ApiResponse<R extends ApiRoute> = z.infer<R["response"]>;

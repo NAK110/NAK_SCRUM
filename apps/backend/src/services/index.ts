@@ -4,6 +4,7 @@ import { createCommentServices, type CommentServices } from "./comments";
 import { createPeopleServices, type PeopleServices } from "./people";
 import { createProjectServices, type ProjectServices } from "./projects";
 import { createStoryServices, type StoryServices } from "./stories";
+import { createTaskServices, type TaskServices } from "./tasks";
 import { pendingInvitation, statusOf, toPerson } from "./person";
 import { ok, refuse, type Result } from "./result";
 
@@ -20,7 +21,7 @@ export type SignInInput = {
   emailVerified: boolean;
 };
 
-export type Services = PeopleServices & ProjectServices & StoryServices & CommentServices & {
+export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & {
   signIn(input: SignInInput, now: Date): Promise<Result<Person>>;
   identify(authUserId: string, now: Date): Promise<Result<Person>>;
 };
@@ -33,6 +34,7 @@ export function createServices({ repositories, firstAdminEmail }: ServicesOption
     ...createProjectServices(repositories),
     ...createStoryServices(repositories),
     ...createCommentServices(repositories),
+    ...createTaskServices(repositories),
 
     async identify(authUserId) {
       const person = await people.findByAuthUserId(connection, authUserId);
