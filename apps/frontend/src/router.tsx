@@ -1,0 +1,68 @@
+import type { QueryClient } from "@tanstack/react-query";
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+} from "@tanstack/react-router";
+import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { configQuery, meQuery } from "@/lib/api";
+import { HomePage } from "@/pages/HomePage";
+import { SignInPage } from "@/pages/SignInPage";
+
+type RouterContext = { queryClient: QueryClient };
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  loader: ({ context }) => context.queryClient.ensureQueryData(configQuery),
+  component: function Root() {
+    const { data: config } = useQuery(configQuery);
+    useEffect(() => {
+      if (config) document.title = config.appName;
+    }, [config]);
+    return <Outlet />;
+  },
+});
+
+const homeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (!me) throw redirect({ to: "/sign-in" });
+    return { person: me.person };
+  },
+  component: function Home() {
+    const { person } = homeRoute.useRouteContext();
+    return <HomePage person={person} />;
+  },
+});
+
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sign-in",
+  validateSearch: z.object({ error: z.string().optional() }),
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (me) throw redirect({ to: "/" });
+  },
+  component: function SignIn() {
+    const { error } = signInRoute.useSearch();
+    return <SignInPage error={error} />;
+  },
+});
+
+export function createAppRouter(queryClient: QueryClient) {
+  return createRouter({
+    routeTree: rootRoute.addChildren([homeRoute, signInRoute]),
+    context: { queryClient },
+  });
+}
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: ReturnType<typeof createAppRouter>;
+  }
+}

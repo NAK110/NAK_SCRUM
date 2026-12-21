@@ -1,0 +1,31 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import type { Person } from "@nak/shared";
+import { Button } from "@/components/ui/button";
+import { authClient, configQuery } from "@/lib/api";
+
+export function HomePage({ person }: { person: Person }) {
+  const { data: config } = useQuery(configQuery);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  async function signOut() {
+    await authClient.signOut();
+    queryClient.clear();
+    await navigate({ to: "/sign-in" });
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl p-6">
+      <header className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">{config?.appName}</h1>
+        <div className="flex items-center gap-3">
+          <span>{person.name}</span>
+          <Button variant="outline" onClick={signOut}>
+            Sign out
+          </Button>
+        </div>
+      </header>
+    </div>
+  );
+}

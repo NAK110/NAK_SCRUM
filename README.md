@@ -1,0 +1,70 @@
+# NAK Scrum
+
+A Scrum tool for one company's teams. The Product Owner supplies the work, and the Scrum Master assigns it to people with a Timeline. Terms with capital letters are defined in [`GLOSSARY.md`](./GLOSSARY.md). The design is in [`docs/architecture.md`](./docs/architecture.md).
+
+## Requirements
+
+- Node.js 26 and pnpm 12
+- Docker, for PostgreSQL
+
+## Start the app
+
+```sh
+pnpm install
+cp .env.example .env
+```
+
+Edit `.env`:
+
+- Set `FIRST_ADMIN_EMAIL` to the Google address of the first Administrator.
+- Set `BETTER_AUTH_SECRET` to a random string of at least 32 characters.
+- Fill in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the next section.
+
+Then run one command:
+
+```sh
+pnpm dev
+```
+
+It starts PostgreSQL in Docker, applies the database migrations, and starts the API and the frontend. Open <http://localhost:5173>. The frontend forwards every `/api` request to the API, so people use one address.
+
+The app name comes from `APP_NAME` in `.env` and defaults to "NAK Scrum".
+
+## Create the Google sign-in credentials
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/) and create or select a project.
+2. Go to APIs & Services, then OAuth consent screen. Choose a user type, fill in the app name and your email address, and add your own Google account as a test user.
+3. Go to APIs & Services, then Credentials. Choose Create credentials, then OAuth client ID, and set the application type to Web application.
+4. Add `http://localhost:5173` under Authorized JavaScript origins.
+5. Add `http://localhost:5173/api/auth/callback/google` under Authorized redirect URIs.
+6. Copy the client ID and client secret into `.env`.
+
+Only people who have been invited can sign in. The first Administrator is the only exception, and `FIRST_ADMIN_EMAIL` sets who that is.
+
+## Run the tests
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+- `pnpm test` runs the rules module tests. They need the database from `pnpm dev`, or any PostgreSQL that `TEST_DATABASE_URL` points to. The default is `postgresql://nak:nak@localhost:5432/nak_scrum_test`. The tests create that database and apply the migrations themselves.
+- `pnpm test:e2e` starts its own API and frontend on ports 3100 and 5174, and uses the `nak_scrum_e2e` database. It signs in with a test-only endpoint, because the test can't use Google. That endpoint exists only when `ENABLE_TEST_SIGN_IN=true`, and the server refuses to start with that setting in production.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `apps/frontend` | React app built with Vite |
+| `apps/backend` | Express API, Better Auth, and the rules module in `src/rules` |
+| `packages/shared` | Zod schemas and types that the frontend and backend both use for the API |
+| `e2e` | Playwright browser test |
+
+API routes never reach the database themselves. Only `src/rules`, Better Auth in `src/auth.ts`, and the startup files do, and `apps/backend/test/architecture.test.ts` fails if that changes.
+
+## Change the database
+
+Edit `apps/backend/prisma/schema.prisma`, then run `pnpm --filter @nak/backend db:migrate:dev` to create a migration.
