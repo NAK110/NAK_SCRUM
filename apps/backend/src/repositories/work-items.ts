@@ -27,6 +27,7 @@ export type WorkItemRow = {
   priority: BugPriority | null;
   createdById: number;
   status: WorkItemStatus;
+  blockedReason: string | null;
   storyPoints: number | null;
   sprintId: number | null;
   assignee: PersonName | null;

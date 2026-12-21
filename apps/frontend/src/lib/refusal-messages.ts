@@ -57,6 +57,9 @@ const messages: Record<RefusalName, string> = {
   StoryClosedToTaskMoves: "This Story is In Review or Done, so its Tasks can't move.",
   ItemNotInReview: "Only an item in In Review can be accepted or sent back.",
   OnlyStoriesAndBugsAreAccepted: "Only a Story or a Bug is accepted. A Task is Done when its Assignee finishes it, and an Epic follows its Stories.",
+  BlockedReasonRequired: "Give a reason of 1 to 1000 characters.",
+  ItemAlreadyBlocked: "This item is already Blocked. Remove the mark before giving a new reason.",
+  ItemAlreadyDone: "A Done item can't be marked Blocked.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };

@@ -22,6 +22,9 @@ export function HomePage({ person }: { person: Person }) {
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">{config?.appName}</h1>
         <div className="flex items-center gap-3">
+          <Link to="/my-work" className="text-sm underline">
+            My Work
+          </Link>
           {person.isAdministrator && (
             <Link to="/people" className="text-sm underline">
               People

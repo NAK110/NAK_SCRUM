@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { boardQuery, callApi, RefusalError } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+import { BlockedMark } from "@/pages/WorkMarks";
 
 // * ADR 0002: every Project has these four columns and no others.
 const columns: { status: WorkItemStatus; label: string }[] = [
@@ -40,6 +41,7 @@ function CardView({ card, onMove, onDragStart }: { card: BoardCard; onMove: (sta
         <span>{card.dueDate ? `Due ${card.dueDate}` : "No due date"}</span>
         {card.storyPoints !== null && <Badge variant="outline">{card.storyPoints} points</Badge>}
       </div>
+      {card.blockedReason !== null && <BlockedMark reason={card.blockedReason} />}
       {card.canMove && (
         <Select aria-label={`Move ${card.key}`} value={card.status} onChange={(event) => onMove(event.target.value as WorkItemStatus)}>
           {columns.map((column) => (

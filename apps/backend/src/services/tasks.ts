@@ -68,7 +68,7 @@ export function createTaskServices(repositories: Repositories): TaskServices {
           { workItemId: id, actorId: actor.id, kind: "created", oldValue: null, newValue: content, occurredAt: now },
         ]);
         const created = await workItems.findById(tx, id);
-        return created ? ok(toTask(created, role)) : refuse("NotFound");
+        return created ? ok(toTask(created, role, actor)) : refuse("NotFound");
       }),
 
     editTask: (actor, key, input, now) =>
@@ -82,7 +82,7 @@ export function createTaskServices(repositories: Repositories): TaskServices {
         if (row.version !== input.version) return refuse("OutdatedVersion");
 
         const changes = changesBetween(row, input);
-        if (changes.length === 0) return ok(toTask(row, role));
+        if (changes.length === 0) return ok(toTask(row, role, actor));
 
         // ! Save first: a concurrent save of the same version makes this update match no row, so nothing else is written.
         const saved = await workItems.saveIfVersion(tx, row.id, input.version, {
@@ -96,7 +96,7 @@ export function createTaskServices(repositories: Repositories): TaskServices {
           changes.map((change) => ({ ...change, workItemId: row.id, actorId: actor.id, occurredAt: now })),
         );
         const edited = await workItems.findById(tx, row.id);
-        return edited ? ok(toTask(edited, role)) : refuse("NotFound");
+        return edited ? ok(toTask(edited, role, actor)) : refuse("NotFound");
       }),
   };
 }

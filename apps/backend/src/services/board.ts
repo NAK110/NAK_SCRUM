@@ -32,6 +32,7 @@ function cardOfRow(row: WorkItemRow, role: MembershipRole | undefined, actor: Ac
     dueDate: row.timeline?.dueDate ?? null,
     storyPoints: row.storyPoints,
     storyKey: row.story && `${row.project.key}-${row.story.number}`,
+    blockedReason: row.blockedReason,
     canMove: canMoveCard(role, actor, row.assignee),
   };
 }
@@ -62,6 +63,7 @@ export function createBoardServices(repositories: Repositories): BoardServices {
           dueDate: card.dueDate,
           storyPoints: card.storyPoints,
           storyKey,
+          blockedReason: card.blockedReason,
           canMove: canMoveCard(role, actor, card.assignee),
         });
 

@@ -6,12 +6,14 @@ import { createAcceptanceController } from "./acceptance";
 import { createAssignmentsController } from "./assignments";
 import { createBacklogController } from "./backlog";
 import { createArchiveController } from "./archive";
+import { createBlockedController } from "./blocked";
 import { createBoardController } from "./board";
 import { createBugsController } from "./bugs";
 import { createCommentsController } from "./comments";
 import { createConfigController } from "./config";
 import { createEpicsController } from "./epics";
 import { meController } from "./me";
+import { createMyWorkController } from "./my-work";
 import { createPeopleController } from "./people";
 import { createProjectsController } from "./projects";
 import { createSprintsController } from "./sprints";
@@ -36,6 +38,8 @@ export function createControllers({ config, services, auth }: ControllerDependen
     assignments: createAssignmentsController(services),
     board: createBoardController(services),
     acceptance: createAcceptanceController(services),
+    blocked: createBlockedController(services),
+    myWork: createMyWorkController(services),
   };
 }
 
@@ -52,3 +56,5 @@ export type SprintsController = Controllers["sprints"];
 export type AssignmentsController = Controllers["assignments"];
 export type BoardController = Controllers["board"];
 export type AcceptanceController = Controllers["acceptance"];
+export type BlockedController = Controllers["blocked"];
+export type MyWorkController = Controllers["myWork"];
