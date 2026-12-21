@@ -8,6 +8,7 @@ export function ShownValue({ value, isPriority = false }: { value: unknown; isPr
     const label = isPriority ? priorityLabels[value as keyof typeof priorityLabels] : undefined;
     return <span className="whitespace-pre-wrap">{label ?? (value || "(empty)")}</span>;
   }
+  if (typeof value === "number") return <span>{value}</span>;
   if (Array.isArray(value)) {
     return value.length === 0 ? (
       <span>(none)</span>

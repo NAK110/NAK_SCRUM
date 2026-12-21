@@ -7,6 +7,7 @@ import { BackToHome } from "@/pages/BackToHome";
 import { BugForm, priorityLabels } from "@/pages/BugForm";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
+import { StoryPointsSection } from "@/pages/StoryPointsSection";
 
 export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug }) {
   const queryClient = useQueryClient();
@@ -45,6 +46,13 @@ export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug })
           {error}
         </p>
       )}
+
+      <StoryPointsSection
+        workItemKey={workItemKey}
+        storyPoints={bug.storyPoints}
+        missing={bug.missing}
+        canSet={bug.canSetStoryPoints}
+      />
 
       {bug.canEdit ? (
         <BugForm
