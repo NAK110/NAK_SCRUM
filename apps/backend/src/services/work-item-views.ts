@@ -36,6 +36,10 @@ export const isOpenForTasks = (row: Pick<WorkItemRow, "status">) =>
 
 export const canSetStoryPoints = (role: MembershipRole | undefined) => role === "scrum_master";
 
+// * ADR 0001: only the Scrum Master sets an Assignee or a Timeline.
+export const canAssign = (role: MembershipRole | undefined, row: Pick<WorkItemRow, "archivedAt">) =>
+  role === "scrum_master" && !row.archivedAt;
+
 type ReadinessRow = Pick<WorkItemRow, "type" | "description" | "stepsToReproduce" | "storyPoints"> & {
   criteriaCount: number;
 };
@@ -65,6 +69,12 @@ const historyOf = (row: WorkItemRow) =>
     newValue: event.newValue,
   }));
 
+const assignmentOf = (row: WorkItemRow, role: MembershipRole | undefined) => ({
+  assignee: row.assignee,
+  timeline: row.timeline,
+  canAssign: canAssign(role, row),
+});
+
 const sprintRef = (sprint: { id: number; name: string } | null) => sprint && { id: sprint.id, name: sprint.name };
 
 export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Story {
@@ -79,6 +89,7 @@ export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Sto
     status: row.status,
     storyPoints: row.storyPoints,
     sprint: sprintRef(row.sprint),
+    ...assignmentOf(row, role),
     missing: missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length }),
     version: row.version,
     archived: row.archivedAt !== null,
@@ -91,6 +102,8 @@ export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Sto
       key: `${row.project.key}-${task.number}`,
       title: task.title,
       status: task.status,
+      assignee: task.assignee,
+      timeline: task.timeline,
     })),
     history: historyOf(row),
   };
@@ -104,8 +117,10 @@ export function toTask(row: WorkItemRow, role: MembershipRole | undefined): Task
     title: row.title,
     description: row.description,
     status: row.status,
+    projectId: row.project.id,
     story: { key: `${row.project.key}-${story.number}`, title: story.title },
     sprint: sprintRef(story.sprint),
+    ...assignmentOf(row, role),
     version: row.version,
     archived: row.archivedAt !== null,
     canArchive: canArchive(role, row),
@@ -143,6 +158,7 @@ export function toBug(row: WorkItemRow, role: MembershipRole | undefined, actor:
     status: row.status,
     storyPoints: row.storyPoints,
     sprint: sprintRef(row.sprint),
+    ...assignmentOf(row, role),
     missing: missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length }),
     version: row.version,
     archived: row.archivedAt !== null,

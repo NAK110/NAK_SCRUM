@@ -25,10 +25,14 @@ function toSprint(row: SprintRow): Sprint {
             title: item.title,
             type: item.type,
             storyPoints: item.storyPoints,
+            assignee: item.assignee,
+            timeline: item.timeline,
             tasks: item.tasks.map((task) => ({
               key: keyOf({ number: task.number, project: item.project }),
               title: task.title,
               status: task.status,
+              assignee: task.assignee,
+              timeline: task.timeline,
             })),
           },
         ]

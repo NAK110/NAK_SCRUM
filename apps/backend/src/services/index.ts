@@ -1,6 +1,7 @@
 import type { Person } from "@nak/shared";
 import type { Repositories } from "../repositories";
 import { createBacklogRankingServices, type BacklogRankingServices } from "./backlog-ranking";
+import { createAssignmentServices, type AssignmentServices } from "./assignments";
 import { createArchiveServices, type ArchiveServices } from "./archive";
 import { createBugServices, type BugServices } from "./bugs";
 import { createCommentServices, type CommentServices } from "./comments";
@@ -27,7 +28,7 @@ export type SignInInput = {
   emailVerified: boolean;
 };
 
-export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & SprintServices & BacklogRankingServices & {
+export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & AssignmentServices & SprintServices & BacklogRankingServices & {
   signIn(input: SignInInput, now: Date): Promise<Result<Person>>;
   identify(authUserId: string, now: Date): Promise<Result<Person>>;
 };
@@ -44,6 +45,7 @@ export function createServices({ repositories, firstAdminEmail }: ServicesOption
     ...createEpicServices(repositories),
     ...createBugServices(repositories),
     ...createStoryPointServices(repositories),
+    ...createAssignmentServices(repositories),
     ...createSprintServices(repositories),
     ...createBacklogRankingServices(repositories),
     ...createArchiveServices(repositories),
