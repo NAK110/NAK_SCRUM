@@ -1,6 +1,6 @@
 import { type ApiResponse, type ApiRoute, type RefusalName } from "@nak/shared";
 import type { Response } from "express";
-import type { Result } from "../rules";
+import type { Result } from "../services";
 
 const statusByRefusal: Partial<Record<RefusalName, number>> = {
   NotSignedIn: 401,

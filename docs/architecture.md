@@ -17,9 +17,10 @@ flowchart TB
     subgraph server["Company Linux server"]
         web["web<br/>HTTPS, static files, and /api proxy"]
         subgraph backend["Backend image, used by two containers"]
-            api["api<br/>Express routes and Better Auth"]
+            api["api<br/>Express routes, controllers, and Better Auth"]
             jobs["jobs<br/>daily reminders"]
-            rules["Rules module<br/>every Scrum rule and permission check"]
+            services["Services<br/>every Scrum rule and permission check"]
+            repositories["Repositories<br/>every database query"]
         end
         db[("db<br/>PostgreSQL")]
         backup["backup<br/>nightly copy"]
@@ -29,16 +30,30 @@ flowchart TB
     browser -->|sign-in page| google
     web -->|/api| api
     api -->|checks the sign-in| google
-    api --> rules
-    jobs --> rules
-    rules -->|Prisma| db
+    api --> services
+    jobs --> services
+    services --> repositories
+    repositories -->|Prisma| db
     api -->|Better Auth tables only| db
     backup -->|reads| db
     backup -->|copies| offsite
 ```
 
 - Only `web` accepts connections from outside. PostgreSQL can't be reached from the internet.
-- `api` and `jobs` run the same image with a different start command, so both use the same rules module.
+- `api` and `jobs` run the same image with a different start command, so both use the same services.
+
+## Backend layers
+
+The backend has four layers under `apps/backend/src`. Each calls only the one below it, and a test fails if one skips a layer or calls upward. The reasons are in [ADR 0004](./adr/0004-layer-the-backend-as-routes-controllers-services-and-repositories.md).
+
+| Layer | Directory | Does | Does not |
+|---|---|---|---|
+| Routes | `routes/` | Map a path and method to a controller and attach middleware | Contain logic |
+| Controllers | `controllers/` | Check the shape of the input with the shared Zod schemas, call one service method, and turn the result or refusal into the HTTP response | Check permissions or apply Scrum rules |
+| Services | `services/` | Hold every Scrum rule, every permission check, and the transaction for each action | Import Express or write Prisma queries |
+| Repositories | `repositories/` | Hold every Prisma query. Each method takes a transaction handle, so a service can run several in one transaction | Decide whether an action is allowed |
+
+`auth.ts`, `db.ts`, and `main.ts` stay at the top of `src`. Better Auth in `auth.ts` reads and writes its own sign-in and session tables, and `main.ts` and `db.ts` create the database client.
 
 ## One action from click to database
 
@@ -49,7 +64,7 @@ sequenceDiagram
     actor A as Assignee
     participant F as Frontend
     participant P as API
-    participant R as Rules module
+    participant R as Services
     participant D as PostgreSQL
 
     A->>F: Drags the Story to In Review
@@ -313,7 +328,7 @@ erDiagram
 
 ### Rules the database enforces itself
 
-The rules module checks everything first. These constraints also protect the data when two people act at the same moment.
+The services check everything first. These constraints also protect the data when two people act at the same moment.
 
 | Rule | Constraint |
 |---|---|
@@ -326,7 +341,7 @@ The rules module checks everything first. These constraints also protect the dat
 | Story Points are allowed values | Check that `story_points` is 1, 2, 3, 5, 8, or 13 |
 | A Timeline is in order | Check that `start_date` isn't after `due_date` |
 
-A database check can't look at another row. The rules module alone therefore checks that a Timeline fits its Sprint, that a Task's Timeline fits its Story, and that `epic_id` and `story_id` point to the right type in the same Project.
+A database check can't look at another row. The services alone therefore check that a Timeline fits its Sprint, that a Task's Timeline fits its Story, and that `epic_id` and `story_id` point to the right type in the same Project.
 
 An Epic's Status and a Task's Sprint aren't stored. They are worked out from the Stories.
 

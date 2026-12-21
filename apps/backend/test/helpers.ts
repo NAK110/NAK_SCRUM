@@ -1,5 +1,6 @@
 import { createDb } from "../src/db";
-import { createRules } from "../src/rules";
+import { createRepositories } from "../src/repositories";
+import { createServices } from "../src/services";
 import { testDatabaseUrl } from "./prepare-database";
 
 export const firstAdminEmail = "first.admin@nak.test";
@@ -16,7 +17,7 @@ export function createClock(start = new Date("2026-03-02T01:00:00.000Z")) {
 
 export const db = createDb(testDatabaseUrl);
 
-export const rules = createRules({ db, firstAdminEmail });
+export const rules = createServices({ repositories: createRepositories(db), firstAdminEmail });
 
 export async function resetDatabase() {
   await db.$executeRawUnsafe(

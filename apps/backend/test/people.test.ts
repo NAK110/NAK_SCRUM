@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import type { Actor } from "../src/rules/person";
+import type { Actor } from "../src/services/person";
 import {
   createClock,
   db,

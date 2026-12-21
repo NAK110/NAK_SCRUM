@@ -10,6 +10,8 @@ NAK Scrum has a React frontend and an Express backend, both in TypeScript, with 
 
 ## Layers
 
+[ADR 0004](./0004-layer-the-backend-as-routes-controllers-services-and-repositories.md) replaces the API and rules module layers below with four backend layers. It supersedes the sentence "Only this layer uses Prisma to reach PostgreSQL".
+
 Each layer calls only the one below it.
 
 1. **Frontend**: React screens. They show data and call the API. They may hide an action that a person can't perform, but they never decide whether it is allowed.

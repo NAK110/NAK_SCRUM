@@ -2,7 +2,8 @@ import type { AddressInfo } from "node:net";
 import { createApp } from "../src/app";
 import { createAuth } from "../src/auth";
 import { loadConfig } from "../src/config";
-import { createRules } from "../src/rules";
+import { createRepositories } from "../src/repositories";
+import { createServices } from "../src/services";
 import { db, firstAdminEmail } from "./helpers";
 import { testDatabaseUrl } from "./prepare-database";
 
@@ -17,8 +18,11 @@ const baseEnv = {
 
 export async function startApp(env: Record<string, string> = {}) {
   const config = loadConfig({ ...baseEnv, ...env });
-  const rules = createRules({ db, firstAdminEmail: config.firstAdminEmail });
-  const server = createApp({ config, rules, auth: createAuth({ config, db, rules }) }).listen(0);
+  const services = createServices({
+    repositories: createRepositories(db),
+    firstAdminEmail: config.firstAdminEmail,
+  });
+  const server = createApp({ config, services, auth: createAuth({ config, db, services }) }).listen(0);
   const url = `http://localhost:${(server.address() as AddressInfo).port}`;
 
   async function request(path: string, init: { method?: string; body?: unknown; cookie?: string } = {}) {

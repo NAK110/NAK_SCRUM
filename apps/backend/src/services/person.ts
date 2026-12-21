@@ -1,19 +1,9 @@
 import type { Person, PersonListItem, PersonStatus } from "@nak/shared";
+import type { InvitationRecord, PersonRow } from "../repositories";
 
 export type Actor = { id: number };
 
-type InvitationRow = { id: number; acceptedAt: Date | null; cancelledAt: Date | null };
-
-export type PersonRow = {
-  id: number;
-  name: string;
-  email: string;
-  isAdministrator: boolean;
-  deactivatedAt: Date | null;
-  invitations: InvitationRow[];
-};
-
-export function pendingInvitation(row: PersonRow): InvitationRow | undefined {
+export function pendingInvitation(row: PersonRow): InvitationRecord | undefined {
   return row.invitations.find((invitation) => !invitation.acceptedAt && !invitation.cancelledAt);
 }
 

@@ -1,28 +1,18 @@
 import { apiContract } from "@nak/shared";
 import { Router } from "express";
-import type { Auth } from "../auth";
-import type { Config } from "../config";
-import type { Rules } from "../rules";
-import { actorOf, requireActor } from "./actor";
+import type { Controllers } from "../controllers";
 import { createPeopleRouter } from "./people";
-import { sendJson } from "./send";
 
-type ApiDependencies = { config: Config; rules: Rules; auth: Auth };
-
-export function createApiRouter({ config, rules, auth }: ApiDependencies) {
+export function createApiRouter(controllers: Controllers) {
   const router = Router();
 
-  router.get(apiContract.config.path, (_req, res) => {
-    sendJson(res, apiContract.config, { appName: config.appName });
-  });
+  router.get(apiContract.config.path, controllers.config.show);
 
-  router.use(requireActor(auth, rules));
+  router.use(controllers.requireActor);
 
-  router.get(apiContract.me.path, (_req, res) => {
-    sendJson(res, apiContract.me, { person: actorOf(res) });
-  });
+  router.get(apiContract.me.path, controllers.me.show);
 
-  router.use(createPeopleRouter(rules));
+  router.use(createPeopleRouter(controllers.people));
 
   return router;
 }

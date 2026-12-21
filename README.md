@@ -66,7 +66,7 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-- `pnpm test` runs the backend tests: the rules module, the layer check, and the test-only sign-in check. They need the database from `pnpm dev`, or any PostgreSQL that `TEST_DATABASE_URL` points to. The default is `postgresql://nak:nak@localhost:5432/nak_scrum_test`. The tests create that database and apply the migrations themselves.
+- `pnpm test` runs the backend tests: the services, the layer check, and the test-only sign-in check. They need the database from `pnpm dev`, or any PostgreSQL that `TEST_DATABASE_URL` points to. The default is `postgresql://nak:nak@localhost:5432/nak_scrum_test`. The tests create that database and apply the migrations themselves.
 - `pnpm test:e2e` starts its own API and frontend on ports 3100 and 5174, and uses the `nak_scrum_e2e` database. It signs in with a test-only endpoint, because the test can't use Google. That endpoint exists only when `ENABLE_TEST_SIGN_IN=true`, and the server refuses to start with that setting in production.
 
 ## Repository layout
@@ -74,11 +74,11 @@ pnpm test:e2e
 | Path | Contents |
 |---|---|
 | `apps/frontend` | React app built with Vite |
-| `apps/backend` | Express API, Better Auth, and the rules module in `src/rules` |
+| `apps/backend` | Express API, Better Auth, and the routes, controllers, services, and repositories in `src` |
 | `packages/shared` | Zod schemas and types that the frontend and backend both use for the API |
 | `e2e` | Playwright browser test |
 
-API routes never reach the database themselves. Only `src/rules`, Better Auth in `src/auth.ts`, and the startup files do, and `apps/backend/test/architecture.test.ts` fails if that changes.
+Each backend layer calls only the one below it: routes call controllers, controllers call services, and services call repositories. Only `src/repositories`, Better Auth in `src/auth.ts`, and the startup files reach the database, and `apps/backend/test/architecture.test.ts` fails if that changes. See [ADR 0004](docs/adr/0004-layer-the-backend-as-routes-controllers-services-and-repositories.md).
 
 ## Change the database
 
