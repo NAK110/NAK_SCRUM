@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { backlogQuery, callApi, noBacklogFilter, RefusalError, type BacklogFilterChoice } from "@/lib/api";
+import { backlogQuery, callApi, noBacklogFilter, RefusalError, sprintsQuery, type BacklogFilterChoice } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
 import { BugForm } from "@/pages/BugForm";
 import { EpicForm } from "@/pages/EpicForm";
@@ -37,7 +37,9 @@ export function BacklogSection({ projectId }: { projectId: number }) {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<BacklogFilterChoice>(noBacklogFilter);
   const { data: backlog } = useQuery({ ...backlogQuery(projectId, filter), placeholderData: keepPreviousData });
+  const { data: sprints } = useQuery(sprintsQuery(projectId));
   const [error, setError] = useState<string | null>(null);
+  const [planError, setPlanError] = useState<string | null>(null);
   const [rankError, setRankError] = useState<string | null>(null);
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
   const [formVersion, setFormVersion] = useState(0);
@@ -79,7 +81,22 @@ export function BacklogSection({ projectId }: { projectId: number }) {
     },
   });
 
+  const plan = useMutation({
+    mutationFn: (move: { key: string; sprintId: number }) =>
+      callApi(apiContract.addToSprint, { id: move.sprintId, body: { key: move.key } }),
+    onSuccess: () => {
+      setPlanError(null);
+      return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
+    },
+    onError: (failure, move) =>
+      setPlanError(
+        `${move.key} did not move into the Sprint. ${failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : "Try again."}`,
+      ),
+  });
+
   if (!backlog) return null;
+
+  const plannedSprints = sprints?.canPlan ? sprints.sprints.filter((sprint) => sprint.state === "planned") : [];
 
   const isFiltered = Object.values(filter).some((value) => value !== "");
   const canReorder = backlog.canRank && !isFiltered;
@@ -136,6 +153,11 @@ export function BacklogSection({ projectId }: { projectId: number }) {
           {rankError}
         </p>
       )}
+      {planError && (
+        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+          {planError}
+        </p>
+      )}
       {items.length === 0 ? (
         <p className="text-sm">{isFiltered ? "No Story or Bug matches these filters." : "The Backlog has no Stories or Bugs yet."}</p>
       ) : (
@@ -162,6 +184,23 @@ export function BacklogSection({ projectId }: { projectId: number }) {
               {item.epicKey && <span className="text-muted-foreground">{item.epicKey}</span>}
               <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : `${item.storyPoints} points`}</Badge>
               <ReadyMark item={item} />
+              {plannedSprints.length > 0 && (
+                <Select
+                  aria-label={`Move ${item.key} into a Sprint`}
+                  value=""
+                  disabled={plan.isPending}
+                  onChange={(event) => plan.mutate({ key: item.key, sprintId: Number(event.target.value) })}
+                >
+                  <option value="" disabled>
+                    Add to Sprint
+                  </option>
+                  {plannedSprints.map((sprint) => (
+                    <option key={sprint.id} value={sprint.id}>
+                      {sprint.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
               {canReorder && (
                 <span className="flex gap-1">
                   <Button

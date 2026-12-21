@@ -8,6 +8,7 @@ import { BackToHome } from "@/pages/BackToHome";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
 import { TaskForm } from "@/pages/TaskForm";
+import { SprintMark } from "@/pages/SprintMark";
 
 export function TaskPage({ workItemKey, task }: { workItemKey: string; task: Task }) {
   const queryClient = useQueryClient();
@@ -48,6 +49,8 @@ export function TaskPage({ workItemKey, task }: { workItemKey: string; task: Tas
         </Link>{" "}
         {task.story.title}
       </p>
+
+      <SprintMark sprint={task.sprint} />
 
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">

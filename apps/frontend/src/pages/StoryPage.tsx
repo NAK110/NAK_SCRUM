@@ -10,6 +10,7 @@ import { HistorySection, ShownValue } from "@/pages/HistorySection";
 import { StoryForm } from "@/pages/StoryForm";
 import { StoryPointsSection } from "@/pages/StoryPointsSection";
 import { TaskForm } from "@/pages/TaskForm";
+import { SprintMark } from "@/pages/SprintMark";
 
 const statusLabels: Record<WorkItemStatus, string> = {
   to_do: "To Do",
@@ -112,6 +113,8 @@ export function StoryPage({ workItemKey, story }: { workItemKey: string; story: 
         </h1>
         <BackToHome />
       </header>
+
+      <SprintMark sprint={story.sprint} />
 
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">

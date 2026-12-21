@@ -345,12 +345,18 @@ The services check everything first. These constraints also protect the data whe
 | A Sprint length is positive | Check that `sprint_length_days` is greater than 0 |
 | Story Points are allowed values | Check that `story_points` is 1, 2, 3, 5, 8, or 13, and that only a Story or Bug has one |
 | A Timeline is in order | Check that `start_date` isn't after `due_date` |
+| A Sprint is in order | Check that `SPRINT.start_date` isn't after `end_date` |
+| Only a Story or Bug is in a Sprint | Check that `WORK_ITEM.sprint_id` is null unless the type is story or bug |
 
 A database check can't look at another row. The services alone therefore check that a Timeline fits its Sprint, that a Task's Timeline fits its Story, and that `epic_id` and `story_id` point to the right type in the same Project.
 
 The Backlog order is the `backlog_rank` text of each Story and Bug, sorted ascending. A new item takes its number as its rank. When the Product Owner moves an item, the service locks the Project row and renumbers every rank from 1, so ranks stay in order and a new item still sorts last.
 
 An Epic's Status and a Task's Sprint aren't stored. They are worked out from the Stories.
+
+A Sprint's `end_date` is stored when the Sprint is created or edited. It is `start_date` plus the Project's `sprint_length_days` minus 1, so a 14-day Sprint covers 14 calendar days including its first and last day. The Backlog is the Stories and Bugs with no `sprint_id`. An item taken out of a planned Sprint returns to the top of the Backlog, and the Backlog ranks are renumbered from 1, as when the Product Owner moves an item. Items move in and out only while the Sprint is planned.
+
+A refusal can carry details for the screen, such as the pieces an item is missing when it isn't Ready. The API sends them next to the refusal name, as in `{ "refusal": "ItemNotReady", "missing": ["story_points"] }`.
 
 ## How states change
 
