@@ -6,7 +6,9 @@ export function endDateFor(startDate: string, sprintLengthDays: number): string 
   return new Date(start.getTime() + (sprintLengthDays - 1) * dayInMilliseconds).toISOString().slice(0, 10);
 }
 
-// * Phnom Penh has no daylight saving and is always 7 hours ahead of UTC. The calendar day there decides whether a Sprint's end date has passed.
+// * Phnom Penh has no daylight saving and is always 7 hours ahead of UTC. The calendar day there decides whether a Sprint's end date has passed and whether a due date is overdue.
+export const phnomPenhOffsetMilliseconds = 7 * 60 * 60 * 1000;
+
 export function phnomPenhDay(now: Date): string {
-  return new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return new Date(now.getTime() + phnomPenhOffsetMilliseconds).toISOString().slice(0, 10);
 }

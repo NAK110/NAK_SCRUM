@@ -1,16 +1,17 @@
 import type { Services } from "./services";
+import { phnomPenhOffsetMilliseconds } from "./services/sprint-dates";
 
 type Log = { info(message: string): void; error(message: string): void };
 
 const hourInMilliseconds = 60 * 60 * 1000;
 const dayInMilliseconds = 24 * hourInMilliseconds;
 
-// * Phnom Penh is UTC+7 all year, so 07:00 there is 00:00 UTC. A fixed offset avoids needing time zone data in the container.
-const runHourUtc = 0;
+// * The job runs at 07:00 in Phnom Penh, which is 00:00 UTC. A fixed offset avoids needing time zone data in the container.
+const runTimeUtc = (7 * hourInMilliseconds - phnomPenhOffsetMilliseconds + dayInMilliseconds) % dayInMilliseconds;
 
 export function millisecondsUntilNextRun(now: Date): number {
-  const sinceRunHour = (now.getTime() - runHourUtc * hourInMilliseconds) % dayInMilliseconds;
-  return dayInMilliseconds - sinceRunHour;
+  const sinceRunTime = (now.getTime() - runTimeUtc) % dayInMilliseconds;
+  return dayInMilliseconds - sinceRunTime;
 }
 
 // ? A refused connection arrives as an AggregateError with an empty message, so the code (ECONNREFUSED) is the useful part.

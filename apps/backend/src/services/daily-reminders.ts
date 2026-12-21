@@ -1,6 +1,6 @@
 import type { Repositories } from "../repositories";
 import { createNotifier, dailyOnceKey, type NotificationDraft } from "./notifier";
-import { todayInPhnomPenh } from "./my-work";
+import { phnomPenhDay } from "./sprint-dates";
 
 export type DailyReminderServices = {
   // * Creates the "due tomorrow", "overdue", and "Sprint has passed its end date" notifications for the Phnom Penh day that `now` falls in. It acts for no one and needs no sign-in. Each reminder has a once key that includes the day, so a second run on the same day adds nothing.
@@ -16,8 +16,8 @@ export function createDailyReminderServices(repositories: Repositories): DailyRe
   return {
     sendDailyReminders: (now) =>
       transaction(async (tx) => {
-        const today = todayInPhnomPenh(now);
-        const tomorrow = todayInPhnomPenh(new Date(now.getTime() + dayInMilliseconds));
+        const today = phnomPenhDay(now);
+        const tomorrow = phnomPenhDay(new Date(now.getTime() + dayInMilliseconds));
         const drafts: NotificationDraft[] = [];
 
         for (const item of await reminders.listOpenWithDueDateUpTo(tx, tomorrow)) {
