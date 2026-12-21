@@ -121,6 +121,11 @@ export const myWorkQuery = {
   queryFn: () => callApi(apiContract.showMyWork),
 };
 
+export const awaitingAcceptanceQuery = {
+  queryKey: ["awaiting-acceptance"],
+  queryFn: () => callApi(apiContract.listAwaitingAcceptance),
+};
+
 export const notificationsQuery = {
   queryKey: ["notifications"],
   queryFn: () => callApi(apiContract.listNotifications),

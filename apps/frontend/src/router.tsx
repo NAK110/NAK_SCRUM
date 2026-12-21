@@ -10,6 +10,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { configQuery, meQuery } from "@/lib/api";
+import { AwaitingAcceptancePage } from "@/pages/AwaitingAcceptancePage";
 import { BoardPage } from "@/pages/BoardPage";
 import { HomePage } from "@/pages/HomePage";
 import { MyWorkPage } from "@/pages/MyWorkPage";
@@ -99,6 +100,16 @@ const myWorkRoute = createRoute({
   component: MyWorkPage,
 });
 
+const awaitingAcceptanceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/awaiting-acceptance",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (!me) throw redirect({ to: "/sign-in" });
+  },
+  component: AwaitingAcceptancePage,
+});
+
 const notificationsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/notifications",
@@ -138,7 +149,7 @@ const signInRoute = createRoute({
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
-    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, boardRoute, myWorkRoute, notificationsRoute, workItemRoute, signInRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, boardRoute, myWorkRoute, awaitingAcceptanceRoute, notificationsRoute, workItemRoute, signInRoute]),
     context: { queryClient },
   });
 }

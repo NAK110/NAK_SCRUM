@@ -310,3 +310,53 @@ describe("reading the Story", () => {
     });
   });
 });
+
+describe("the Product Owner's list of items waiting in In Review", () => {
+  const waiting = async (actor: People["owner"]) => {
+    const listed = await rules.listAwaitingAcceptance(actor);
+    if (!listed.ok) throw new Error(listed.refusal);
+    return listed.value.items.map((item) => item.key);
+  };
+
+  it("shows a Story and a Bug in In Review, and drops each one once it is decided", async () => {
+    const people = await givenProject();
+    const { sprint, story } = await givenStoryInReview(people);
+    const bug = await givenReadyBug(people);
+    await given("plan the Bug", rules.addToSprint(people.master, sprint.id, bug.key, { now: clock.now(), assigneeId: people.dev.id, timeline }));
+    await rules.moveWorkItem(people.dev, bug.key, "in_progress", clock.now());
+    await rules.moveWorkItem(people.dev, bug.key, "in_review", clock.now());
+
+    expect(await rules.listAwaitingAcceptance(people.owner)).toMatchObject({
+      ok: true,
+      value: {
+        items: [
+          { key: story.key, title: "Reset my password", type: "story", project: { key: "NAK" }, sprint: { id: sprint.id, name: "Sprint 1" }, assignee: { id: people.dev.id } },
+          { key: bug.key, type: "bug" },
+        ],
+      },
+    });
+    await accept(people.owner, story.key);
+    await sendBack(people.owner, bug.key);
+    expect(await waiting(people.owner)).toEqual([]);
+  });
+
+  it("leaves out items that are in another Status", async () => {
+    const people = await givenProject();
+    const sprint = await givenPlannedSprint(people);
+    const inProgress = await givenStoryInSprint(people, sprint.id, "Still in progress");
+    await givenActiveSprintWith(people, [inProgress.key], sprint.id);
+    await rules.moveWorkItem(people.dev, inProgress.key, "in_progress", clock.now());
+
+    expect(await waiting(people.owner)).toEqual([]);
+  });
+
+  it("is empty for everyone who is not the Product Owner of the Project, even with an item in In Review", async () => {
+    const people = await givenProject();
+    await givenStoryInReview(people);
+
+    expect(await waiting(people.master)).toEqual([]);
+    expect(await waiting(people.dev)).toEqual([]);
+    expect(await waiting(people.admin)).toEqual([]);
+    expect(await waiting(people.outsider)).toEqual([]);
+  });
+});

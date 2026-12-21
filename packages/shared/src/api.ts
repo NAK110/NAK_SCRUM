@@ -446,6 +446,21 @@ export type MyWorkItem = z.infer<typeof MyWorkItemSchema>;
 export const MyWorkSchema = z.object({ items: z.array(MyWorkItemSchema) });
 export type MyWork = z.infer<typeof MyWorkSchema>;
 
+// * One Story or Bug in In Review in an active Sprint of a Project where the person is Product Owner.
+export const AwaitingAcceptanceItemSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  type: z.enum(["story", "bug"]),
+  project: z.object({ id: z.number().int(), key: z.string(), name: z.string() }),
+  sprint: SprintReferenceSchema,
+  assignee: PersonRefSchema.nullable(),
+  storyPoints: z.number().int().nullable(),
+});
+export type AwaitingAcceptanceItem = z.infer<typeof AwaitingAcceptanceItemSchema>;
+
+export const AwaitingAcceptanceSchema = z.object({ items: z.array(AwaitingAcceptanceItemSchema) });
+export type AwaitingAcceptance = z.infer<typeof AwaitingAcceptanceSchema>;
+
 export const SprintItemBodySchema = z.object({ key: z.string() });
 
 // * An active Sprint takes an item only with its Assignee and Timeline in the same request. A planned Sprint ignores both.
@@ -586,6 +601,7 @@ export const apiContract = {
   acceptWorkItem: post("/api/work-items/:id/accept", NothingSchema, WorkItemSchema),
   sendBackWorkItem: post("/api/work-items/:id/send-back", CommentInputSchema, WorkItemSchema),
   showMyWork: get("/api/my-work", MyWorkSchema),
+  listAwaitingAcceptance: get("/api/awaiting-acceptance", AwaitingAcceptanceSchema),
   markBlocked: post("/api/work-items/:id/blocked", MarkBlockedBodySchema, WorkItemSchema),
   removeBlocked: post("/api/work-items/:id/unblocked", NothingSchema, WorkItemSchema),
   rankBacklogItem: post("/api/work-items/:id/rank", RankBacklogItemBodySchema, NothingSchema),

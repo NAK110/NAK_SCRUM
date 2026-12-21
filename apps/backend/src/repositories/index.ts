@@ -1,4 +1,5 @@
 import type { Db, Tx } from "../db";
+import { awaitingAcceptanceRepository } from "./awaiting-acceptance";
 import { blockedRepository } from "./blocked";
 import { boardRepository } from "./board";
 import { commentsRepository } from "./comments";
@@ -14,6 +15,7 @@ import { sprintsRepository } from "./sprints";
 import { workItemsRepository } from "./work-items";
 
 export type { Tx } from "../db";
+export type { AwaitingAcceptanceRow } from "./awaiting-acceptance";
 export type { BoardCardRow, BoardItemRow, BoardRow } from "./board";
 export type { CommentRow } from "./comments";
 export type { MembershipRecord } from "./memberships";
@@ -48,6 +50,7 @@ export function createRepositories(db: Db) {
     comments: commentsRepository,
     board: boardRepository,
     blocked: blockedRepository,
+    awaitingAcceptance: awaitingAcceptanceRepository,
     myWork: myWorkRepository,
     notifications: notificationsRepository,
     reminders: remindersRepository,

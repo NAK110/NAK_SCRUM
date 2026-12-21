@@ -26,6 +26,9 @@ export function HomePage({ person }: { person: Person }) {
           <Link to="/my-work" className="text-sm underline">
             My Work
           </Link>
+          <Link to="/awaiting-acceptance" className="text-sm underline">
+            Waiting for Acceptance
+          </Link>
           <NotificationsLink />
           {person.isAdministrator && (
             <Link to="/people" className="text-sm underline">

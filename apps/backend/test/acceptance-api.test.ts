@@ -92,4 +92,17 @@ describe("acceptance routes", () => {
     expect(sent.body).toMatchObject({ status: "in_progress", acceptance: null });
     expect(comments.body).toMatchObject({ comments: [{ body: "Link must expire", author: { id: owner.id } }] });
   });
+
+  it("list the Stories and Bugs waiting in In Review for the Product Owner", async () => {
+    const { owner, master } = await givenStoryInReview();
+
+    const own = await app.request("/api/awaiting-acceptance", { cookie: owner.cookie });
+    const other = await app.request("/api/awaiting-acceptance", { cookie: master.cookie });
+    const anonymous = await app.request("/api/awaiting-acceptance");
+
+    expect(own.status).toBe(200);
+    expect(own.body).toMatchObject({ items: [{ key: "NAK-1", type: "story", project: { key: "NAK" }, sprint: { name: "Sprint 1" } }] });
+    expect(other.body).toEqual({ items: [] });
+    expect(anonymous.status).toBe(401);
+  });
 });

@@ -1,4 +1,4 @@
-import type { CommentInput, WorkItem } from "@nak/shared";
+import type { AwaitingAcceptance, CommentInput, WorkItem } from "@nak/shared";
 import type { Repositories, Tx, WorkItemRow } from "../repositories";
 import { canDecideAcceptance } from "./acceptance-rules";
 import { createCommentWriter } from "./comments";
@@ -11,10 +11,11 @@ import { roleIn } from "./work-item-views";
 export type AcceptanceServices = {
   acceptWorkItem(actor: Actor, key: string, now: Date): Promise<Result<WorkItem>>;
   sendBackWorkItem(actor: Actor, key: string, comment: CommentInput, now: Date): Promise<Result<WorkItem>>;
+  listAwaitingAcceptance(actor: Actor): Promise<Result<AwaitingAcceptance>>;
 };
 
 export function createAcceptanceServices(repositories: Repositories): AcceptanceServices {
-  const { projects, workItems, board, transaction } = repositories;
+  const { projects, workItems, board, awaitingAcceptance, transaction } = repositories;
   const { findByKey, reload } = createWorkItemAccess(repositories);
   const { writeComment } = createCommentWriter(repositories);
   const { notify } = createNotifier(repositories);
@@ -96,5 +97,11 @@ export function createAcceptanceServices(repositories: Repositories): Acceptance
           now,
         ),
       ),
+
+    listAwaitingAcceptance: (actor) =>
+      transaction(async (tx) => {
+        const rows = await awaitingAcceptance.listForProductOwner(tx, actor.id);
+        return ok({ items: rows.map(({ number, ...row }) => ({ ...row, key: `${row.project.key}-${number}` })) });
+      }),
   };
 }

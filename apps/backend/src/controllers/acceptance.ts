@@ -7,6 +7,10 @@ import { sendResult } from "./send";
 
 export function createAcceptanceController(services: Services) {
   return {
+    async list(_req: Request, res: Response) {
+      sendResult(res, apiContract.listAwaitingAcceptance, await services.listAwaitingAcceptance(actorOf(res)));
+    },
+
     async accept(req: Request, res: Response) {
       sendResult(res, apiContract.acceptWorkItem, await services.acceptWorkItem(actorOf(res), keyParam(req), new Date()));
     },

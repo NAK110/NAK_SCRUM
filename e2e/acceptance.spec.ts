@@ -55,7 +55,10 @@ test("the Product Owner accepts a Story in review, and the Epic becomes Done", a
   await expect(page.getByRole("button", { name: "Accept" })).toHaveCount(0);
 
   await signIn(emailOf("owner"), "Olga Owner");
-  await page.goto("/work-items/ACA-2");
+  await page.goto("/");
+  await page.getByRole("link", { name: "Waiting for Acceptance" }).click();
+  await expect(page.getByRole("heading", { name: "Waiting for Acceptance" })).toBeVisible();
+  await page.getByRole("link", { name: "ACA-2" }).click();
   await page.getByRole("button", { name: "Accept" }).click();
   await expect(page.getByText("Accepted by Olga Owner on")).toBeVisible();
   await expect(page.getByRole("button", { name: "Accept" })).toHaveCount(0);
