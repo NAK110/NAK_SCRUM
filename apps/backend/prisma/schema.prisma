@@ -80,6 +80,15 @@ enum WorkItemType {
   @@map("work_item_type")
 }
 
+enum WorkItemStatus {
+  to_do
+  in_progress
+  in_review
+  done
+
+  @@map("work_item_status")
+}
+
 enum HistoryEventKind {
   created
   title_changed
@@ -100,12 +109,17 @@ model WorkItem {
   createdById        Int                   @map("created_by_id")
   createdBy          Person                @relation(fields: [createdById], references: [id])
   backlogRank        String?               @map("backlog_rank")
+  status             WorkItemStatus        @default(to_do)
+  storyId            Int?                  @map("story_id")
+  story              WorkItem?             @relation("StoryTasks", fields: [storyId], references: [id])
+  tasks              WorkItem[]            @relation("StoryTasks")
   version            Int                   @default(1)
   acceptanceCriteria AcceptanceCriterion[]
   historyEvents      HistoryEvent[]
 
   @@unique([projectId, number])
   @@index([projectId, backlogRank])
+  @@index([storyId])
   @@map("work_item")
 }
 

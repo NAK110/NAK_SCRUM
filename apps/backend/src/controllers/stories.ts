@@ -46,5 +46,21 @@ export function createStoriesController(services: Services) {
         await services.editStory(actorOf(res), keyParam(req), body.data, new Date()),
       );
     },
+
+    async createTask(req: Request, res: Response) {
+      const body = apiContract.createTask.body.safeParse(req.body);
+      if (!body.success) return void res.status(400).json({ error: "invalid_request" });
+      sendResult(
+        res,
+        apiContract.createTask,
+        await services.createTask(actorOf(res), keyParam(req), body.data, new Date()),
+      );
+    },
+
+    async editTask(req: Request, res: Response) {
+      const body = apiContract.editTask.body.safeParse(req.body);
+      if (!body.success) return void res.status(400).json({ error: "invalid_request" });
+      sendResult(res, apiContract.editTask, await services.editTask(actorOf(res), keyParam(req), body.data, new Date()));
+    },
   };
 }

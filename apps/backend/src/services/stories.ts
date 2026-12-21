@@ -1,51 +1,19 @@
-import type { Backlog, EditStoryInput, MembershipRole, Story, StoryContent } from "@nak/shared";
+import type { Backlog, EditStoryInput, MembershipRole, Story, StoryContent, WorkItem } from "@nak/shared";
 import type { NewHistoryEvent, Repositories, Tx, WorkItemRow } from "../repositories";
 import { createAdministratorAccess } from "./access";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
+import { canWriteStories, keyOf, parseKey, roleIn, toStory, toTask } from "./work-item-views";
 
 export type StoryServices = {
   createStory(actor: Actor, projectId: number, content: StoryContent, now: Date): Promise<Result<Story>>;
   showBacklog(actor: Actor, projectId: number): Promise<Result<Backlog>>;
-  showWorkItem(actor: Actor, key: string): Promise<Result<Story>>;
+  showWorkItem(actor: Actor, key: string): Promise<Result<WorkItem>>;
   editStory(actor: Actor, key: string, input: EditStoryInput, now: Date): Promise<Result<Story>>;
 };
 
-const keyPattern = /^([A-Z][A-Z0-9]{1,9})-([1-9]\d{0,8})$/;
-
-function parseKey(key: string): { projectKey: string; number: number } | null {
-  const match = keyPattern.exec(key);
-  return match ? { projectKey: match[1]!, number: Number(match[2]) } : null;
-}
-
-const keyOf = (row: { number: number; project: { key: string } }) => `${row.project.key}-${row.number}`;
-
-const roleIn = (project: { memberships: { personId: number; role: MembershipRole }[] }, actor: Actor) =>
-  project.memberships.find((member) => member.personId === actor.id)?.role;
-
-const canWriteStories = (role: MembershipRole | undefined) => role === "product_owner" || role === "scrum_master";
-
 // TODO: Replace with a rank that can sit between two others when Product Owners can reorder the Backlog.
 const bottomRank = (number: number) => String(number).padStart(10, "0");
-
-function toStory(row: WorkItemRow, canEdit: boolean): Story {
-  return {
-    key: keyOf(row),
-    title: row.title,
-    description: row.description,
-    acceptanceCriteria: row.acceptanceCriteria.map((criterion) => criterion.text),
-    version: row.version,
-    canEdit,
-    history: row.historyEvents.map((event) => ({
-      id: event.id,
-      kind: event.kind,
-      actor: event.actor,
-      occurredAt: event.occurredAt.toISOString(),
-      oldValue: event.oldValue,
-      newValue: event.newValue,
-    })),
-  };
-}
 
 function checkCanWrite(role: MembershipRole | undefined): Result<null> {
   if (!role) return refuse("NotProjectMember");
@@ -71,9 +39,9 @@ export function createStoryServices(repositories: Repositories): StoryServices {
   const { projects, workItems, transaction } = repositories;
   const { isAdministrator } = createAdministratorAccess(repositories);
 
-  async function reload(tx: Tx, id: number): Promise<Result<Story>> {
+  async function reload(tx: Tx, id: number, role: MembershipRole): Promise<Result<Story>> {
     const row = await workItems.findById(tx, id);
-    return row ? ok(toStory(row, true)) : refuse("NotFound");
+    return row ? ok(toStory(row, role)) : refuse("NotFound");
   }
 
   async function readableRole(
@@ -93,7 +61,8 @@ export function createStoryServices(repositories: Repositories): StoryServices {
       transaction(async (tx) => {
         const project = await projects.findRowById(tx, projectId);
         if (!project) return refuse("NotFound");
-        const permitted = checkCanWrite(roleIn(project, actor));
+        const role = roleIn(project, actor);
+        const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
 
         const number = await workItems.takeNextNumber(tx, projectId);
@@ -109,7 +78,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
         await workItems.addHistory(tx, [
           { workItemId: id, actorId: actor.id, kind: "created", oldValue: null, newValue: content, occurredAt: now },
         ]);
-        return reload(tx, id);
+        return reload(tx, id, role!);
       }),
 
     showBacklog: (actor, projectId) =>
@@ -132,22 +101,23 @@ export function createStoryServices(repositories: Repositories): StoryServices {
 
         const readable = await readableRole(tx, actor, row.project.id);
         if (!readable.ok) return readable;
-        return ok(toStory(row, canWriteStories(readable.value.role)));
+        return ok(row.type === "task" ? toTask(row, readable.value.role) : toStory(row, readable.value.role));
       }),
 
     editStory: (actor, key, input, now) =>
       transaction(async (tx) => {
         const parsed = parseKey(key);
         const row = parsed && (await workItems.findByKey(tx, parsed.projectKey, parsed.number));
-        if (!row) return refuse("NotFound");
+        if (!row || row.type !== "story") return refuse("NotFound");
 
         const project = await projects.findRowById(tx, row.project.id);
-        const permitted = checkCanWrite(project ? roleIn(project, actor) : undefined);
+        const role = project ? roleIn(project, actor) : undefined;
+        const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
         if (row.version !== input.version) return refuse("OutdatedVersion");
 
         const changes = changesBetween(row, input);
-        if (changes.length === 0) return ok(toStory(row, true));
+        if (changes.length === 0) return ok(toStory(row, role));
 
         // ! Save first: a concurrent save of the same version makes this update match no row, so nothing else is written.
         const saved = await workItems.saveIfVersion(tx, row.id, input.version, {
@@ -163,7 +133,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
           tx,
           changes.map((change) => ({ ...change, workItemId: row.id, actorId: actor.id, occurredAt: now })),
         );
-        return reload(tx, row.id);
+        return reload(tx, row.id, role!);
       }),
   };
 }
