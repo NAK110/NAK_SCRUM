@@ -1,22 +1,19 @@
 import type { Sprint, SprintDestinationChoice } from "@nak/shared";
-import type { Repositories, SprintPastEnd } from "../repositories";
+import type { Repositories } from "../repositories";
 import { placeInBacklog } from "./backlog-ranking";
 import { moveOnFromReview, removeBlockedMark } from "./leaving-sprint";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
-import { phnomPenhDay } from "./sprint-dates";
 import { toSprint } from "./sprints";
 import { clearTimelines } from "./timelines";
 import { keyOf, roleIn } from "./work-item-views";
 
 export type SprintClosingServices = {
   closeSprint(actor: Actor, sprintId: number, destinations: SprintDestinationChoice[], now: Date): Promise<Result<Sprint>>;
-  // * Active Sprints whose end date is before today in Phnom Penh. The daily job that sends the reminder (story 69) reads this.
-  listSprintsPastEnd(now: Date): Promise<SprintPastEnd[]>;
 };
 
 export function createSprintClosingServices(repositories: Repositories): SprintClosingServices {
-  const { projects, sprints, workItems, connection, transaction } = repositories;
+  const { projects, sprints, workItems, transaction } = repositories;
 
   return {
     closeSprint: (actor, sprintId, destinations, now) =>
@@ -106,7 +103,5 @@ export function createSprintClosingServices(repositories: Repositories): SprintC
         const closed = await sprints.findRowById(tx, sprintId);
         return closed ? ok(toSprint(closed)) : refuse("NotFound");
       }),
-
-    listSprintsPastEnd: (now) => sprints.listActivePastEnd(connection, phnomPenhDay(now)),
   };
 }

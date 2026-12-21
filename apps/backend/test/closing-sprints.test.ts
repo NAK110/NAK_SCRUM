@@ -348,20 +348,3 @@ describe("work left in a closed Sprint", () => {
     expect(await rules.assignWorkItem(people.master, accepted.key, people.tester.id, clock.now())).toEqual({ ok: false, refusal: "SprintClosed" });
   });
 });
-
-describe("Sprints past their end date", () => {
-  it("lists the active Sprints whose end date is before today in Phnom Penh, and no others", async () => {
-    const people = await givenProject();
-    const { sprint, next } = await givenSprintReadyToClose(people);
-    const lastDay = new Date("2026-03-15T16:59:59.000Z");
-    const nextDay = new Date("2026-03-15T17:00:00.000Z");
-
-    expect(await rules.listSprintsPastEnd(lastDay)).toEqual([]);
-    expect(await rules.listSprintsPastEnd(nextDay)).toEqual([
-      { id: sprint.id, projectId: people.project.id, name: "Sprint 1", endDate: "2026-03-15", scrumMasterId: people.master.id },
-    ]);
-    await db.sprint.update({ where: { id: next.id }, data: { state: "closed" } });
-    await db.sprint.update({ where: { id: sprint.id }, data: { state: "closed" } });
-    expect(await rules.listSprintsPastEnd(nextDay)).toEqual([]);
-  });
-});
