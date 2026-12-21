@@ -57,6 +57,9 @@ const messages: Record<RefusalName, string> = {
   StoryClosedToTaskMoves: "This Story is In Review or Done, so its Tasks can't move.",
   ItemNotInReview: "Only an item in In Review can be accepted or sent back.",
   OnlyStoriesAndBugsAreAccepted: "Only a Story or a Bug is accepted. A Task is Done when its Assignee finishes it, and an Epic follows its Stories.",
+  SprintNotActive: "Only the active Sprint can be closed.",
+  DestinationsMissing: "Every unfinished item needs a destination before the Sprint can close.",
+  DestinationNotPlanned: "An unfinished item can only go to a planned Sprint of this Project or to the Backlog.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };
@@ -80,6 +83,9 @@ export function refusalMessage(refusal: RefusalName, details: RefusalDetails = {
   }
   if (refusal === "StoryHasOpenTasks" && details.openTasks?.length) {
     return `${messages[refusal]} Still open: ${details.openTasks.map((task) => `${task.key} ${task.title}`).join(", ")}.`;
+  }
+  if (refusal === "DestinationsMissing" && details.unplaced?.length) {
+    return `${messages[refusal]} Still needed: ${details.unplaced.map((item) => item.key).join(", ")}.`;
   }
   if (details.conflicts?.length) return `${messages[refusal]} Affected: ${details.conflicts.join(", ")}.`;
   return messages[refusal];
