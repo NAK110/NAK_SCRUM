@@ -3,23 +3,26 @@ import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
 type Criterion = { id: number; text: string };
 
 type StoryFormProps = {
   initial?: StoryContent;
+  epics: { key: string; title: string }[];
   submitLabel: string;
   pending: boolean;
   onSubmit: (content: StoryContent) => void;
 };
 
-export function StoryForm({ initial, submitLabel, pending, onSubmit }: StoryFormProps) {
+export function StoryForm({ initial, epics, submitLabel, pending, onSubmit }: StoryFormProps) {
   const nextId = useRef(0);
   const newCriterion = (text: string): Criterion => ({ id: nextId.current++, text });
 
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [epicKey, setEpicKey] = useState(initial?.epicKey ?? "");
   const [criteria, setCriteria] = useState(() => (initial?.acceptanceCriteria ?? []).map(newCriterion));
 
   function move(index: number, by: -1 | 1) {
@@ -37,6 +40,7 @@ export function StoryForm({ initial, submitLabel, pending, onSubmit }: StoryForm
       title,
       description,
       acceptanceCriteria: criteria.map((criterion) => criterion.text.trim()).filter(Boolean),
+      epicKey: epicKey || null,
     });
   }
 
@@ -54,6 +58,18 @@ export function StoryForm({ initial, submitLabel, pending, onSubmit }: StoryForm
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
+      </label>
+
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="font-medium">Epic</span>
+        <Select value={epicKey} onChange={(event) => setEpicKey(event.target.value)}>
+          <option value="">No Epic</option>
+          {epics.map((epic) => (
+            <option key={epic.key} value={epic.key}>
+              {epic.key} {epic.title}
+            </option>
+          ))}
+        </Select>
       </label>
 
       <fieldset className="space-y-2">

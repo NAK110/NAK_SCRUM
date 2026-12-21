@@ -65,21 +65,50 @@ export const CreateProjectBodySchema = z.object({
 });
 export const PersonIdBodySchema = z.object({ personId: z.number().int() });
 
+const TitleSchema = z.string().trim().min(1).max(200);
+const DescriptionSchema = z.string().max(10000);
+
 export const StoryContentSchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  description: z.string().max(10000),
+  title: TitleSchema,
+  description: DescriptionSchema,
   acceptanceCriteria: z.array(z.string().trim().min(1).max(1000)).max(50),
+  // * Left out means "no Epic" on a new Story and "unchanged" when editing. Null takes the Story out of its Epic.
+  epicKey: z.string().nullable().optional(),
 });
 export type StoryContent = z.infer<typeof StoryContentSchema>;
 
 export const EditStoryBodySchema = StoryContentSchema.extend({ version: z.number().int().min(1) });
 export type EditStoryInput = z.infer<typeof EditStoryBodySchema>;
 
+export const EpicContentSchema = z.object({ title: TitleSchema, description: DescriptionSchema });
+export type EpicContent = z.infer<typeof EpicContentSchema>;
+
+export const EditEpicBodySchema = EpicContentSchema.extend({ version: z.number().int().min(1) });
+export type EditEpicInput = z.infer<typeof EditEpicBodySchema>;
+
+export const BugPrioritySchema = z.enum(["critical", "high", "medium", "low"]);
+export type BugPriority = z.infer<typeof BugPrioritySchema>;
+
+export const BugContentSchema = z.object({
+  title: TitleSchema,
+  description: DescriptionSchema,
+  stepsToReproduce: DescriptionSchema,
+  // * Left out means "no Priority" on a new Bug and "unchanged" when editing.
+  priority: BugPrioritySchema.nullable().optional(),
+});
+export type BugContent = z.infer<typeof BugContentSchema>;
+
+export const EditBugBodySchema = BugContentSchema.extend({ version: z.number().int().min(1) });
+export type EditBugInput = z.infer<typeof EditBugBodySchema>;
+
 export const HistoryKindSchema = z.enum([
   "created",
   "title_changed",
   "description_changed",
   "acceptance_criteria_changed",
+  "epic_changed",
+  "steps_to_reproduce_changed",
+  "priority_changed",
 ]);
 export type HistoryKind = z.infer<typeof HistoryKindSchema>;
 
@@ -93,19 +122,114 @@ export const HistoryEntrySchema = z.object({
 });
 export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
 
-export const StorySchema = StoryContentSchema.extend({
+export const WorkItemStatusSchema = z.enum(["to_do", "in_progress", "in_review", "done"]);
+export type WorkItemStatus = z.infer<typeof WorkItemStatusSchema>;
+
+export const TaskSummarySchema = z.object({
   key: z.string(),
+  title: z.string(),
+  status: WorkItemStatusSchema,
+});
+export type TaskSummary = z.infer<typeof TaskSummarySchema>;
+
+export const WorkItemReferenceSchema = z.object({ key: z.string(), title: z.string() });
+export type WorkItemReference = z.infer<typeof WorkItemReferenceSchema>;
+
+export const StorySchema = StoryContentSchema.omit({ epicKey: true }).extend({
+  type: z.literal("story"),
+  key: z.string(),
+  projectId: z.number().int(),
+  epic: WorkItemReferenceSchema.nullable(),
+  status: WorkItemStatusSchema,
   version: z.number().int(),
   canEdit: z.boolean(),
+  canAddTask: z.boolean(),
+  tasks: z.array(TaskSummarySchema),
   history: z.array(HistoryEntrySchema),
 });
 export type Story = z.infer<typeof StorySchema>;
 
+export const TaskContentSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(10000),
+});
+export type TaskContent = z.infer<typeof TaskContentSchema>;
+
+export const EditTaskBodySchema = TaskContentSchema.extend({ version: z.number().int().min(1) });
+export type EditTaskInput = z.infer<typeof EditTaskBodySchema>;
+
+export const TaskSchema = TaskContentSchema.extend({
+  type: z.literal("task"),
+  key: z.string(),
+  status: WorkItemStatusSchema,
+  story: z.object({ key: z.string(), title: z.string() }),
+  version: z.number().int(),
+  canEdit: z.boolean(),
+  history: z.array(HistoryEntrySchema),
+});
+export type Task = z.infer<typeof TaskSchema>;
+
+export const EpicSchema = EpicContentSchema.extend({
+  type: z.literal("epic"),
+  key: z.string(),
+  projectId: z.number().int(),
+  stories: z.array(WorkItemReferenceSchema),
+  version: z.number().int(),
+  canEdit: z.boolean(),
+  history: z.array(HistoryEntrySchema),
+});
+export type Epic = z.infer<typeof EpicSchema>;
+
+export const BugSchema = BugContentSchema.omit({ priority: true }).extend({
+  type: z.literal("bug"),
+  key: z.string(),
+  projectId: z.number().int(),
+  status: WorkItemStatusSchema,
+  priority: BugPrioritySchema.nullable(),
+  version: z.number().int(),
+  canEdit: z.boolean(),
+  canSetPriority: z.boolean(),
+  history: z.array(HistoryEntrySchema),
+});
+export type Bug = z.infer<typeof BugSchema>;
+
+export const WorkItemSchema = z.discriminatedUnion("type", [StorySchema, TaskSchema, EpicSchema, BugSchema]);
+export type WorkItem = z.infer<typeof WorkItemSchema>;
+
 export const BacklogSchema = z.object({
   canWrite: z.boolean(),
-  stories: z.array(z.object({ key: z.string(), title: z.string() })),
+  canReportBug: z.boolean(),
+  items: z.array(WorkItemReferenceSchema.extend({ type: z.enum(["story", "bug"]) })),
+  epics: z.array(WorkItemReferenceSchema),
 });
 export type Backlog = z.infer<typeof BacklogSchema>;
+
+export const CommentInputSchema = z.object({
+  body: z.string().max(5000),
+  mentionIds: z.array(z.number().int()).max(50),
+});
+export type CommentInput = z.infer<typeof CommentInputSchema>;
+
+export const PersonRefSchema = z.object({ id: z.number().int(), name: z.string() });
+export type PersonRef = z.infer<typeof PersonRefSchema>;
+
+export const CommentSchema = z.object({
+  id: z.number().int(),
+  body: z.string(),
+  author: PersonRefSchema,
+  createdAt: z.iso.datetime(),
+  editedAt: z.iso.datetime().nullable(),
+  mentions: z.array(PersonRefSchema),
+  canEdit: z.boolean(),
+});
+export type Comment = z.infer<typeof CommentSchema>;
+
+export const CommentsSchema = z.object({
+  canComment: z.boolean(),
+  mentionable: z.array(PersonRefSchema),
+  comments: z.array(CommentSchema),
+});
+export type Comments = z.infer<typeof CommentsSchema>;
 
 export const TestSignInRequestSchema = z.object({
   email: z.email(),
@@ -142,8 +266,17 @@ export const apiContract = {
   removeTeamMember: post("/api/projects/:id/members/remove", PersonIdBodySchema, ProjectSchema),
   showBacklog: get("/api/projects/:id/backlog", BacklogSchema),
   createStory: post("/api/projects/:id/stories", StoryContentSchema, StorySchema),
-  showWorkItem: get("/api/work-items/:id", StorySchema),
+  showComments: get("/api/work-items/:id/comments", CommentsSchema),
+  addComment: post("/api/work-items/:id/comments", CommentInputSchema, CommentSchema),
+  editComment: post("/api/comments/:id/edit", CommentInputSchema, CommentSchema),
+  createEpic: post("/api/projects/:id/epics", EpicContentSchema, EpicSchema),
+  createBug: post("/api/projects/:id/bugs", BugContentSchema, BugSchema),
+  showWorkItem: get("/api/work-items/:id", WorkItemSchema),
   editStory: post("/api/work-items/:id/edit", EditStoryBodySchema, StorySchema),
+  editEpic: post("/api/work-items/:id/edit-epic", EditEpicBodySchema, EpicSchema),
+  editBug: post("/api/work-items/:id/edit-bug", EditBugBodySchema, BugSchema),
+  createTask: post("/api/work-items/:id/tasks", TaskContentSchema, TaskSchema),
+  editTask: post("/api/work-items/:id/edit-task", EditTaskBodySchema, TaskSchema),
 } as const;
 
 export type ApiResponse<R extends ApiRoute> = z.infer<R["response"]>;

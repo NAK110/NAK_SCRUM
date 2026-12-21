@@ -271,7 +271,7 @@ erDiagram
         string title
         text description
         text steps_to_reproduce "Bug only"
-        enum status "null for an Epic"
+        enum status "an Epic keeps To Do and ignores it"
         int epic_id FK "Story only"
         int story_id FK "Task only"
         int sprint_id FK "Story and Bug only"

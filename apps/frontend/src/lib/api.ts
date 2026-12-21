@@ -86,3 +86,8 @@ export const workItemQuery = (key: string) => ({
   queryKey: ["work-items", key],
   queryFn: () => callApi(apiContract.showWorkItem, { id: key }),
 });
+
+export const commentsQuery = (key: string) => ({
+  queryKey: ["work-items", key, "comments"],
+  queryFn: () => callApi(apiContract.showComments, { id: key }),
+});

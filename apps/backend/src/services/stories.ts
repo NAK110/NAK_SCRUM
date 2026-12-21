@@ -1,58 +1,29 @@
-import type { Backlog, EditStoryInput, MembershipRole, Story, StoryContent } from "@nak/shared";
+import type { Backlog, EditStoryInput, MembershipRole, Story, StoryContent, WorkItem } from "@nak/shared";
 import type { NewHistoryEvent, Repositories, Tx, WorkItemRow } from "../repositories";
 import { createAdministratorAccess } from "./access";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
+import { bottomRank, canWriteStories, keyOf, parseKey, roleIn, toStory, toWorkItem } from "./work-item-views";
 
 export type StoryServices = {
   createStory(actor: Actor, projectId: number, content: StoryContent, now: Date): Promise<Result<Story>>;
   showBacklog(actor: Actor, projectId: number): Promise<Result<Backlog>>;
-  showWorkItem(actor: Actor, key: string): Promise<Result<Story>>;
+  showWorkItem(actor: Actor, key: string): Promise<Result<WorkItem>>;
   editStory(actor: Actor, key: string, input: EditStoryInput, now: Date): Promise<Result<Story>>;
 };
-
-const keyPattern = /^([A-Z][A-Z0-9]{1,9})-([1-9]\d{0,8})$/;
-
-function parseKey(key: string): { projectKey: string; number: number } | null {
-  const match = keyPattern.exec(key);
-  return match ? { projectKey: match[1]!, number: Number(match[2]) } : null;
-}
-
-const keyOf = (row: { number: number; project: { key: string } }) => `${row.project.key}-${row.number}`;
-
-const roleIn = (project: { memberships: { personId: number; role: MembershipRole }[] }, actor: Actor) =>
-  project.memberships.find((member) => member.personId === actor.id)?.role;
-
-const canWriteStories = (role: MembershipRole | undefined) => role === "product_owner" || role === "scrum_master";
-
-// TODO: Replace with a rank that can sit between two others when Product Owners can reorder the Backlog.
-const bottomRank = (number: number) => String(number).padStart(10, "0");
-
-function toStory(row: WorkItemRow, canEdit: boolean): Story {
-  return {
-    key: keyOf(row),
-    title: row.title,
-    description: row.description,
-    acceptanceCriteria: row.acceptanceCriteria.map((criterion) => criterion.text),
-    version: row.version,
-    canEdit,
-    history: row.historyEvents.map((event) => ({
-      id: event.id,
-      kind: event.kind,
-      actor: event.actor,
-      occurredAt: event.occurredAt.toISOString(),
-      oldValue: event.oldValue,
-      newValue: event.newValue,
-    })),
-  };
-}
 
 function checkCanWrite(role: MembershipRole | undefined): Result<null> {
   if (!role) return refuse("NotProjectMember");
   return canWriteStories(role) ? ok(null) : refuse("NotProductOwnerOrScrumMaster");
 }
 
-function changesBetween(row: WorkItemRow, input: StoryContent): Pick<NewHistoryEvent, "kind" | "oldValue" | "newValue">[] {
+const epicKeyOf = (row: WorkItemRow) => (row.epic ? keyOf({ number: row.epic.number, project: row.project }) : null);
+
+function changesBetween(
+  row: WorkItemRow,
+  input: StoryContent,
+  nextEpicKey: string | null,
+): Pick<NewHistoryEvent, "kind" | "oldValue" | "newValue">[] {
   const criteria = row.acceptanceCriteria.map((criterion) => criterion.text);
   const changes: Pick<NewHistoryEvent, "kind" | "oldValue" | "newValue">[] = [];
   if (row.title !== input.title) {
@@ -64,6 +35,9 @@ function changesBetween(row: WorkItemRow, input: StoryContent): Pick<NewHistoryE
   if (JSON.stringify(criteria) !== JSON.stringify(input.acceptanceCriteria)) {
     changes.push({ kind: "acceptance_criteria_changed", oldValue: criteria, newValue: input.acceptanceCriteria });
   }
+  if (epicKeyOf(row) !== nextEpicKey) {
+    changes.push({ kind: "epic_changed", oldValue: epicKeyOf(row), newValue: nextEpicKey });
+  }
   return changes;
 }
 
@@ -71,9 +45,16 @@ export function createStoryServices(repositories: Repositories): StoryServices {
   const { projects, workItems, transaction } = repositories;
   const { isAdministrator } = createAdministratorAccess(repositories);
 
-  async function reload(tx: Tx, id: number): Promise<Result<Story>> {
+  async function reload(tx: Tx, id: number, role: MembershipRole): Promise<Result<Story>> {
     const row = await workItems.findById(tx, id);
-    return row ? ok(toStory(row, true)) : refuse("NotFound");
+    return row ? ok(toStory(row, role)) : refuse("NotFound");
+  }
+
+  async function epicIdFor(tx: Tx, projectKey: string, epicKey: string | null): Promise<Result<number | null>> {
+    if (epicKey === null) return ok(null);
+    const parsed = parseKey(epicKey);
+    const epic = parsed && (await workItems.findByKey(tx, parsed.projectKey, parsed.number));
+    return epic && epic.type === "epic" && epic.project.key === projectKey ? ok(epic.id) : refuse("NotFound");
   }
 
   async function readableRole(
@@ -93,8 +74,13 @@ export function createStoryServices(repositories: Repositories): StoryServices {
       transaction(async (tx) => {
         const project = await projects.findRowById(tx, projectId);
         if (!project) return refuse("NotFound");
-        const permitted = checkCanWrite(roleIn(project, actor));
+        const role = roleIn(project, actor);
+        const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
+
+        const epicKey = content.epicKey?.toUpperCase() ?? null;
+        const epicId = await epicIdFor(tx, project.key, epicKey);
+        if (!epicId.ok) return epicId;
 
         const number = await workItems.takeNextNumber(tx, projectId);
         const id = await workItems.createStory(tx, {
@@ -102,14 +88,24 @@ export function createStoryServices(repositories: Repositories): StoryServices {
           number,
           title: content.title,
           description: content.description,
+          epicId: epicId.value,
           createdById: actor.id,
           backlogRank: bottomRank(number),
         });
         await workItems.replaceCriteria(tx, id, content.acceptanceCriteria);
-        await workItems.addHistory(tx, [
-          { workItemId: id, actorId: actor.id, kind: "created", oldValue: null, newValue: content, occurredAt: now },
-        ]);
-        return reload(tx, id);
+        const created = {
+          title: content.title,
+          description: content.description,
+          acceptanceCriteria: content.acceptanceCriteria,
+        };
+        const events: NewHistoryEvent[] = [
+          { workItemId: id, actorId: actor.id, kind: "created", oldValue: null, newValue: created, occurredAt: now },
+        ];
+        if (epicKey) {
+          events.push({ workItemId: id, actorId: actor.id, kind: "epic_changed", oldValue: null, newValue: epicKey, occurredAt: now });
+        }
+        await workItems.addHistory(tx, events);
+        return reload(tx, id, role!);
       }),
 
     showBacklog: (actor, projectId) =>
@@ -117,10 +113,17 @@ export function createStoryServices(repositories: Repositories): StoryServices {
         const readable = await readableRole(tx, actor, projectId);
         if (!readable.ok) return readable;
 
-        const rows = await workItems.listBacklog(tx, projectId);
+        const [rows, epics] = await Promise.all([
+          workItems.listBacklog(tx, projectId),
+          workItems.listEpics(tx, projectId),
+        ]);
         return ok({
           canWrite: canWriteStories(readable.value.role),
-          stories: rows.map((row) => ({ key: keyOf(row), title: row.title })),
+          canReportBug: readable.value.role !== undefined,
+          items: rows.flatMap((row) =>
+            row.type === "story" || row.type === "bug" ? [{ key: keyOf(row), title: row.title, type: row.type }] : [],
+          ),
+          epics: epics.map((epic) => ({ key: keyOf(epic), title: epic.title })),
         });
       }),
 
@@ -132,27 +135,33 @@ export function createStoryServices(repositories: Repositories): StoryServices {
 
         const readable = await readableRole(tx, actor, row.project.id);
         if (!readable.ok) return readable;
-        return ok(toStory(row, canWriteStories(readable.value.role)));
+        return ok(toWorkItem(row, readable.value.role, actor));
       }),
 
     editStory: (actor, key, input, now) =>
       transaction(async (tx) => {
         const parsed = parseKey(key);
         const row = parsed && (await workItems.findByKey(tx, parsed.projectKey, parsed.number));
-        if (!row) return refuse("NotFound");
+        if (!row || row.type !== "story") return refuse("NotFound");
 
         const project = await projects.findRowById(tx, row.project.id);
-        const permitted = checkCanWrite(project ? roleIn(project, actor) : undefined);
+        const role = project ? roleIn(project, actor) : undefined;
+        const permitted = checkCanWrite(role);
         if (!permitted.ok) return permitted;
         if (row.version !== input.version) return refuse("OutdatedVersion");
 
-        const changes = changesBetween(row, input);
-        if (changes.length === 0) return ok(toStory(row, true));
+        const nextEpicKey = input.epicKey === undefined ? epicKeyOf(row) : (input.epicKey?.toUpperCase() ?? null);
+        const epicId = await epicIdFor(tx, row.project.key, nextEpicKey);
+        if (!epicId.ok) return epicId;
+
+        const changes = changesBetween(row, input, nextEpicKey);
+        if (changes.length === 0) return ok(toStory(row, role));
 
         // ! Save first: a concurrent save of the same version makes this update match no row, so nothing else is written.
         const saved = await workItems.saveIfVersion(tx, row.id, input.version, {
           title: input.title,
           description: input.description,
+          epicId: epicId.value,
         });
         if (!saved) return refuse("OutdatedVersion");
 
@@ -163,7 +172,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
           tx,
           changes.map((change) => ({ ...change, workItemId: row.id, actorId: actor.id, occurredAt: now })),
         );
-        return reload(tx, row.id);
+        return reload(tx, row.id, role!);
       }),
   };
 }

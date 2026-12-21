@@ -19,6 +19,8 @@ model Person {
   memberships     Membership[]
   workItemsMade   WorkItem[]
   historyEvents   HistoryEvent[]
+  comments        Comment[]
+  mentions        Mention[]
 
   @@map("person")
 }
@@ -80,13 +82,34 @@ enum WorkItemType {
   @@map("work_item_type")
 }
 
+enum WorkItemStatus {
+  to_do
+  in_progress
+  in_review
+  done
+
+  @@map("work_item_status")
+}
+
 enum HistoryEventKind {
   created
   title_changed
   description_changed
   acceptance_criteria_changed
+  epic_changed
+  steps_to_reproduce_changed
+  priority_changed
 
   @@map("history_event_kind")
+}
+
+enum BugPriority {
+  critical
+  high
+  medium
+  low
+
+  @@map("bug_priority")
 }
 
 model WorkItem {
@@ -99,13 +122,25 @@ model WorkItem {
   description        String                @default("")
   createdById        Int                   @map("created_by_id")
   createdBy          Person                @relation(fields: [createdById], references: [id])
+  stepsToReproduce   String?               @map("steps_to_reproduce")
+  priority           BugPriority?
+  epicId             Int?                  @map("epic_id")
+  epic               WorkItem?             @relation("EpicStories", fields: [epicId], references: [id], onDelete: Restrict)
+  epicStories        WorkItem[]            @relation("EpicStories")
   backlogRank        String?               @map("backlog_rank")
+  status             WorkItemStatus        @default(to_do)
+  storyId            Int?                  @map("story_id")
+  story              WorkItem?             @relation("StoryTasks", fields: [storyId], references: [id], onDelete: Restrict)
+  tasks              WorkItem[]            @relation("StoryTasks")
   version            Int                   @default(1)
   acceptanceCriteria AcceptanceCriterion[]
   historyEvents      HistoryEvent[]
+  comments           Comment[]
 
   @@unique([projectId, number])
   @@index([projectId, backlogRank])
+  @@index([storyId])
+  @@index([epicId])
   @@map("work_item")
 }
 
@@ -133,6 +168,32 @@ model HistoryEvent {
 
   @@index([workItemId])
   @@map("history_event")
+}
+
+model Comment {
+  id         Int       @id @default(autoincrement())
+  workItemId Int       @map("work_item_id")
+  workItem   WorkItem  @relation(fields: [workItemId], references: [id])
+  authorId   Int       @map("author_id")
+  author     Person    @relation(fields: [authorId], references: [id])
+  body       String
+  createdAt  DateTime  @map("created_at")
+  editedAt   DateTime? @map("edited_at")
+  mentions   Mention[]
+
+  @@index([workItemId])
+  @@map("comment")
+}
+
+model Mention {
+  commentId Int     @map("comment_id")
+  comment   Comment @relation(fields: [commentId], references: [id])
+  personId  Int     @map("person_id")
+  person    Person  @relation(fields: [personId], references: [id])
+
+  @@id([commentId, personId])
+  @@index([personId])
+  @@map("mention")
 }
 
 model AuthUser {

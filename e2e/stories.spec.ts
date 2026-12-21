@@ -76,7 +76,7 @@ test("a refused save shows the newer version and keeps what the person typed", a
   });
   await page.getByRole("button", { name: "Save changes" }).click();
 
-  await expect(page.getByRole("alert")).toContainText("Someone else changed this Story first");
+  await expect(page.getByRole("alert")).toContainText("Someone else changed this item first");
   await expect(page.getByRole("heading", { name: "CLH-1 Their title" })).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue("Their title");
   await expect(page.getByRole("region", { name: "Your changes that were not saved" })).toContainText("My title");

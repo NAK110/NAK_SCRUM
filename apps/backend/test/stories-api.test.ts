@@ -51,7 +51,12 @@ describe("Story routes", () => {
 
     expect(created.status).toBe(200);
     expect(created.body).toMatchObject({ key: "NAK-1", ...content });
-    expect(backlog.body).toEqual({ canWrite: true, stories: [{ key: "NAK-1", title: "Reset my password" }] });
+    expect(backlog.body).toEqual({
+      canWrite: true,
+      canReportBug: true,
+      items: [{ key: "NAK-1", title: "Reset my password", type: "story" }],
+      epics: [],
+    });
     expect(opened.body.history).toHaveLength(1);
   });
 
@@ -120,5 +125,47 @@ describe("Story routes", () => {
     expect(edited.body).toMatchObject({ title: "Mine", version: 2 });
     expect(outdated.status).toBe(409);
     expect(outdated.body).toEqual({ refusal: "OutdatedVersion" });
+  });
+
+  it("lets the Scrum Master split a Story into a Task that opens by its key, and refuses the Product Owner", async () => {
+    const { owner, master, projectId } = await givenProject();
+    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: content });
+    const task = { title: "Write the email", description: "" };
+
+    const created = await app.request("/api/work-items/NAK-1/tasks", { method: "POST", cookie: master.cookie, body: task });
+    const refused = await app.request("/api/work-items/NAK-1/tasks", { method: "POST", cookie: owner.cookie, body: task });
+    const opened = await app.request("/api/work-items/NAK-2", { cookie: owner.cookie });
+    const story = await app.request("/api/work-items/NAK-1", { cookie: owner.cookie });
+
+    expect(created.status).toBe(200);
+    expect(created.body).toMatchObject({ type: "task", key: "NAK-2", story: { key: "NAK-1" } });
+    expect(refused.status).toBe(403);
+    expect(refused.body).toEqual({ refusal: "NotScrumMasterOrTeamMember" });
+    expect(opened.body).toMatchObject({ type: "task", key: "NAK-2", canEdit: false });
+    expect(story.body.tasks).toEqual([{ key: "NAK-2", title: "Write the email", status: "to_do" }]);
+  });
+
+  it("edits a Task, and answers 400 to a Task without a title", async () => {
+    const { owner, dev, projectId } = await givenProject();
+    await app.request(`/api/projects/${projectId}/stories`, { method: "POST", cookie: owner.cookie, body: content });
+    await app.request("/api/work-items/NAK-1/tasks", {
+      method: "POST",
+      cookie: dev.cookie,
+      body: { title: "Write the email", description: "" },
+    });
+
+    const edited = await app.request("/api/work-items/NAK-2/edit-task", {
+      method: "POST",
+      cookie: dev.cookie,
+      body: { title: "Write the reset email", description: "", version: 1 },
+    });
+    const blank = await app.request("/api/work-items/NAK-2/tasks", {
+      method: "POST",
+      cookie: dev.cookie,
+      body: { title: " ", description: "" },
+    });
+
+    expect(edited.body).toMatchObject({ title: "Write the reset email", version: 2 });
+    expect(blank.status).toBe(400);
   });
 });

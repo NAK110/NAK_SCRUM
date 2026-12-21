@@ -1,0 +1,78 @@
+import type { HistoryEntry } from "@nak/shared";
+import { priorityLabels } from "@/pages/BugForm";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+export function ShownValue({ value, isPriority = false }: { value: unknown; isPriority?: boolean }) {
+  if (value === null || value === undefined) return <span>None</span>;
+  if (typeof value === "string") {
+    const label = isPriority ? priorityLabels[value as keyof typeof priorityLabels] : undefined;
+    return <span className="whitespace-pre-wrap">{label ?? (value || "(empty)")}</span>;
+  }
+  if (Array.isArray(value)) {
+    return value.length === 0 ? (
+      <span>(none)</span>
+    ) : (
+      <ol className="list-decimal pl-4">
+        {value.map((item, index) => (
+          <li key={index}>{String(item)}</li>
+        ))}
+      </ol>
+    );
+  }
+  const fields = Object.entries(value as Record<string, unknown>).filter(
+    ([, field]) => field !== undefined && field !== null && field !== "",
+  );
+  return (
+    <div className="space-y-1">
+      {fields.map(([name, field]) => (
+        <div key={name}>
+          <ShownValue value={field} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function HistorySection({ history, itemName }: { history: HistoryEntry[]; itemName: "Story" | "Task" | "Epic" | "Bug" }) {
+  const changeLabels: Record<HistoryEntry["kind"], string> = {
+    created: itemName === "Bug" ? "Reported the Bug" : `Created the ${itemName}`,
+    title_changed: "Changed the title",
+    description_changed: "Changed the description",
+    acceptance_criteria_changed: "Changed the acceptance criteria",
+    epic_changed: "Changed the Epic",
+    steps_to_reproduce_changed: "Changed the steps to reproduce",
+    priority_changed: "Changed the Priority",
+  };
+
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">History</h2>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>When</TableHead>
+            <TableHead>Who</TableHead>
+            <TableHead>Change</TableHead>
+            <TableHead>Old</TableHead>
+            <TableHead>New</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {[...history].reverse().map((entry) => (
+            <TableRow key={entry.id}>
+              <TableCell>{new Date(entry.occurredAt).toLocaleString()}</TableCell>
+              <TableCell>{entry.actor.name}</TableCell>
+              <TableCell>{changeLabels[entry.kind]}</TableCell>
+              <TableCell>
+                <ShownValue value={entry.oldValue} isPriority={entry.kind === "priority_changed"} />
+              </TableCell>
+              <TableCell>
+                <ShownValue value={entry.newValue} isPriority={entry.kind === "priority_changed"} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </section>
+  );
+}

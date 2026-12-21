@@ -1,8 +1,12 @@
 import type { Person } from "@nak/shared";
 import type { Repositories } from "../repositories";
+import { createBugServices, type BugServices } from "./bugs";
+import { createCommentServices, type CommentServices } from "./comments";
+import { createEpicServices, type EpicServices } from "./epics";
 import { createPeopleServices, type PeopleServices } from "./people";
 import { createProjectServices, type ProjectServices } from "./projects";
 import { createStoryServices, type StoryServices } from "./stories";
+import { createTaskServices, type TaskServices } from "./tasks";
 import { pendingInvitation, statusOf, toPerson } from "./person";
 import { ok, refuse, type Result } from "./result";
 
@@ -19,7 +23,7 @@ export type SignInInput = {
   emailVerified: boolean;
 };
 
-export type Services = PeopleServices & ProjectServices & StoryServices & {
+export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & {
   signIn(input: SignInInput, now: Date): Promise<Result<Person>>;
   identify(authUserId: string, now: Date): Promise<Result<Person>>;
 };
@@ -31,6 +35,10 @@ export function createServices({ repositories, firstAdminEmail }: ServicesOption
     ...createPeopleServices(repositories),
     ...createProjectServices(repositories),
     ...createStoryServices(repositories),
+    ...createCommentServices(repositories),
+    ...createTaskServices(repositories),
+    ...createEpicServices(repositories),
+    ...createBugServices(repositories),
 
     async identify(authUserId) {
       const person = await people.findByAuthUserId(connection, authUserId);
