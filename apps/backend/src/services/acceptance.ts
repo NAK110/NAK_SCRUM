@@ -2,6 +2,7 @@ import type { CommentInput, WorkItem } from "@nak/shared";
 import type { Repositories, Tx, WorkItemRow } from "../repositories";
 import { canDecideAcceptance } from "./acceptance-rules";
 import { createCommentWriter } from "./comments";
+import { createNotifier } from "./notifier";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { createWorkItemAccess } from "./work-item-access";
@@ -16,6 +17,7 @@ export function createAcceptanceServices(repositories: Repositories): Acceptance
   const { projects, workItems, board, transaction } = repositories;
   const { findByKey, reload } = createWorkItemAccess(repositories);
   const { writeComment } = createCommentWriter(repositories);
+  const { notify } = createNotifier(repositories);
 
   // * One path for both decisions. It holds the Project lock, as the Board does, and reads the item again so every check sees the Status as it is now.
   async function decide(
@@ -56,6 +58,10 @@ export function createAcceptanceServices(repositories: Repositories): Acceptance
         occurredAt: now,
       },
     ]);
+    if (row.assignee) {
+      const kind = decided.value.to === "done" ? "accepted" : "sent_back";
+      await notify(tx, actor.id, [{ recipientId: row.assignee.id, kind, workItemId: row.id }], now);
+    }
     return reload<WorkItem>(tx, row.id, role, actor);
   }
 

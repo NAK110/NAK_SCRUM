@@ -319,10 +319,11 @@ erDiagram
     NOTIFICATION {
         int id PK
         int recipient_id FK
-        int work_item_id FK
-        int sprint_id FK
-        enum kind
-        string once_key UK "stops duplicate reminders"
+        int actor_id FK "null for a reminder"
+        int work_item_id FK "null for a Sprint reminder"
+        int sprint_id FK "Sprint reminders only"
+        enum kind "assigned, story_content_changed, story_edited, mentioned, in_review, accepted, sent_back, blocked, due_tomorrow, overdue, sprint_past_end"
+        string once_key UK "null for an action, set for a reminder"
         timestamp created_at
         timestamp read_at
     }
@@ -360,6 +361,21 @@ A Sprint's `end_date` is stored when the Sprint is created or edited. It is `sta
 Adding or removing an item while the Sprint is active is a Scope Change. Each one is one `HISTORY_EVENT` on the item with `sprint_id` set to the Sprint, `actor_id` as the author, and `occurred_at` as the date. The kind is `scope_added` or `scope_removed`. `scope_added` has a null `old_value` and a `new_value` of `{ "sprintName", "storyPoints" }`. `scope_removed` has the same object as `old_value` and a null `new_value`. `storyPoints` is the item's Story Points at that moment, so Release 2 can add them up per Sprint by filtering on `sprint_id` and the two kinds. An item added to an active Sprint must be Ready and arrives with its Assignee and Timeline in the same action, so the same transaction also writes a `timeline_changed` event and, when the Assignee changes, an `assignee_changed` event. A Done item can't be removed, and an item already in any Sprint must leave it before it joins the active one.
 
 The Scrum Master's list of open work without an active Assignee is worked out when asked and stores nothing. It holds every open Story, Bug, and Task, outside a closed Sprint, whose Assignee is deactivated or is no longer a Team Member of the Project. A Story's description and acceptance criteria edits during a Sprint are ordinary History Events, and the notification for them reads those events.
+
+A `NOTIFICATION` records what happened and who it is for. It says nothing about how it is delivered, so the in-app list reads it now and Release 2 can send the same rows to Telegram. An action creates its notifications in its own transaction, right after its History Event. The person who did the action is never a recipient. These are the recipients:
+
+| Kind | Recipient | Created by |
+|---|---|---|
+| `assigned` | The new Assignee | Assigning, and adding an item to the active Sprint with an Assignee |
+| `story_content_changed` | The Assignee | The Product Owner or Scrum Master changing a Story's description or acceptance criteria |
+| `story_edited` | The Scrum Master | Any saved edit of a Story in the active Sprint |
+| `mentioned` | Each mentioned person | Writing a comment, and editing one to add a mention |
+| `in_review` | The Product Owner | A Story or Bug moving to In Review |
+| `accepted`, `sent_back` | The Assignee | The Product Owner's decision |
+| `blocked` | The Scrum Master | Marking an item Blocked |
+| `due_tomorrow`, `overdue`, `sprint_past_end` | The Assignee, the Scrum Master, or both | The daily job, with no actor |
+
+`once_key` is unique, and a repeated key is skipped without an error. The daily job gives each reminder a key made from its kind, recipient, item or Sprint, and day, so running it twice on one day creates nothing new. A person can list and mark only their own notifications. Another person's notification answers as not found.
 
 Starting a Sprint locks the Project row, like ranking the Backlog does. Adding an item, removing one, changing the Sprint's dates, setting a Timeline, and starting all take the same lock, so a start never races an item that still lacks an Assignee or a Timeline. The partial unique index is the last guard against a second active Sprint.
 
