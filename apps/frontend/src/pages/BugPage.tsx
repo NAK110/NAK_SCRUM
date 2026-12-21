@@ -8,6 +8,7 @@ import { BugForm, priorityLabels } from "@/pages/BugForm";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
 import { StoryPointsSection } from "@/pages/StoryPointsSection";
+import { SprintMark } from "@/pages/SprintMark";
 
 export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug }) {
   const queryClient = useQueryClient();
@@ -40,6 +41,8 @@ export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug })
         </h1>
         <BackToHome />
       </header>
+
+      <SprintMark sprint={bug.sprint} />
 
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">

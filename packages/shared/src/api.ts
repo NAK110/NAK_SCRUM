@@ -108,6 +108,10 @@ export const RankBacklogItemBodySchema = z.object({ afterKey: z.string().nullabl
 export const MissingPieceSchema = z.enum(["description", "acceptance_criteria", "steps_to_reproduce", "story_points"]);
 export type MissingPiece = z.infer<typeof MissingPieceSchema>;
 
+// * What a screen needs to explain a refusal. A refusal fills only the fields that apply to it, and later refusals add their own fields here.
+export const RefusalDetailsSchema = z.object({ missing: z.array(MissingPieceSchema).optional() });
+export type RefusalDetails = z.infer<typeof RefusalDetailsSchema>;
+
 export const EditBugBodySchema = BugContentSchema.extend({ version: z.number().int().min(1) });
 export type EditBugInput = z.infer<typeof EditBugBodySchema>;
 
@@ -137,6 +141,9 @@ export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
 export const WorkItemStatusSchema = z.enum(["to_do", "in_progress", "in_review", "done"]);
 export type WorkItemStatus = z.infer<typeof WorkItemStatusSchema>;
 
+export const SprintReferenceSchema = z.object({ id: z.number().int(), name: z.string() });
+export type SprintReference = z.infer<typeof SprintReferenceSchema>;
+
 export const TaskSummarySchema = z.object({
   key: z.string(),
   title: z.string(),
@@ -158,6 +165,7 @@ export const StorySchema = StoryContentSchema.omit({ epicKey: true }).extend({
   epic: WorkItemReferenceSchema.nullable(),
   status: WorkItemStatusSchema,
   storyPoints: z.number().int().nullable(),
+  sprint: SprintReferenceSchema.nullable(),
   missing: z.array(MissingPieceSchema),
   version: z.number().int(),
   canEdit: z.boolean(),
@@ -183,6 +191,8 @@ export const TaskSchema = TaskContentSchema.extend({
   key: z.string(),
   status: WorkItemStatusSchema,
   story: z.object({ key: z.string(), title: z.string() }),
+  // * A Task has no Sprint of its own. This is its Story's Sprint.
+  sprint: SprintReferenceSchema.nullable(),
   version: z.number().int(),
   canEdit: z.boolean(),
   history: z.array(HistoryEntrySchema),
@@ -210,6 +220,7 @@ export const BugSchema = BugContentSchema.omit({ priority: true }).extend({
   status: WorkItemStatusSchema,
   priority: BugPrioritySchema.nullable(),
   storyPoints: z.number().int().nullable(),
+  sprint: SprintReferenceSchema.nullable(),
   missing: z.array(MissingPieceSchema),
   version: z.number().int(),
   canEdit: z.boolean(),
@@ -251,6 +262,41 @@ export const BacklogQuerySchema = z.object({
   epic: z.string().optional(),
   ready: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
 });
+
+export const SprintStateSchema = z.enum(["planned", "active", "closed"]);
+export type SprintState = z.infer<typeof SprintStateSchema>;
+
+export const SprintContentSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  goal: z.string().trim().min(1).max(1000),
+  // * A calendar date in Phnom Penh time, written YYYY-MM-DD.
+  startDate: z.iso.date(),
+});
+export type SprintContent = z.infer<typeof SprintContentSchema>;
+
+export const SprintItemSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  type: z.enum(["story", "bug"]),
+  storyPoints: z.number().int().nullable(),
+  tasks: z.array(TaskSummarySchema),
+});
+export type SprintItem = z.infer<typeof SprintItemSchema>;
+
+export const SprintSchema = SprintContentSchema.extend({
+  id: z.number().int(),
+  projectId: z.number().int(),
+  state: SprintStateSchema,
+  endDate: z.iso.date(),
+  totalStoryPoints: z.number().int(),
+  items: z.array(SprintItemSchema),
+});
+export type Sprint = z.infer<typeof SprintSchema>;
+
+export const SprintsSchema = z.object({ canPlan: z.boolean(), sprints: z.array(SprintSchema) });
+export type Sprints = z.infer<typeof SprintsSchema>;
+
+export const SprintItemBodySchema = z.object({ key: z.string() });
 
 export const CommentInputSchema = z.object({
   body: z.string().max(5000),
@@ -323,6 +369,11 @@ export const apiContract = {
   editStory: post("/api/work-items/:id/edit", EditStoryBodySchema, StorySchema),
   editEpic: post("/api/work-items/:id/edit-epic", EditEpicBodySchema, EpicSchema),
   editBug: post("/api/work-items/:id/edit-bug", EditBugBodySchema, BugSchema),
+  listSprints: get("/api/projects/:id/sprints", SprintsSchema),
+  createSprint: post("/api/projects/:id/sprints", SprintContentSchema, SprintSchema),
+  editSprint: post("/api/sprints/:id/edit", SprintContentSchema, SprintSchema),
+  addToSprint: post("/api/sprints/:id/items", SprintItemBodySchema, SprintSchema),
+  removeFromSprint: post("/api/sprints/:id/items/remove", SprintItemBodySchema, SprintSchema),
   rankBacklogItem: post("/api/work-items/:id/rank", RankBacklogItemBodySchema, NothingSchema),
   setStoryPoints: post("/api/work-items/:id/story-points", SetStoryPointsBodySchema, WorkItemSchema),
   createTask: post("/api/work-items/:id/tasks", TaskContentSchema, TaskSchema),

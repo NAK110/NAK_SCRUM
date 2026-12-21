@@ -2,10 +2,12 @@ import {
   apiContract,
   parseResponse,
   pathFor,
+  RefusalDetailsSchema,
   RefusalNameSchema,
   type ApiBody,
   type ApiResponse,
   type ApiRoute,
+  type RefusalDetails,
   type RefusalName,
 } from "@nak/shared";
 import { createAuthClient } from "better-auth/react";
@@ -13,7 +15,10 @@ import { createAuthClient } from "better-auth/react";
 export const authClient = createAuthClient();
 
 export class RefusalError extends Error {
-  constructor(readonly refusal: RefusalName) {
+  constructor(
+    readonly refusal: RefusalName,
+    readonly details: RefusalDetails = {},
+  ) {
     super(refusal);
   }
 }
@@ -33,7 +38,7 @@ export async function callApi<R extends ApiRoute>(route: R, options: CallOptions
 
   if (!response.ok) {
     const refusal = RefusalNameSchema.safeParse((json as { refusal?: unknown } | null)?.refusal);
-    if (refusal.success) throw new RefusalError(refusal.data);
+    if (refusal.success) throw new RefusalError(refusal.data, RefusalDetailsSchema.catch({}).parse(json));
     throw new Error(`${route.path} failed with status ${response.status}`);
   }
   return parseResponse(route, json);
@@ -89,6 +94,11 @@ export const backlogQuery = (projectId: number, filter: BacklogFilterChoice = no
       id: projectId,
       query: Object.fromEntries(Object.entries(filter).filter(([, value]) => value !== "")),
     }),
+});
+
+export const sprintsQuery = (projectId: number) => ({
+  queryKey: ["projects", projectId, "sprints"],
+  queryFn: () => callApi(apiContract.listSprints, { id: projectId }),
 });
 
 export const workItemQuery = (key: string) => ({

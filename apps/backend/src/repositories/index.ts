@@ -5,12 +5,14 @@ import { membershipsRepository } from "./memberships";
 import { peopleRepository } from "./people";
 import { projectsRepository } from "./projects";
 import { sessionsRepository } from "./sessions";
+import { sprintsRepository } from "./sprints";
 import { workItemsRepository } from "./work-items";
 
 export type { Tx } from "../db";
 export type { CommentRow } from "./comments";
 export type { MembershipRecord } from "./memberships";
 export type { ProjectRow } from "./projects";
+export type { SprintItemRow, SprintRecord, SprintRow } from "./sprints";
 export type { HistoryEventRecord, JsonValue, NewHistoryEvent, WorkItemRow } from "./work-items";
 export type { InvitationRecord, PersonChanges, PersonRecord, PersonRow } from "./people";
 
@@ -32,6 +34,7 @@ export function createRepositories(db: Db) {
     memberships: membershipsRepository,
     projects: projectsRepository,
     sessions: sessionsRepository,
+    sprints: sprintsRepository,
     workItems: workItemsRepository,
     comments: commentsRepository,
 

@@ -1,4 +1,4 @@
-import { RefusalNameSchema, type RefusalName } from "@nak/shared";
+import { RefusalNameSchema, type MissingPiece, type RefusalDetails, type RefusalName } from "@nak/shared";
 
 const messages: Record<RefusalName, string> = {
   NotInvited: "This Google account has not been invited. Ask an Administrator to invite you.",
@@ -30,11 +30,26 @@ const messages: Record<RefusalName, string> = {
   OnlyStoriesAndBugsHaveStoryPoints: "Only a Story or a Bug can have Story Points.",
   ItemArchived: "This item is archived, so it can't be changed.",
   EpicHasStories: "This Epic still has Stories that are not archived. Archive or move them first.",
+  ItemNotReady: "This item is not Ready, so it can't enter a Sprint.",
+  ItemInSprint: "This item, or the Story it belongs to, is in a Sprint. Take it out of the Sprint first.",
+  ItemNotInSprint: "This item is not in that Sprint.",
+  SprintNotPlanned: "Items move in and out of a Sprint, and its details change, only while the Sprint is planned.",
+  OnlyStoriesAndBugsInSprints: "Only a Story or a Bug goes into a Sprint. A Task goes with its Story.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };
 
-export function refusalMessage(refusal: RefusalName): string {
+const missingLabels: Record<MissingPiece, string> = {
+  description: "a description",
+  acceptance_criteria: "an acceptance criterion",
+  steps_to_reproduce: "steps to reproduce",
+  story_points: "Story Points",
+};
+
+export function refusalMessage(refusal: RefusalName, details: RefusalDetails = {}): string {
+  if (refusal === "ItemNotReady" && details.missing?.length) {
+    return `This item is not Ready, so it can't enter a Sprint. It needs ${details.missing.map((piece) => missingLabels[piece]).join(", ")}.`;
+  }
   return messages[refusal];
 }
 

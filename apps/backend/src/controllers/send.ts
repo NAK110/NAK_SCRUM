@@ -1,4 +1,4 @@
-import { type ApiResponse, type ApiRoute, type RefusalName } from "@nak/shared";
+import { type ApiResponse, type ApiRoute, type RefusalDetails, type RefusalName } from "@nak/shared";
 import type { Response } from "express";
 import type { Result } from "../services";
 
@@ -20,11 +20,11 @@ export function sendJson<R extends ApiRoute>(res: Response, route: R, body: ApiR
   res.json(route.response.parse(body));
 }
 
-export function sendRefusal(res: Response, refusal: RefusalName) {
-  res.status(statusByRefusal[refusal] ?? 409).json({ refusal });
+export function sendRefusal(res: Response, refusal: RefusalName, details?: RefusalDetails) {
+  res.status(statusByRefusal[refusal] ?? 409).json({ refusal, ...details });
 }
 
 export function sendResult<R extends ApiRoute>(res: Response, route: R, result: Result<ApiResponse<R>>) {
   if (result.ok) sendJson(res, route, result.value);
-  else sendRefusal(res, result.refusal);
+  else sendRefusal(res, result.refusal, result.details);
 }

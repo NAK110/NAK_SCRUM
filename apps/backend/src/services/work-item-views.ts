@@ -51,6 +51,10 @@ export function missingOf(row: ReadinessRow): MissingPiece[] {
   return missing;
 }
 
+// * The Ready rule for a WorkItemRow. Anything that puts an item into a Sprint calls this, so the rule lives in one place.
+export const readinessOf = (row: Pick<WorkItemRow, "type" | "description" | "stepsToReproduce" | "storyPoints" | "acceptanceCriteria">) =>
+  missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length });
+
 const historyOf = (row: WorkItemRow) =>
   row.historyEvents.map((event) => ({
     id: event.id,
@@ -60,6 +64,8 @@ const historyOf = (row: WorkItemRow) =>
     oldValue: event.oldValue,
     newValue: event.newValue,
   }));
+
+const sprintRef = (sprint: { id: number; name: string } | null) => sprint && { id: sprint.id, name: sprint.name };
 
 export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Story {
   return {
@@ -72,6 +78,7 @@ export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Sto
     epic: row.epic && { key: `${row.project.key}-${row.epic.number}`, title: row.epic.title },
     status: row.status,
     storyPoints: row.storyPoints,
+    sprint: sprintRef(row.sprint),
     missing: missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length }),
     version: row.version,
     archived: row.archivedAt !== null,
@@ -98,6 +105,7 @@ export function toTask(row: WorkItemRow, role: MembershipRole | undefined): Task
     description: row.description,
     status: row.status,
     story: { key: `${row.project.key}-${story.number}`, title: story.title },
+    sprint: sprintRef(story.sprint),
     version: row.version,
     archived: row.archivedAt !== null,
     canArchive: canArchive(role, row),
@@ -134,6 +142,7 @@ export function toBug(row: WorkItemRow, role: MembershipRole | undefined, actor:
     priority: row.priority,
     status: row.status,
     storyPoints: row.storyPoints,
+    sprint: sprintRef(row.sprint),
     missing: missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length }),
     version: row.version,
     archived: row.archivedAt !== null,

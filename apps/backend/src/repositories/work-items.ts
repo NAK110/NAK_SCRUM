@@ -1,4 +1,4 @@
-import type { BugPriority, HistoryKind, WorkItemStatus } from "@nak/shared";
+import type { BugPriority, HistoryKind, SprintState, WorkItemStatus } from "@nak/shared";
 import { Prisma } from "../generated/prisma/client";
 import type { Tx } from "../db";
 
@@ -24,12 +24,14 @@ export type WorkItemRow = {
   createdById: number;
   status: WorkItemStatus;
   storyPoints: number | null;
+  sprintId: number | null;
   version: number;
   archivedAt: Date | null;
   project: { id: number; key: string };
+  sprint: { id: number; name: string; state: SprintState } | null;
   epic: { number: number; title: string } | null;
   epicStories: { id: number; number: number; title: string; storyPoints: number | null }[];
-  story: { number: number; title: string } | null;
+  story: { number: number; title: string; sprint: { id: number; name: string; state: SprintState } | null } | null;
   tasks: { id: number; number: number; title: string; status: WorkItemStatus; archivedAt: Date | null }[];
   acceptanceCriteria: { text: string }[];
   historyEvents: HistoryEventRecord[];
@@ -64,7 +66,8 @@ const withDetails = {
     orderBy: { backlogRank: "asc" as const },
     select: { id: true, number: true, title: true, storyPoints: true },
   },
-  story: { select: { number: true, title: true } },
+  sprint: { select: { id: true, name: true, state: true } },
+  story: { select: { number: true, title: true, sprint: { select: { id: true, name: true, state: true } } } },
   tasks: {
     orderBy: { number: "asc" as const },
     select: { id: true, number: true, title: true, status: true, archivedAt: true },
@@ -145,7 +148,7 @@ export const workItemsRepository = {
 
   listBacklog(tx: Tx, projectId: number): Promise<BacklogRow[]> {
     return tx.workItem.findMany({
-      where: { projectId, type: { in: ["story", "bug"] }, archivedAt: null },
+      where: { projectId, type: { in: ["story", "bug"] }, archivedAt: null, sprintId: null },
       orderBy: { backlogRank: "asc" },
       select: {
         number: true,
@@ -197,7 +200,7 @@ export const workItemsRepository = {
 
   listRanks(tx: Tx, projectId: number): Promise<{ id: number; backlogRank: string | null }[]> {
     return tx.workItem.findMany({
-      where: { projectId, type: { in: ["story", "bug"] }, archivedAt: null },
+      where: { projectId, type: { in: ["story", "bug"] }, archivedAt: null, sprintId: null },
       orderBy: { backlogRank: "asc" },
       select: { id: true, backlogRank: true },
     });
@@ -205,6 +208,10 @@ export const workItemsRepository = {
 
   async saveRank(tx: Tx, id: number, backlogRank: string): Promise<void> {
     await tx.workItem.update({ where: { id }, data: { backlogRank } });
+  },
+
+  async saveSprint(tx: Tx, id: number, sprintId: number | null): Promise<void> {
+    await tx.workItem.update({ where: { id }, data: { sprintId } });
   },
 
   async saveStoryPoints(tx: Tx, id: number, storyPoints: number): Promise<void> {

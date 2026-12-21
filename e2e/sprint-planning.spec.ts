@@ -1,0 +1,78 @@
+import { expect, test, type Page } from "@playwright/test";
+import { e2eFirstAdminEmail } from "../playwright.config";
+
+async function givenBacklog(page: Page, baseURL: string, projectKey: string) {
+  const headers = { origin: baseURL };
+  const signIn = (email: string, name: string) =>
+    page.request.post("/api/auth/test/sign-in", { data: { email, name }, headers });
+  const emailOf = (role: string) => `${projectKey.toLowerCase()}.${role}@nak.test`;
+
+  await signIn(e2eFirstAdminEmail, "Ada Admin");
+  const ids: Record<string, number> = {};
+  for (const role of ["owner", "master"]) {
+    const response = await page.request.post("/api/people/invitations", { data: { email: emailOf(role) }, headers });
+    ids[role] = (await response.json()).id;
+  }
+  const project = await page.request.post("/api/projects", {
+    data: { name: "Sprint planning", key: projectKey, productOwnerId: ids.owner, scrumMasterId: ids.master },
+    headers,
+  });
+  const projectId = (await project.json()).id as number;
+
+  await signIn(emailOf("owner"), "Olga Owner");
+  await page.request.post(`/api/projects/${projectId}/stories`, {
+    data: { title: "Reset my password", description: "As a user...", acceptanceCriteria: ["A link arrives"] },
+    headers,
+  });
+  await page.request.post(`/api/projects/${projectId}/stories`, {
+    data: { title: "Change my email", description: "", acceptanceCriteria: [] },
+    headers,
+  });
+  await page.request.post(`/api/projects/${projectId}/bugs`, {
+    data: { title: "Sign in does nothing", description: "", stepsToReproduce: "Click Sign in" },
+    headers,
+  });
+
+  await signIn(emailOf("master"), "Sam Master");
+  await page.request.post(`/api/work-items/${projectKey}-1/story-points`, { data: { storyPoints: 5 }, headers });
+  await page.request.post(`/api/work-items/${projectKey}-3/story-points`, { data: { storyPoints: 3 }, headers });
+}
+
+test("the Scrum Master plans a Sprint, fills it with Ready items, and takes one out again", async ({ page, baseURL }) => {
+  await givenBacklog(page, baseURL!, "SPN");
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "SPN Sprint planning" }).click();
+  await page.getByLabel("Sprint name").fill("Sprint 1");
+  await page.getByLabel("Sprint goal").fill("Let people recover accounts");
+  await page.getByLabel("Start date").fill("2026-03-02");
+  await page.getByRole("button", { name: "Create Sprint" }).click();
+  await expect(page.getByText("2026-03-02 to 2026-03-15")).toBeVisible();
+  await expect(page.getByText("0 points", { exact: true })).toBeVisible();
+
+  const backlog = page.getByRole("list", { name: "Backlog" }).getByRole("listitem");
+  await page.getByLabel("Move SPN-2 into a Sprint").selectOption({ label: "Sprint 1" });
+  await expect(page.getByRole("alert")).toContainText(
+    "SPN-2 did not move into the Sprint. This item is not Ready, so it can't enter a Sprint. It needs a description, an acceptance criterion, Story Points.",
+  );
+  await expect(backlog).toHaveCount(3);
+
+  await page.getByLabel("Move SPN-1 into a Sprint").selectOption({ label: "Sprint 1" });
+  await page.getByLabel("Move SPN-3 into a Sprint").selectOption({ label: "Sprint 1" });
+  await expect(page.getByText("8 points", { exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Items in Sprint 1" })).toContainText("SPN-1");
+  await expect(page.getByRole("list", { name: "Items in Sprint 1" })).toContainText("SPN-3");
+  await expect(backlog).toHaveCount(1);
+  await expect(backlog.first()).toContainText("SPN-2");
+
+  await page.getByRole("button", { name: "Take SPN-3 out of Sprint 1" }).click();
+  await expect(page.getByText("5 points", { exact: true }).first()).toBeVisible();
+  await expect(backlog).toHaveCount(2);
+  await expect(backlog.first()).toContainText("SPN-3");
+
+  await page.goto("/work-items/SPN-1");
+  await expect(page.getByText("In Sprint 1")).toBeVisible();
+  await page.getByRole("button", { name: "Archive Story" }).click();
+  await page.getByRole("button", { name: "Confirm archive" }).click();
+  await expect(page.getByRole("alert")).toContainText("is in a Sprint");
+});

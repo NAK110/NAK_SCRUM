@@ -8,6 +8,7 @@ import { callApi, directoryQuery, projectQuery, projectsQuery, RefusalError } fr
 import { refusalMessage } from "@/lib/refusal-messages";
 import { Select } from "@/components/ui/select";
 import { BacklogSection } from "@/pages/BacklogSection";
+import { SprintsSection } from "@/pages/SprintsSection";
 
 const roleLabels: Record<MembershipRole, string> = {
   product_owner: "Product Owner",
@@ -156,6 +157,8 @@ export function ProjectPage({ projectId, isAdministrator }: { projectId: number;
           }
         />
       )}
+
+      <SprintsSection projectId={projectId} />
 
       <BacklogSection projectId={projectId} />
 

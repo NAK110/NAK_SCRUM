@@ -11,6 +11,7 @@ import { createEpicsController } from "./epics";
 import { meController } from "./me";
 import { createPeopleController } from "./people";
 import { createProjectsController } from "./projects";
+import { createSprintsController } from "./sprints";
 import { createStoriesController } from "./stories";
 
 type ControllerDependencies = { config: Config; services: Services; auth: Auth };
@@ -28,6 +29,7 @@ export function createControllers({ config, services, auth }: ControllerDependen
     bugs: createBugsController(services),
     backlog: createBacklogController(services),
     archive: createArchiveController(services),
+    sprints: createSprintsController(services),
   };
 }
 
@@ -40,3 +42,4 @@ export type EpicsController = Controllers["epics"];
 export type BugsController = Controllers["bugs"];
 export type BacklogController = Controllers["backlog"];
 export type ArchiveController = Controllers["archive"];
+export type SprintsController = Controllers["sprints"];

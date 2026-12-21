@@ -8,6 +8,7 @@ import { createCommentsRouter } from "./comments";
 import { createEpicsRouter } from "./epics";
 import { createPeopleRouter } from "./people";
 import { createProjectsRouter } from "./projects";
+import { createSprintsRouter } from "./sprints";
 import { createStoriesRouter } from "./stories";
 
 export function createApiRouter(controllers: Controllers) {
@@ -27,6 +28,7 @@ export function createApiRouter(controllers: Controllers) {
   router.use(createBugsRouter(controllers.bugs));
   router.use(createBacklogRouter(controllers.backlog));
   router.use(createArchiveRouter(controllers.archive));
+  router.use(createSprintsRouter(controllers.sprints));
 
   return router;
 }
