@@ -99,6 +99,7 @@ enum HistoryEventKind {
   epic_changed
   steps_to_reproduce_changed
   priority_changed
+  story_points_changed
 
   @@map("history_event_kind")
 }
@@ -128,6 +129,7 @@ model WorkItem {
   epic               WorkItem?             @relation("EpicStories", fields: [epicId], references: [id], onDelete: Restrict)
   epicStories        WorkItem[]            @relation("EpicStories")
   backlogRank        String?               @map("backlog_rank")
+  storyPoints        Int?                  @map("story_points")
   status             WorkItemStatus        @default(to_do)
   storyId            Int?                  @map("story_id")
   story              WorkItem?             @relation("StoryTasks", fields: [storyId], references: [id], onDelete: Restrict)

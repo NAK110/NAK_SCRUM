@@ -54,7 +54,8 @@ describe("Story routes", () => {
     expect(backlog.body).toEqual({
       canWrite: true,
       canReportBug: true,
-      items: [{ key: "NAK-1", title: "Reset my password", type: "story" }],
+      canRank: true,
+      items: [expect.objectContaining({ key: "NAK-1", title: "Reset my password", type: "story" })],
       epics: [],
     });
     expect(opened.body.history).toHaveLength(1);

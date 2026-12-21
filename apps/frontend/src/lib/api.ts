@@ -18,11 +18,12 @@ export class RefusalError extends Error {
   }
 }
 
-type CallOptions<R extends ApiRoute> = { id?: number | string } & (ApiBody<R> extends undefined ? {} : { body?: ApiBody<R> });
+type CallOptions<R extends ApiRoute> = { id?: number | string; query?: Record<string, string> } & (ApiBody<R> extends undefined ? {} : { body?: ApiBody<R> });
 
 export async function callApi<R extends ApiRoute>(route: R, options: CallOptions<R> = {} as CallOptions<R>): Promise<ApiResponse<R>> {
   const body = "body" in options ? options.body : undefined;
-  const response = await fetch(pathFor(route, options.id), {
+  const search = options.query ? `?${new URLSearchParams(options.query)}` : "";
+  const response = await fetch(pathFor(route, options.id) + search, {
     method: route.method,
     credentials: "same-origin",
     headers: route.method === "POST" ? { "content-type": "application/json" } : undefined,
@@ -77,9 +78,17 @@ export const projectQuery = (id: number) => ({
   queryFn: () => callApi(apiContract.showProject, { id }),
 });
 
-export const backlogQuery = (projectId: number) => ({
-  queryKey: ["projects", projectId, "backlog"],
-  queryFn: () => callApi(apiContract.showBacklog, { id: projectId }),
+export type BacklogFilterChoice = { type: string; epic: string; ready: string };
+
+export const noBacklogFilter: BacklogFilterChoice = { type: "", epic: "", ready: "" };
+
+export const backlogQuery = (projectId: number, filter: BacklogFilterChoice = noBacklogFilter) => ({
+  queryKey: ["projects", projectId, "backlog", filter],
+  queryFn: () =>
+    callApi(apiContract.showBacklog, {
+      id: projectId,
+      query: Object.fromEntries(Object.entries(filter).filter(([, value]) => value !== "")),
+    }),
 });
 
 export const workItemQuery = (key: string) => ({

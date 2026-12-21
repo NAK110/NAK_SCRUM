@@ -42,6 +42,7 @@ export function HistorySection({ history, itemName }: { history: HistoryEntry[];
     epic_changed: "Changed the Epic",
     steps_to_reproduce_changed: "Changed the steps to reproduce",
     priority_changed: "Changed the Priority",
+    story_points_changed: "Changed the Story Points",
   };
 
   return (

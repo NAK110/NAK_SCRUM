@@ -141,10 +141,11 @@ describe("the Backlog", () => {
       value: {
         canWrite: false,
         canReportBug: true,
+        canRank: false,
         items: [
-          { key: "NAK-1", title: "First", type: "story" },
-          { key: "NAK-2", title: "Second", type: "story" },
-          { key: "NAK-3", title: "Third", type: "story" },
+          expect.objectContaining({ key: "NAK-1", title: "First", type: "story" }),
+          expect.objectContaining({ key: "NAK-2", title: "Second", type: "story" }),
+          expect.objectContaining({ key: "NAK-3", title: "Third", type: "story" }),
         ],
         epics: [],
       },

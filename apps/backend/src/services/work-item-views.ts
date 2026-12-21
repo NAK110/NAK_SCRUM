@@ -1,4 +1,4 @@
-import type { Bug, Epic, MembershipRole, Story, Task, WorkItem } from "@nak/shared";
+import type { Bug, Epic, MembershipRole, MissingPiece, Story, Task, WorkItem } from "@nak/shared";
 import type { WorkItemRow } from "../repositories";
 import type { Actor } from "./person";
 
@@ -21,11 +21,30 @@ export const canWriteTasks = (role: MembershipRole | undefined) =>
 export const canEditBug = (role: MembershipRole | undefined, actor: Actor, row: Pick<WorkItemRow, "createdById">) =>
   canWriteStories(role) || (role !== undefined && row.createdById === actor.id);
 
-// TODO: Replace with a rank that can sit between two others when Product Owners can reorder the Backlog.
-export const bottomRank = (number: number) => String(number).padStart(10, "0");
+export const rankAt = (position: number) => String(position).padStart(10, "0");
+
+// * A new item takes its number as its rank. Ranking renumbers the items from 1, and an item's number is always greater than the count of items before it, so a new item still sorts last.
+export const bottomRank = rankAt;
 
 export const isOpenForTasks = (row: Pick<WorkItemRow, "status">) =>
   row.status !== "in_review" && row.status !== "done";
+
+export const canSetStoryPoints = (role: MembershipRole | undefined) => role === "scrum_master";
+
+type ReadinessRow = Pick<WorkItemRow, "type" | "description" | "stepsToReproduce" | "storyPoints"> & {
+  criteriaCount: number;
+};
+
+export function missingOf(row: ReadinessRow): MissingPiece[] {
+  const missing: MissingPiece[] = [];
+  if (row.type === "story") {
+    if (row.description.trim() === "") missing.push("description");
+    if (row.criteriaCount === 0) missing.push("acceptance_criteria");
+  }
+  if (row.type === "bug" && (row.stepsToReproduce ?? "").trim() === "") missing.push("steps_to_reproduce");
+  if (row.storyPoints === null) missing.push("story_points");
+  return missing;
+}
 
 const historyOf = (row: WorkItemRow) =>
   row.historyEvents.map((event) => ({
@@ -47,8 +66,11 @@ export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Sto
     acceptanceCriteria: row.acceptanceCriteria.map((criterion) => criterion.text),
     epic: row.epic && { key: `${row.project.key}-${row.epic.number}`, title: row.epic.title },
     status: row.status,
+    storyPoints: row.storyPoints,
+    missing: missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length }),
     version: row.version,
     canEdit: canWriteStories(role),
+    canSetStoryPoints: canSetStoryPoints(role),
     canAddTask: canWriteTasks(role) && isOpenForTasks(row),
     tasks: row.tasks.map((task) => ({
       key: `${row.project.key}-${task.number}`,
@@ -82,6 +104,7 @@ export function toEpic(row: WorkItemRow, role: MembershipRole | undefined): Epic
     title: row.title,
     description: row.description,
     stories: row.epicStories.map((story) => ({ key: `${row.project.key}-${story.number}`, title: story.title })),
+    storyPoints: row.epicStories.reduce((total, story) => total + (story.storyPoints ?? 0), 0),
     version: row.version,
     canEdit: canWriteStories(role),
     history: historyOf(row),
@@ -98,9 +121,12 @@ export function toBug(row: WorkItemRow, role: MembershipRole | undefined, actor:
     stepsToReproduce: row.stepsToReproduce ?? "",
     priority: row.priority,
     status: row.status,
+    storyPoints: row.storyPoints,
+    missing: missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length }),
     version: row.version,
     canEdit: canEditBug(role, actor, row),
     canSetPriority: canWriteStories(role),
+    canSetStoryPoints: canSetStoryPoints(role),
     history: historyOf(row),
   };
 }
