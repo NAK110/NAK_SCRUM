@@ -13,7 +13,7 @@ export type StoryServices = {
 
 const keyPattern = /^([A-Z][A-Z0-9]{1,9})-([1-9]\d{0,8})$/;
 
-function parseKey(key: string): { projectKey: string; number: number } | null {
+export function parseKey(key: string): { projectKey: string; number: number } | null {
   const match = keyPattern.exec(key);
   return match ? { projectKey: match[1]!, number: Number(match[2]) } : null;
 }
