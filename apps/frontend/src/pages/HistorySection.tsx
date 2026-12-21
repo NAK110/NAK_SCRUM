@@ -45,6 +45,10 @@ function shownFor(kind: HistoryEntry["kind"], value: unknown): unknown {
     const dates = value as Dates;
     return dates ? `${dates.startDate} to ${dates.dueDate}` : null;
   }
+  if (kind === "scope_added" || kind === "scope_removed") {
+    const change = value as { sprintName: string; storyPoints: number | null } | null;
+    return change && `${change.sprintName}, ${change.storyPoints ?? "no"} points`;
+  }
   if (kind === "status_changed") {
     const change = value as { status: string; sprint: { name: string } | null } | null;
     return change && `${statusNames[change.status] ?? change.status}${change.sprint ? ` in ${change.sprint.name}` : ""}`;
@@ -64,6 +68,8 @@ export function HistorySection({ history, itemName }: { history: HistoryEntry[];
     story_points_changed: "Changed the Story Points",
     assignee_changed: "Changed the Assignee",
     timeline_changed: "Changed the Timeline",
+    scope_added: "Added to the Sprint after it started",
+    scope_removed: "Removed from the Sprint after it started",
     archived: `Archived the ${itemName}`,
     status_changed: "Changed the Status",
   };

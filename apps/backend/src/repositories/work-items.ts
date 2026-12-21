@@ -63,6 +63,17 @@ export type BacklogRow = {
   _count: { acceptanceCriteria: number };
 };
 
+export type AssignedRow = {
+  number: number;
+  type: "story" | "bug" | "task";
+  title: string;
+  status: WorkItemStatus;
+  project: { key: string };
+  assignee: PersonName & { deactivatedAt: Date | null };
+  sprint: { id: number; name: string; state: SprintState } | null;
+  story: { sprint: { id: number; name: string; state: SprintState } | null } | null;
+};
+
 export type NewHistoryEvent = {
   workItemId: number;
   actorId: number;
@@ -70,6 +81,7 @@ export type NewHistoryEvent = {
   oldValue: JsonValue;
   newValue: JsonValue;
   occurredAt: Date;
+  sprintId?: number;
 };
 
 const sprintSelect = { select: { id: true, name: true, state: true, startDate: true, endDate: true } };
@@ -217,6 +229,24 @@ export const workItemsRepository = {
         _count: { select: { acceptanceCriteria: true } },
       },
     });
+  },
+
+  async listOpenAssigned(tx: Tx, projectId: number): Promise<AssignedRow[]> {
+    const rows = await tx.workItem.findMany({
+      where: { projectId, type: { in: ["story", "bug", "task"] }, archivedAt: null, status: { not: "done" }, assigneeId: { not: null } },
+      orderBy: { number: "asc" },
+      select: {
+        number: true,
+        type: true,
+        title: true,
+        status: true,
+        project: { select: { key: true } },
+        assignee: { select: { id: true, name: true, deactivatedAt: true } },
+        sprint: sprintSelect,
+        story: { select: { sprint: sprintSelect } },
+      },
+    });
+    return rows.flatMap((row) => (row.assignee && row.type !== "epic" ? [{ ...row, type: row.type, assignee: row.assignee }] : []));
   },
 
   listEpics(tx: Tx, projectId: number): Promise<{ number: number; title: string; project: { key: string } }[]> {

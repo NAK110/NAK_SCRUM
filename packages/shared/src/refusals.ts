@@ -46,6 +46,8 @@ export const RefusalNameSchema = z.enum([
   "SprintDatesExcludeTimelines",
   "SprintItemsIncomplete",
   "AnotherSprintActive",
+  "AssignmentRequired",
+  "ItemDone",
   "ItemNotInActiveSprint",
   "NotAssigneeOrScrumMaster",
   "AcceptanceRequired",

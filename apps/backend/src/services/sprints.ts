@@ -1,6 +1,7 @@
-import type { IncompleteItem, Sprint, SprintContent, Sprints } from "@nak/shared";
-import { UniqueViolation, type ProjectRow, type Repositories, type SprintRow, type Tx } from "../repositories";
+import type { AssignmentPiece, IncompleteItem, Sprint, SprintContent, Sprints, Timeline } from "@nak/shared";
+import { UniqueViolation, type ProjectRow, type Repositories, type SprintRecord, type SprintRow, type Tx } from "../repositories";
 import { createAdministratorAccess } from "./access";
+import { isActiveTeamMember } from "./assignments";
 import { placeInBacklog } from "./backlog-ranking";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
@@ -9,11 +10,14 @@ import { clearTimelines, fitsWithin } from "./timelines";
 import { createWorkItemAccess } from "./work-item-access";
 import { keyOf, readinessOf, roleIn } from "./work-item-views";
 
+// * Adding to an active Sprint is a Scope Change, so it carries the Assignee and Timeline and the time it happened. A planned Sprint ignores the Assignee and Timeline.
+export type ScopeChangeInput = { now: Date; assigneeId?: number; timeline?: Timeline };
+
 export type SprintServices = {
   createSprint(actor: Actor, projectId: number, content: SprintContent): Promise<Result<Sprint>>;
   editSprint(actor: Actor, sprintId: number, content: SprintContent): Promise<Result<Sprint>>;
   listSprints(actor: Actor, projectId: number): Promise<Result<Sprints>>;
-  addToSprint(actor: Actor, sprintId: number, key: string): Promise<Result<Sprint>>;
+  addToSprint(actor: Actor, sprintId: number, key: string, change?: ScopeChangeInput): Promise<Result<Sprint>>;
   removeFromSprint(actor: Actor, sprintId: number, key: string, now: Date): Promise<Result<Sprint>>;
   startSprint(actor: Actor, sprintId: number, now: Date): Promise<Result<Sprint>>;
 };
@@ -35,6 +39,7 @@ function toSprint(row: SprintRow): Sprint {
             key: keyOf(item),
             title: item.title,
             type: item.type,
+            status: item.status,
             storyPoints: item.storyPoints,
             assignee: item.assignee,
             timeline: item.timeline,
@@ -93,6 +98,19 @@ export function createSprintServices(repositories: Repositories): SprintServices
     return ok({ sprintId, project: project.value });
   }
 
+  // * Planned and active Sprints take items in and out. Only an active Sprint's changes are Scope Changes.
+  // ! The Project lock is taken before the state is read, for the same reason as above.
+  async function openSprintOf(tx: Tx, actor: Actor, sprintId: number): Promise<Result<{ sprint: SprintRecord; project: ProjectRow }>> {
+    const found = await sprints.findRecordById(tx, sprintId);
+    if (!found) return refuse("NotFound");
+    const project = await asScrumMaster(tx, actor, found.projectId);
+    if (!project.ok) return project;
+    await workItems.lockProject(tx, found.projectId);
+    const sprint = await sprints.findRecordById(tx, sprintId);
+    if (!sprint) return refuse("NotFound");
+    return sprint.state === "closed" ? refuse("SprintClosed") : ok({ sprint, project: project.value });
+  }
+
   return {
     createSprint: (actor, projectId, content) =>
       transaction(async (tx) => {
@@ -136,38 +154,91 @@ export function createSprintServices(repositories: Repositories): SprintServices
         return ok({ canPlan: role === "scrum_master", sprints: rows.map(toSprint) });
       }),
 
-    addToSprint: (actor, sprintId, key) =>
+    addToSprint: (actor, sprintId, key, change) =>
       transaction(async (tx) => {
-        const planned = await plannedSprintOf(tx, actor, sprintId);
-        if (!planned.ok) return planned;
+        const open = await openSprintOf(tx, actor, sprintId);
+        if (!open.ok) return open;
 
-        const projectId = planned.value.project.id;
+        const { sprint, project } = open.value;
         const row = await findByKey(tx, key);
-        if (!row || row.project.id !== projectId) return refuse("NotFound");
+        if (!row || row.project.id !== project.id) return refuse("NotFound");
         if (row.type !== "story" && row.type !== "bug") return refuse("OnlyStoriesAndBugsInSprints");
         if (row.archivedAt) return refuse("ItemArchived");
-        if (row.sprint && row.sprint.state !== "planned") return refuse("SprintNotPlanned");
 
+        if (sprint.state === "planned") {
+          if (row.sprint && row.sprint.state !== "planned") return refuse("SprintNotPlanned");
+          const missing = readinessOf(row);
+          if (missing.length > 0) return refuse("ItemNotReady", { missing });
+
+          await workItems.saveSprint(tx, row.id, sprintId);
+          return reload(tx, sprintId);
+        }
+
+        if (row.sprintId !== null) return refuse("ItemInSprint");
         const missing = readinessOf(row);
         if (missing.length > 0) return refuse("ItemNotReady", { missing });
 
+        const now = change?.now ?? new Date();
+        const lacking: AssignmentPiece[] = [];
+        if (change?.assigneeId === undefined) lacking.push("assignee");
+        if (change?.timeline === undefined) lacking.push("timeline");
+        if (change?.assigneeId === undefined || change.timeline === undefined) {
+          return refuse("AssignmentRequired", { incomplete: [{ key: keyOf(row), title: row.title, missing: lacking }] });
+        }
+        const { assigneeId, timeline } = change;
+        if (!isActiveTeamMember(project, assigneeId)) return refuse("AssigneeNotTeamMember");
+        if (timeline.startDate > timeline.dueDate) return refuse("TimelineOutOfOrder");
+        if (!fitsWithin(timeline, sprint)) return refuse("TimelineOutsideSprint");
+
         await workItems.saveSprint(tx, row.id, sprintId);
+        await workItems.saveAssignee(tx, row.id, assigneeId);
+        await workItems.saveTimeline(tx, row.id, timeline);
+        const assignee = project.memberships.find((member) => member.personId === assigneeId)!;
+        await workItems.addHistory(tx, [
+          ...(row.assignee?.id === assigneeId
+            ? []
+            : [{ workItemId: row.id, actorId: actor.id, kind: "assignee_changed" as const, oldValue: row.assignee, newValue: { id: assigneeId, name: assignee.person.name }, occurredAt: now }]),
+          { workItemId: row.id, actorId: actor.id, kind: "timeline_changed", oldValue: row.timeline, newValue: timeline, occurredAt: now },
+          {
+            workItemId: row.id,
+            actorId: actor.id,
+            kind: "scope_added",
+            oldValue: null,
+            newValue: { sprintName: sprint.name, storyPoints: row.storyPoints },
+            occurredAt: now,
+            sprintId,
+          },
+        ]);
         return reload(tx, sprintId);
       }),
 
     removeFromSprint: (actor, sprintId, key, now) =>
       transaction(async (tx) => {
-        const planned = await plannedSprintOf(tx, actor, sprintId);
-        if (!planned.ok) return planned;
+        const open = await openSprintOf(tx, actor, sprintId);
+        if (!open.ok) return open;
 
-        const projectId = planned.value.project.id;
+        const { sprint, project } = open.value;
         const row = await findByKey(tx, key);
-        if (!row || row.project.id !== projectId) return refuse("NotFound");
+        if (!row || row.project.id !== project.id) return refuse("NotFound");
         if (row.sprintId !== sprintId) return refuse("ItemNotInSprint");
+        if (sprint.state === "active" && row.status === "done") return refuse("ItemDone");
 
         await workItems.saveSprint(tx, row.id, null);
         await clearTimelines(workItems, tx, row, actor.id, now);
-        await placeInBacklog(workItems, tx, projectId, row.id, null);
+        await placeInBacklog(workItems, tx, project.id, row.id, null);
+        if (sprint.state === "active") {
+          await workItems.addHistory(tx, [
+            {
+              workItemId: row.id,
+              actorId: actor.id,
+              kind: "scope_removed",
+              oldValue: { sprintName: sprint.name, storyPoints: row.storyPoints },
+              newValue: null,
+              occurredAt: now,
+              sprintId,
+            },
+          ]);
+        }
         return reload(tx, sprintId);
       }),
 

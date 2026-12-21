@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { callApi, RefusalError, sprintsQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
 import { timelineText } from "@/pages/AssignmentSection";
+import { OrphanedWorkSection } from "@/pages/OrphanedWorkSection";
+import { ScopeChangeForm } from "@/pages/ScopeChangeForm";
 import { SprintForm } from "@/pages/SprintForm";
 
 const stateLabels: Record<Sprint["state"], string> = { planned: "Planned", active: "Active", closed: "Closed" };
@@ -16,6 +18,7 @@ function SprintCard({ sprint, canPlan, projectId }: { sprint: Sprint; canPlan: b
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canChange = canPlan && sprint.state === "planned";
+  const canChangeScope = canPlan && sprint.state === "active";
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
   const failed = (fallback: string) => (failure: Error) =>
@@ -102,7 +105,7 @@ function SprintCard({ sprint, canPlan, projectId }: { sprint: Sprint; canPlan: b
               <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : `${item.storyPoints} points`}</Badge>
               <span>{item.assignee ? item.assignee.name : "Not assigned"}</span>
               <span>{timelineText(item.timeline)}</span>
-              {canChange && (
+              {(canChange || (canChangeScope && item.status !== "done")) && (
                 <Button
                   size="xs"
                   variant="outline"
@@ -117,6 +120,7 @@ function SprintCard({ sprint, canPlan, projectId }: { sprint: Sprint; canPlan: b
           ))}
         </ul>
       )}
+      {canChangeScope && <ScopeChangeForm sprint={sprint} projectId={projectId} />}
     </li>
   );
 }
@@ -152,6 +156,7 @@ export function SprintsSection({ projectId }: { projectId: number }) {
           ))}
         </ul>
       )}
+      {data.canPlan && <OrphanedWorkSection projectId={projectId} />}
       {data.canPlan && (
         <div className="space-y-3">
           <h3 className="font-medium">New Sprint</h3>

@@ -143,6 +143,8 @@ export const HistoryKindSchema = z.enum([
   "story_points_changed",
   "assignee_changed",
   "timeline_changed",
+  "scope_added",
+  "scope_removed",
   "archived",
   "status_changed",
 ]);
@@ -316,6 +318,7 @@ export const SprintItemSchema = z.object({
   key: z.string(),
   title: z.string(),
   type: z.enum(["story", "bug"]),
+  status: WorkItemStatusSchema,
   storyPoints: z.number().int().nullable(),
   assignee: PersonRefSchema.nullable(),
   timeline: TimelineSchema.nullable(),
@@ -366,6 +369,30 @@ export type Board = z.infer<typeof BoardSchema>;
 export const BoardQuerySchema = z.object({ assigneeId: z.coerce.number().int().positive().optional() });
 
 export const SprintItemBodySchema = z.object({ key: z.string() });
+
+// * An active Sprint takes an item only with its Assignee and Timeline in the same request. A planned Sprint ignores both.
+export const AddToSprintBodySchema = SprintItemBodySchema.extend({
+  assigneeId: z.number().int().optional(),
+  timeline: TimelineSchema.optional(),
+});
+export type AddToSprintInput = z.infer<typeof AddToSprintBodySchema>;
+
+export const OrphanReasonSchema = z.enum(["deactivated", "removed"]);
+export type OrphanReason = z.infer<typeof OrphanReasonSchema>;
+
+export const OrphanedItemSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  type: z.enum(["story", "bug", "task"]),
+  status: WorkItemStatusSchema,
+  assignee: PersonRefSchema,
+  reason: OrphanReasonSchema,
+  sprint: SprintReferenceSchema.nullable(),
+});
+export type OrphanedItem = z.infer<typeof OrphanedItemSchema>;
+
+export const OrphanedWorkSchema = z.object({ items: z.array(OrphanedItemSchema) });
+export type OrphanedWork = z.infer<typeof OrphanedWorkSchema>;
 
 export const CommentInputSchema = z.object({
   body: z.string().max(5000),
@@ -438,9 +465,10 @@ export const apiContract = {
   listSprints: get("/api/projects/:id/sprints", SprintsSchema),
   createSprint: post("/api/projects/:id/sprints", SprintContentSchema, SprintSchema),
   editSprint: post("/api/sprints/:id/edit", SprintContentSchema, SprintSchema),
-  addToSprint: post("/api/sprints/:id/items", SprintItemBodySchema, SprintSchema),
+  addToSprint: post("/api/sprints/:id/items", AddToSprintBodySchema, SprintSchema),
   removeFromSprint: post("/api/sprints/:id/items/remove", SprintItemBodySchema, SprintSchema),
   startSprint: post("/api/sprints/:id/start", NothingSchema, SprintSchema),
+  listOrphanedWork: get("/api/projects/:id/orphaned-work", OrphanedWorkSchema),
   showBoard: get("/api/projects/:id/board", BoardSchema),
   moveWorkItem: post("/api/work-items/:id/status", MoveWorkItemBodySchema, BoardCardSchema),
   rankBacklogItem: post("/api/work-items/:id/rank", RankBacklogItemBodySchema, NothingSchema),

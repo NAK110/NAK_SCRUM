@@ -38,7 +38,8 @@ export function createSprintsController(services: Services) {
       if (sprintId === null) return;
       const body = apiContract.addToSprint.body.safeParse(req.body);
       if (!body.success) return void res.status(400).json({ error: "invalid_request" });
-      sendResult(res, apiContract.addToSprint, await services.addToSprint(actorOf(res), sprintId, body.data.key.toUpperCase()));
+      const { key, assigneeId, timeline } = body.data;
+      sendResult(res, apiContract.addToSprint, await services.addToSprint(actorOf(res), sprintId, key.toUpperCase(), { now: new Date(), assigneeId, timeline }));
     },
 
     async removeItem(req: Request, res: Response) {
@@ -47,6 +48,12 @@ export function createSprintsController(services: Services) {
       const body = apiContract.removeFromSprint.body.safeParse(req.body);
       if (!body.success) return void res.status(400).json({ error: "invalid_request" });
       sendResult(res, apiContract.removeFromSprint, await services.removeFromSprint(actorOf(res), sprintId, body.data.key.toUpperCase(), new Date()));
+    },
+
+    async orphanedWork(req: Request, res: Response) {
+      const projectId = projectIdParam(req, res);
+      if (projectId === null) return;
+      sendResult(res, apiContract.listOrphanedWork, await services.listOrphanedWork(actorOf(res), projectId));
     },
 
     async start(req: Request, res: Response) {

@@ -15,7 +15,7 @@ export type AssignmentServices = {
 export const sprintOf = (row: Pick<WorkItemRow, "sprint" | "story">): SprintWindow | null =>
   row.story ? row.story.sprint : row.sprint;
 
-const isActiveTeamMember = (project: ProjectRow, personId: number) =>
+export const isActiveTeamMember = (project: ProjectRow, personId: number) =>
   project.memberships.some(
     (member) => member.personId === personId && member.role === "team_member" && member.person.deactivatedAt === null,
   );

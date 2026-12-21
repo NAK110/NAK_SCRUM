@@ -11,6 +11,7 @@ export function createSprintsRouter(sprints: SprintsController) {
   router.post(apiContract.addToSprint.path, sprints.addItem);
   router.post(apiContract.removeFromSprint.path, sprints.removeItem);
   router.post(apiContract.startSprint.path, sprints.start);
+  router.get(apiContract.listOrphanedWork.path, sprints.orphanedWork);
 
   return router;
 }
