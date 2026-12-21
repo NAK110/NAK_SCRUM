@@ -15,6 +15,7 @@ export async function clearTimelines(
   row: Pick<WorkItemRow, "id" | "timeline" | "tasks">,
   actorId: number,
   now: Date,
+  sprintId?: number,
 ): Promise<void> {
   const holders = [row, ...row.tasks].filter((item) => item.timeline !== null);
   for (const item of holders) {
@@ -29,6 +30,7 @@ export async function clearTimelines(
       oldValue: item.timeline,
       newValue: null,
       occurredAt: now,
+      sprintId,
     })),
   );
 }

@@ -112,6 +112,23 @@ describe("starting a Sprint", () => {
     expect(await db.sprint.findUniqueOrThrow({ where: { id: sprint.id } })).toMatchObject({ state: "planned", startedAt: null });
   });
 
+  it("is refused for a Timeline that lies outside the Sprint, as a safety net", async () => {
+    const people = await givenProject();
+    const sprint = await givenPlannedSprint(people);
+    await givenPlannedStory(people, sprint.id, "Fits");
+    const stray = await givenPlannedStory(people, sprint.id, "Stray");
+    await db.workItem.update({ where: { id: (await db.workItem.findFirstOrThrow({ where: { title: "Stray" } })).id }, data: { startDate: new Date("2026-02-20"), dueDate: new Date("2026-02-22") } });
+
+    const started = await rules.startSprint(people.master, sprint.id, clock.now());
+
+    expect(started).toEqual({
+      ok: false,
+      refusal: "SprintItemsIncomplete",
+      details: { incomplete: [{ key: stray.key, title: "Stray", missing: ["timeline"] }] },
+    });
+    expect(await db.sprint.findUniqueOrThrow({ where: { id: sprint.id } })).toMatchObject({ state: "planned" });
+  });
+
   it("is refused to everyone but the Scrum Master", async () => {
     const people = await givenProject();
     const sprint = await givenPlannedSprint(people);

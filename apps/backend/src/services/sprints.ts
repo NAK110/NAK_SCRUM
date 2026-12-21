@@ -24,11 +24,12 @@ export type SprintServices = {
   startSprint(actor: Actor, sprintId: number, now: Date): Promise<Result<Sprint>>;
 };
 
+// * Starting rechecks what planning guaranteed earlier. A Timeline outside the Sprint's dates counts as missing.
 function incompleteItemsOf(row: SprintRow): IncompleteItem[] {
   return row.workItems.flatMap((item) => {
     const missing: IncompleteItem["missing"] = [];
     if (!item.assignee) missing.push("assignee");
-    if (!item.timeline) missing.push("timeline");
+    if (!item.timeline || !fitsWithin(item.timeline, row)) missing.push("timeline");
     return missing.length > 0 ? [{ key: keyOf(item), title: item.title, missing }] : [];
   });
 }
@@ -201,7 +202,10 @@ export function createSprintServices(repositories: Repositories): SprintServices
           const missing = readinessOf(row);
           if (missing.length > 0) return refuse("ItemNotReady", { missing });
 
+          // * Dates inside the old Sprint mean nothing in the new one, so a move clears them the way leaving does.
+          const changesSprint = row.sprintId !== null && row.sprintId !== sprintId;
           await workItems.saveSprint(tx, row.id, sprintId);
+          if (changesSprint) await clearTimelines(workItems, tx, row, actor.id, change.now, sprintId);
           return reload(tx, sprintId);
         }
 

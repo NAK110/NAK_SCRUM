@@ -162,3 +162,22 @@ describe("taking an item out of a planned Sprint", () => {
     ]);
   });
 });
+
+describe("moving an item to another planned Sprint", () => {
+  it("clears its Timeline and its Tasks' Timelines, keeps the Assignees, and records the clearing in the new Sprint", async () => {
+    const people = await givenProject();
+    const { story, task } = await givenStoryWithTask(people);
+    const second = await givenPlannedSprint(people, { name: "Sprint 2", startDate: "2026-03-16" });
+    await rules.assignWorkItem(people.master, story.key, people.dev.id, clock.now());
+    await rules.setTimeline(people.master, story.key, timeline("2026-03-02", "2026-03-10"), clock.now());
+    await rules.setTimeline(people.master, task.key, timeline("2026-03-03", "2026-03-04"), clock.now());
+
+    const moved = await rules.addToSprint(people.master, second.id, story.key, { now: clock.now() });
+
+    expect(moved).toMatchObject({ ok: true, value: { id: second.id, items: [{ key: story.key, timeline: null, tasks: [{ key: task.key, timeline: null }] }] } });
+    expect(await rules.showWorkItem(people.dev, story.key)).toMatchObject({ ok: true, value: { assignee: { id: people.dev.id } } });
+    const events = await db.historyEvent.findMany({ where: { kind: "timeline_changed" }, orderBy: { id: "asc" } });
+    const cleared = events.filter((event) => event.newValue === null);
+    expect(cleared.map((event) => event.sprintId)).toEqual([second.id, second.id]);
+  });
+});
