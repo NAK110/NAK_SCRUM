@@ -93,7 +93,7 @@ test("a Task is marked Done by its Assignee, then the Story enters In Review and
   await expect(page.getByRole("cell", { name: "In Review in Sprint 1" })).toBeVisible();
 });
 
-test("a Team Member drags a card to another column", async ({ page, baseURL }) => {
+test("a Team Member drags a Work Item to another Status", async ({ page, baseURL }) => {
   const { projectId, signIn, emailOf } = await givenActiveSprint(page, baseURL!, "BRF");
   await signIn(emailOf("dev"), "Dev Member");
 

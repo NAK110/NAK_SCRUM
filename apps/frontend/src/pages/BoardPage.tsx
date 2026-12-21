@@ -8,8 +8,8 @@ import { boardQuery, callApi, RefusalError } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
 import { BlockedMark } from "@/pages/WorkMarks";
 
-// * ADR 0002: every Project has these four columns and no others.
-const columns: { status: WorkItemStatus; label: string }[] = [
+// * ADR 0002: every Project has these four Statuses and no others.
+const statuses: { status: WorkItemStatus; label: string }[] = [
   { status: "to_do", label: "To Do" },
   { status: "in_progress", label: "In Progress" },
   { status: "in_review", label: "In Review" },
@@ -18,35 +18,35 @@ const columns: { status: WorkItemStatus; label: string }[] = [
 
 const typeLabels: Record<BoardCard["type"], string> = { story: "Story", bug: "Bug", task: "Task" };
 
-function CardView({ card, onMove, onDragStart }: { card: BoardCard; onMove: (status: WorkItemStatus) => void; onDragStart: (card: BoardCard) => void }) {
+function WorkItemView({ item, onMove, onDragStart }: { item: BoardCard; onMove: (status: WorkItemStatus) => void; onDragStart: (item: BoardCard) => void }) {
   return (
     <li
-      draggable={card.canMove}
+      draggable={item.canMove}
       onDragStart={(event: DragEvent) => {
-        event.dataTransfer.setData("text/plain", card.key);
-        onDragStart(card);
+        event.dataTransfer.setData("text/plain", item.key);
+        onDragStart(item);
       }}
       className="space-y-1 rounded-md border bg-background p-2 text-sm"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{typeLabels[card.type]}</Badge>
-        <Link to="/work-items/$key" params={{ key: card.key }} className="underline">
-          {card.key}
+        <Badge variant="outline">{typeLabels[item.type]}</Badge>
+        <Link to="/work-items/$key" params={{ key: item.key }} className="underline">
+          {item.key}
         </Link>
-        {card.storyKey && <span className="text-muted-foreground">in {card.storyKey}</span>}
+        {item.storyKey && <span className="text-muted-foreground">in {item.storyKey}</span>}
       </div>
-      <p>{card.title}</p>
+      <p>{item.title}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <span>{card.assignee ? card.assignee.name : "Not assigned"}</span>
-        <span>{card.dueDate ? `Due ${card.dueDate}` : "No due date"}</span>
-        {card.storyPoints !== null && <Badge variant="outline">{card.storyPoints} points</Badge>}
+        <span>{item.assignee ? item.assignee.name : "Not assigned"}</span>
+        <span>{item.dueDate ? `Due ${item.dueDate}` : "No due date"}</span>
+        {item.storyPoints !== null && <Badge variant="outline">{item.storyPoints} points</Badge>}
       </div>
-      {card.blockedReason !== null && <BlockedMark reason={card.blockedReason} />}
-      {card.canMove && (
-        <Select aria-label={`Move ${card.key}`} value={card.status} onChange={(event) => onMove(event.target.value as WorkItemStatus)}>
-          {columns.map((column) => (
-            <option key={column.status} value={column.status}>
-              {column.label}
+      {item.blockedReason !== null && <BlockedMark reason={item.blockedReason} />}
+      {item.canMove && (
+        <Select aria-label={`Move ${item.key}`} value={item.status} onChange={(event) => onMove(event.target.value as WorkItemStatus)}>
+          {statuses.map((stage) => (
+            <option key={stage.status} value={stage.status}>
+              {stage.label}
             </option>
           ))}
         </Select>
@@ -69,7 +69,7 @@ export function BoardPage({ projectId }: { projectId: number }) {
       return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
     },
     onError: (failure) => {
-      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : "The card could not be moved.");
+      setError(failure instanceof RefusalError ? refusalMessage(failure.refusal, failure.details) : "The Work Item could not be moved.");
       return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
     },
   });
@@ -123,30 +123,30 @@ export function BoardPage({ projectId }: { projectId: number }) {
           </label>
 
           <div className="grid gap-4 md:grid-cols-4">
-            {columns.map((column) => {
-              const cards = board.cards.filter((card) => card.status === column.status);
+            {statuses.map((stage) => {
+              const items = board.cards.filter((item) => item.status === stage.status);
               return (
                 <section
-                  key={column.status}
-                  aria-label={column.label}
+                  key={stage.status}
+                  aria-label={stage.label}
                   className="space-y-2 rounded-md bg-muted/40 p-2"
                   onDragOver={(event) => dragged && event.preventDefault()}
                   onDrop={(event) => {
                     event.preventDefault();
-                    if (dragged && dragged.status !== column.status) move.mutate({ key: dragged.key, status: column.status });
+                    if (dragged && dragged.status !== stage.status) move.mutate({ key: dragged.key, status: stage.status });
                     setDragged(null);
                   }}
                 >
                   <h2 className="font-semibold">
-                    {column.label} <span className="font-normal text-muted-foreground">{cards.length}</span>
+                    {stage.label} <span className="font-normal text-muted-foreground">{items.length}</span>
                   </h2>
-                  <ul aria-label={`${column.label} cards`} className="min-h-12 space-y-2">
-                    {cards.map((card) => (
-                      <CardView
-                        key={card.key}
-                        card={card}
+                  <ul aria-label={`${stage.label} Work Items`} className="min-h-12 space-y-2">
+                    {items.map((item) => (
+                      <WorkItemView
+                        key={item.key}
+                        item={item}
                         onDragStart={setDragged}
-                        onMove={(status) => status !== card.status && move.mutate({ key: card.key, status })}
+                        onMove={(status) => status !== item.status && move.mutate({ key: item.key, status })}
                       />
                     ))}
                   </ul>
