@@ -1,0 +1,13 @@
+**/node_modules
+.git
+.github
+.env
+.env.*
+!.env.example
+backups
+e2e
+playwright-report
+test-results
+apps/backend/src/generated
+apps/frontend/dist
+**/*.tsbuildinfo

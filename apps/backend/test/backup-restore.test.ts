@@ -228,3 +228,22 @@ describe("a restore", () => {
     expect(restore.output).toContain("RESTORE FAILED");
   });
 });
+
+describe("the nightly schedule", () => {
+  it("waits for the next BACKUP_TIME, never more than a day", () => {
+    const schedule = runScript("backup-schedule.sh", ["--print-wait"], { PATH: process.env.PATH ?? "", BACKUP_TIME: "02:30" });
+
+    expect(schedule.status, schedule.output).toBe(0);
+    const seconds = Number(schedule.output.trim());
+    expect(Number.isInteger(seconds)).toBe(true);
+    expect(seconds).toBeGreaterThanOrEqual(0);
+    expect(seconds).toBeLessThan(24 * 60 * 60);
+  });
+
+  it("refuses a BACKUP_TIME that is not HH:MM", () => {
+    const schedule = runScript("backup-schedule.sh", ["--print-wait"], { PATH: process.env.PATH ?? "", BACKUP_TIME: "2am" });
+
+    expect(schedule.status).not.toBe(0);
+    expect(schedule.output).toContain("BACKUP_TIME");
+  });
+});

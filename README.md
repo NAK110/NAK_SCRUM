@@ -66,8 +66,12 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-- `pnpm test` runs the backend tests: the services, the layer check, and the test-only sign-in check. They need the database from `pnpm dev`, or any PostgreSQL that `TEST_DATABASE_URL` points to. The default is `postgresql://nak:nak@localhost:5432/nak_scrum_test`. The tests create that database and apply the migrations themselves.
+- `pnpm test` runs the backend tests: the services, the layer check, and the test-only sign-in check. They need the database from `pnpm dev`, or any PostgreSQL that `TEST_DATABASE_URL` points to. The backup test also needs `pg_dump`, `pg_restore`, and `psql` for PostgreSQL 17 or newer on the `PATH`. It restores a backup into two throwaway databases that it names after the test database and drops at the end. The default is `postgresql://nak:nak@localhost:5432/nak_scrum_test`. The tests create that database and apply the migrations themselves.
 - `pnpm test:e2e` starts its own API and frontend on ports 3100 and 5174, and uses the `nak_scrum_e2e` database. It signs in with a test-only endpoint, because the test can't use Google. That endpoint exists only when `ENABLE_TEST_SIGN_IN=true`, and the server refuses to start with that setting in production.
+
+## Run it on a server
+
+`compose.production.yaml` starts the app, PostgreSQL, the scheduled jobs, the nightly backup, and HTTPS with one command. [`docs/production.md`](./docs/production.md) covers installing, updating, and restoring a backup.
 
 ## Repository layout
 
@@ -77,6 +81,7 @@ pnpm test:e2e
 | `apps/backend` | Express API, Better Auth, and the routes, controllers, services, and repositories in `src` |
 | `packages/shared` | Zod schemas and types that the frontend and backend both use for the API |
 | `e2e` | Playwright browser test |
+| `deploy` | Caddy settings and the backup and restore scripts for the production containers |
 
 Each backend layer calls only the one below it: routes call controllers, controllers call services, and services call repositories. Only `src/repositories`, Better Auth in `src/auth.ts`, and the startup files reach the database, and `apps/backend/test/architecture.test.ts` fails if that changes. See [ADR 0004](docs/adr/0004-layer-the-backend-as-routes-controllers-services-and-repositories.md).
 
