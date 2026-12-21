@@ -113,7 +113,7 @@ model WorkItem {
   backlogRank        String?               @map("backlog_rank")
   status             WorkItemStatus        @default(to_do)
   storyId            Int?                  @map("story_id")
-  story              WorkItem?             @relation("StoryTasks", fields: [storyId], references: [id])
+  story              WorkItem?             @relation("StoryTasks", fields: [storyId], references: [id], onDelete: Restrict)
   tasks              WorkItem[]            @relation("StoryTasks")
   version            Int                   @default(1)
   acceptanceCriteria AcceptanceCriterion[]
