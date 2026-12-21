@@ -309,7 +309,7 @@ erDiagram
         int work_item_id FK
         int sprint_id FK "Sprint at that moment"
         int actor_id FK
-        enum kind "status, points, scope change, and others"
+        enum kind "created, title_changed, description_changed, acceptance_criteria_changed, and others later"
         json old_value
         json new_value
         timestamp occurred_at

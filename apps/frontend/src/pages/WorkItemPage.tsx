@@ -42,18 +42,21 @@ export function WorkItemPage({ workItemKey }: { workItemKey: string }) {
   const queryClient = useQueryClient();
   const { data: story, error: loadError } = useQuery({ ...workItemQuery(workItemKey), retry: false });
   const [error, setError] = useState<string | null>(null);
+  const [refusedDraft, setRefusedDraft] = useState<StoryContent | null>(null);
 
   const save = useMutation({
     mutationFn: (content: StoryContent) =>
       callApi(apiContract.editStory, { id: workItemKey, body: { ...content, version: story!.version } }),
     onSuccess: (updated) => {
       setError(null);
+      setRefusedDraft(null);
       queryClient.setQueryData(workItemQuery(workItemKey).queryKey, updated);
       return queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
-    onError: async (failure) => {
+    onError: async (failure, draft) => {
       setError(failure instanceof RefusalError ? refusalMessage(failure.refusal) : "The Story could not be saved.");
       if (failure instanceof RefusalError && failure.refusal === "OutdatedVersion") {
+        setRefusedDraft(draft);
         await queryClient.invalidateQueries({ queryKey: workItemQuery(workItemKey).queryKey });
       }
     },
@@ -107,6 +110,15 @@ export function WorkItemPage({ workItemKey }: { workItemKey: string }) {
             <h2 className="font-semibold">Acceptance criteria</h2>
             <ShownValue value={story.acceptanceCriteria} />
           </div>
+        </section>
+      )}
+
+      {refusedDraft && (
+        <section aria-labelledby="refused-draft" className="space-y-2 rounded-md border p-3 text-sm">
+          <h2 id="refused-draft" className="font-semibold">
+            Your changes that were not saved
+          </h2>
+          <ShownValue value={refusedDraft} />
         </section>
       )}
 

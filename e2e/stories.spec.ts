@@ -1,22 +1,29 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { e2eFirstAdminEmail } from "../playwright.config";
 
-test("a Product Owner writes a Story, finds it by its key, and edits it", async ({ page, baseURL }) => {
-  const headers = { origin: baseURL! };
+async function givenProjectOwnedBy(page: Page, baseURL: string, projectKey: string) {
+  const headers = { origin: baseURL };
   const signIn = (email: string, name: string) =>
     page.request.post("/api/auth/test/sign-in", { data: { email, name }, headers });
+  const ownerEmail = `${projectKey.toLowerCase()}.owner@nak.test`;
+  const masterEmail = `${projectKey.toLowerCase()}.master@nak.test`;
 
   await signIn(e2eFirstAdminEmail, "Ada Admin");
   const invited: number[] = [];
-  for (const email of ["story.owner@nak.test", "story.master@nak.test"]) {
+  for (const email of [ownerEmail, masterEmail]) {
     const response = await page.request.post("/api/people/invitations", { data: { email }, headers });
     invited.push((await response.json()).id);
   }
-  await page.request.post("/api/projects", {
-    data: { name: "Stories", key: "STY", productOwnerId: invited[0], scrumMasterId: invited[1] },
+  const project = await page.request.post("/api/projects", {
+    data: { name: "Stories", key: projectKey, productOwnerId: invited[0], scrumMasterId: invited[1] },
     headers,
   });
-  await signIn("story.owner@nak.test", "Olga Owner");
+  await signIn(ownerEmail, "Olga Owner");
+  return { projectId: (await project.json()).id as number, headers };
+}
+
+test("a Product Owner writes a Story, finds it by its key, and edits it", async ({ page, baseURL }) => {
+  await givenProjectOwnedBy(page, baseURL!, "STY");
 
   await page.goto("/");
   await page.getByRole("link", { name: "STY Stories" }).click();
@@ -42,4 +49,35 @@ test("a Product Owner writes a Story, finds it by its key, and edits it", async 
   await expect(page.getByLabel("Acceptance criterion 1")).toHaveValue("The link works once");
   await expect(page.getByRole("row", { name: /Olga Owner Changed the title Reset my password/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Olga Owner Created the Story/ })).toBeVisible();
+});
+
+test("typing a key that no Work Item has says so in the find box", async ({ page, baseURL }) => {
+  await givenProjectOwnedBy(page, baseURL!, "FND");
+
+  await page.goto("/");
+  await page.getByLabel("Work Item key").fill("FND-99");
+  await page.getByRole("button", { name: "Find" }).click();
+
+  await expect(page.getByRole("alert")).toContainText("does not exist");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("a refused save shows the newer version and keeps what the person typed", async ({ page, baseURL }) => {
+  const { projectId, headers } = await givenProjectOwnedBy(page, baseURL!, "CLH");
+  const content = { title: "Original", description: "", acceptanceCriteria: [] };
+  await page.request.post(`/api/projects/${projectId}/stories`, { data: content, headers });
+
+  await page.goto("/work-items/CLH-1");
+  await expect(page.getByLabel("Title")).toHaveValue("Original");
+  await page.getByLabel("Title").fill("My title");
+  await page.request.post("/api/work-items/CLH-1/edit", {
+    data: { ...content, title: "Their title", version: 1 },
+    headers,
+  });
+  await page.getByRole("button", { name: "Save changes" }).click();
+
+  await expect(page.getByRole("alert")).toContainText("Someone else changed this Story first");
+  await expect(page.getByRole("heading", { name: "CLH-1 Their title" })).toBeVisible();
+  await expect(page.getByLabel("Title")).toHaveValue("Their title");
+  await expect(page.getByRole("region", { name: "Your changes that were not saved" })).toContainText("My title");
 });
