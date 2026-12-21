@@ -96,8 +96,20 @@ enum HistoryEventKind {
   title_changed
   description_changed
   acceptance_criteria_changed
+  epic_changed
+  steps_to_reproduce_changed
+  priority_changed
 
   @@map("history_event_kind")
+}
+
+enum BugPriority {
+  critical
+  high
+  medium
+  low
+
+  @@map("bug_priority")
 }
 
 model WorkItem {
@@ -110,6 +122,11 @@ model WorkItem {
   description        String                @default("")
   createdById        Int                   @map("created_by_id")
   createdBy          Person                @relation(fields: [createdById], references: [id])
+  stepsToReproduce   String?               @map("steps_to_reproduce")
+  priority           BugPriority?
+  epicId             Int?                  @map("epic_id")
+  epic               WorkItem?             @relation("EpicStories", fields: [epicId], references: [id], onDelete: Restrict)
+  epicStories        WorkItem[]            @relation("EpicStories")
   backlogRank        String?               @map("backlog_rank")
   status             WorkItemStatus        @default(to_do)
   storyId            Int?                  @map("story_id")
@@ -123,6 +140,7 @@ model WorkItem {
   @@unique([projectId, number])
   @@index([projectId, backlogRank])
   @@index([storyId])
+  @@index([epicId])
   @@map("work_item")
 }
 

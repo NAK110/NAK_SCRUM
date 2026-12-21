@@ -51,7 +51,12 @@ describe("Story routes", () => {
 
     expect(created.status).toBe(200);
     expect(created.body).toMatchObject({ key: "NAK-1", ...content });
-    expect(backlog.body).toEqual({ canWrite: true, stories: [{ key: "NAK-1", title: "Reset my password" }] });
+    expect(backlog.body).toEqual({
+      canWrite: true,
+      canReportBug: true,
+      items: [{ key: "NAK-1", title: "Reset my password", type: "story" }],
+      epics: [],
+    });
     expect(opened.body.history).toHaveLength(1);
   });
 

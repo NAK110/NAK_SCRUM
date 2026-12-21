@@ -1,9 +1,13 @@
-import type { HistoryEntry, StoryContent } from "@nak/shared";
+import type { HistoryEntry } from "@nak/shared";
+import { priorityLabels } from "@/pages/BugForm";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-export function ShownValue({ value }: { value: unknown }) {
+export function ShownValue({ value, isPriority = false }: { value: unknown; isPriority?: boolean }) {
   if (value === null || value === undefined) return <span>None</span>;
-  if (typeof value === "string") return <span className="whitespace-pre-wrap">{value || "(empty)"}</span>;
+  if (typeof value === "string") {
+    const label = isPriority ? priorityLabels[value as keyof typeof priorityLabels] : undefined;
+    return <span className="whitespace-pre-wrap">{label ?? (value || "(empty)")}</span>;
+  }
   if (Array.isArray(value)) {
     return value.length === 0 ? (
       <span>(none)</span>
@@ -15,22 +19,29 @@ export function ShownValue({ value }: { value: unknown }) {
       </ol>
     );
   }
-  const content = value as Partial<StoryContent>;
+  const fields = Object.entries(value as Record<string, unknown>).filter(
+    ([, field]) => field !== undefined && field !== null && field !== "",
+  );
   return (
     <div className="space-y-1">
-      <p>{content.title}</p>
-      {content.description && <p className="whitespace-pre-wrap">{content.description}</p>}
-      {content.acceptanceCriteria && <ShownValue value={content.acceptanceCriteria} />}
+      {fields.map(([name, field]) => (
+        <div key={name}>
+          <ShownValue value={field} />
+        </div>
+      ))}
     </div>
   );
 }
 
-export function HistorySection({ history, itemName }: { history: HistoryEntry[]; itemName: "Story" | "Task" }) {
+export function HistorySection({ history, itemName }: { history: HistoryEntry[]; itemName: "Story" | "Task" | "Epic" | "Bug" }) {
   const changeLabels: Record<HistoryEntry["kind"], string> = {
-    created: `Created the ${itemName}`,
+    created: itemName === "Bug" ? "Reported the Bug" : `Created the ${itemName}`,
     title_changed: "Changed the title",
     description_changed: "Changed the description",
     acceptance_criteria_changed: "Changed the acceptance criteria",
+    epic_changed: "Changed the Epic",
+    steps_to_reproduce_changed: "Changed the steps to reproduce",
+    priority_changed: "Changed the Priority",
   };
 
   return (
@@ -53,10 +64,10 @@ export function HistorySection({ history, itemName }: { history: HistoryEntry[];
               <TableCell>{entry.actor.name}</TableCell>
               <TableCell>{changeLabels[entry.kind]}</TableCell>
               <TableCell>
-                <ShownValue value={entry.oldValue} />
+                <ShownValue value={entry.oldValue} isPriority={entry.kind === "priority_changed"} />
               </TableCell>
               <TableCell>
-                <ShownValue value={entry.newValue} />
+                <ShownValue value={entry.newValue} isPriority={entry.kind === "priority_changed"} />
               </TableCell>
             </TableRow>
           ))}

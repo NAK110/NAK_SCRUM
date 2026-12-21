@@ -194,7 +194,12 @@ describe("Tasks under a Story", () => {
 
     expect(backlog).toEqual({
       ok: true,
-      value: { canWrite: true, stories: [{ key: "NAK-1", title: storyContent.title }] },
+      value: {
+        canWrite: true,
+        canReportBug: true,
+        items: [{ key: "NAK-1", title: storyContent.title, type: "story" }],
+        epics: [],
+      },
     });
   });
 
