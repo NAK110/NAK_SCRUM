@@ -193,9 +193,16 @@ const ArchiveStateShape = { archived: z.boolean(), canArchive: z.boolean() };
 // * canAssign says whether this person may set the Assignee and the Timeline, not whether the rules allow it right now.
 const AssignmentShape = { assignee: PersonRefSchema.nullable(), timeline: TimelineSchema.nullable(), canAssign: z.boolean() };
 
+// * Who accepted a Story or Bug and when. It is null until the Product Owner accepts. canAccept says whether this person may accept or send back the item right now.
+export const AcceptanceSchema = z.object({ acceptedBy: PersonRefSchema, acceptedAt: z.iso.datetime() });
+export type Acceptance = z.infer<typeof AcceptanceSchema>;
+
+const AcceptanceShape = { acceptance: AcceptanceSchema.nullable(), canAccept: z.boolean() };
+
 export const StorySchema = StoryContentSchema.omit({ epicKey: true }).extend({
   ...ArchiveStateShape,
   ...AssignmentShape,
+  ...AcceptanceShape,
   type: z.literal("story"),
   key: z.string(),
   projectId: z.number().int(),
@@ -244,6 +251,9 @@ export const EpicSchema = EpicContentSchema.extend({
   key: z.string(),
   projectId: z.number().int(),
   stories: z.array(WorkItemReferenceSchema),
+  // * An Epic is Done when it has Stories and all of them are Done. It follows from its Stories, so adding a Story to a Done Epic makes it not Done.
+  storiesDone: z.number().int(),
+  done: z.boolean(),
   storyPoints: z.number().int(),
   version: z.number().int(),
   canEdit: z.boolean(),
@@ -254,6 +264,7 @@ export type Epic = z.infer<typeof EpicSchema>;
 export const BugSchema = BugContentSchema.omit({ priority: true }).extend({
   ...ArchiveStateShape,
   ...AssignmentShape,
+  ...AcceptanceShape,
   type: z.literal("bug"),
   key: z.string(),
   projectId: z.number().int(),
@@ -471,6 +482,8 @@ export const apiContract = {
   listOrphanedWork: get("/api/projects/:id/orphaned-work", OrphanedWorkSchema),
   showBoard: get("/api/projects/:id/board", BoardSchema),
   moveWorkItem: post("/api/work-items/:id/status", MoveWorkItemBodySchema, BoardCardSchema),
+  acceptWorkItem: post("/api/work-items/:id/accept", NothingSchema, WorkItemSchema),
+  sendBackWorkItem: post("/api/work-items/:id/send-back", CommentInputSchema, WorkItemSchema),
   rankBacklogItem: post("/api/work-items/:id/rank", RankBacklogItemBodySchema, NothingSchema),
   assignWorkItem: post("/api/work-items/:id/assignee", AssignWorkItemBodySchema, WorkItemSchema),
   setTimeline: post("/api/work-items/:id/timeline", SetTimelineBodySchema, WorkItemSchema),

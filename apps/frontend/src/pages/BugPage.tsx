@@ -3,6 +3,7 @@ import { apiContract, type Bug, type BugContent } from "@nak/shared";
 import { useState } from "react";
 import { callApi, RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+import { AcceptanceSection } from "@/pages/AcceptanceSection";
 import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
 import { BugForm, priorityLabels } from "@/pages/BugForm";
@@ -50,6 +51,8 @@ export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug })
           {error}
         </p>
       )}
+
+      <AcceptanceSection item={bug} />
 
       <StoryPointsSection
         workItemKey={workItemKey}

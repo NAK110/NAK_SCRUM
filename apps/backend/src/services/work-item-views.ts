@@ -1,5 +1,6 @@
 import type { Bug, Epic, MembershipRole, MissingPiece, Story, Task, WorkItem } from "@nak/shared";
 import type { WorkItemRow } from "../repositories";
+import { acceptanceOf, canAcceptNow, epicProgress } from "./acceptance-rules";
 import type { Actor } from "./person";
 
 export function parseKey(key: string): { projectKey: string; number: number } | null {
@@ -75,6 +76,11 @@ const assignmentOf = (row: WorkItemRow, role: MembershipRole | undefined) => ({
   canAssign: canAssign(role, row),
 });
 
+const acceptanceStateOf = (row: WorkItemRow, role: MembershipRole | undefined) => ({
+  acceptance: acceptanceOf(row),
+  canAccept: canAcceptNow(role, row),
+});
+
 const sprintRef = (sprint: { id: number; name: string } | null) => sprint && { id: sprint.id, name: sprint.name };
 
 export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Story {
@@ -90,6 +96,7 @@ export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Sto
     storyPoints: row.storyPoints,
     sprint: sprintRef(row.sprint),
     ...assignmentOf(row, role),
+    ...acceptanceStateOf(row, role),
     missing: missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length }),
     version: row.version,
     archived: row.archivedAt !== null,
@@ -137,6 +144,7 @@ export function toEpic(row: WorkItemRow, role: MembershipRole | undefined): Epic
     title: row.title,
     description: row.description,
     stories: row.epicStories.map((story) => ({ key: `${row.project.key}-${story.number}`, title: story.title })),
+    ...epicProgress(row),
     storyPoints: row.epicStories.reduce((total, story) => total + (story.storyPoints ?? 0), 0),
     version: row.version,
     archived: row.archivedAt !== null,
@@ -159,6 +167,7 @@ export function toBug(row: WorkItemRow, role: MembershipRole | undefined, actor:
     storyPoints: row.storyPoints,
     sprint: sprintRef(row.sprint),
     ...assignmentOf(row, role),
+    ...acceptanceStateOf(row, role),
     missing: missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length }),
     version: row.version,
     archived: row.archivedAt !== null,

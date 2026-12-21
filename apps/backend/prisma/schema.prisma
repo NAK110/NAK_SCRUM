@@ -19,6 +19,7 @@ model Person {
   memberships     Membership[]
   workItemsMade   WorkItem[]
   assignedItems   WorkItem[]     @relation("assignee")
+  acceptedItems   WorkItem[]     @relation("acceptor")
   historyEvents   HistoryEvent[]
   comments        Comment[]
   mentions        Mention[]
@@ -176,6 +177,9 @@ model WorkItem {
   tasks              WorkItem[]            @relation("StoryTasks")
   version            Int                   @default(1)
   archivedAt         DateTime?             @map("archived_at")
+  acceptedAt         DateTime?             @map("accepted_at")
+  acceptedById       Int?                  @map("accepted_by_id")
+  acceptedBy         Person?               @relation("acceptor", fields: [acceptedById], references: [id], onDelete: Restrict)
   acceptanceCriteria AcceptanceCriterion[]
   historyEvents      HistoryEvent[]
   comments           Comment[]

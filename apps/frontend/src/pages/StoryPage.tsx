@@ -4,6 +4,7 @@ import { apiContract, type Story, type StoryContent, type TaskContent, type Work
 import { useState } from "react";
 import { backlogQuery, callApi, RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+import { AcceptanceSection } from "@/pages/AcceptanceSection";
 import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
 import { CommentsSection } from "@/pages/CommentsSection";
@@ -125,6 +126,8 @@ export function StoryPage({ workItemKey, story }: { workItemKey: string; story: 
           {error}
         </p>
       )}
+
+      <AcceptanceSection item={story} />
 
       <StoryPointsSection
         workItemKey={workItemKey}
