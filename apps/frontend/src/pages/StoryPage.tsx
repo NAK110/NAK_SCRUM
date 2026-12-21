@@ -1,8 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { apiContract, type Story, type StoryContent, type TaskContent, type WorkItemStatus } from "@nak/shared";
 import { useState } from "react";
-import { callApi, RefusalError, workItemQuery } from "@/lib/api";
+import { backlogQuery, callApi, RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
 import { BackToHome } from "@/pages/BackToHome";
 import { CommentsSection } from "@/pages/CommentsSection";
@@ -83,6 +83,7 @@ export function StoryPage({ workItemKey, story }: { workItemKey: string; story: 
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [refusedDraft, setRefusedDraft] = useState<StoryContent | null>(null);
+  const { data: backlog } = useQuery({ ...backlogQuery(story.projectId), enabled: story.canEdit });
 
   const save = useMutation({
     mutationFn: (content: StoryContent) =>
@@ -118,15 +119,31 @@ export function StoryPage({ workItemKey, story }: { workItemKey: string; story: 
       )}
 
       {story.canEdit ? (
-        <StoryForm
-          key={story.version}
-          initial={story}
-          submitLabel="Save changes"
-          pending={save.isPending}
-          onSubmit={(content) => save.mutate(content)}
-        />
+        backlog && (
+          <StoryForm
+            key={story.version}
+            initial={{ ...story, epicKey: story.epic?.key ?? null }}
+            epics={backlog.epics}
+            submitLabel="Save changes"
+            pending={save.isPending}
+            onSubmit={(content) => save.mutate(content)}
+          />
+        )
       ) : (
         <section className="space-y-3 text-sm">
+          <p>
+            {story.epic ? (
+              <>
+                In Epic{" "}
+                <Link to="/work-items/$key" params={{ key: story.epic.key }} className="underline">
+                  {story.epic.key}
+                </Link>{" "}
+                {story.epic.title}
+              </>
+            ) : (
+              "Not in an Epic"
+            )}
+          </p>
           <p className="whitespace-pre-wrap">{story.description}</p>
           <div>
             <h2 className="font-semibold">Acceptance criteria</h2>
