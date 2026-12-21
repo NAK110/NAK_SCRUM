@@ -13,6 +13,7 @@ import { configQuery, meQuery } from "@/lib/api";
 import { BoardPage } from "@/pages/BoardPage";
 import { HomePage } from "@/pages/HomePage";
 import { MyWorkPage } from "@/pages/MyWorkPage";
+import { NotificationsPage } from "@/pages/NotificationsPage";
 import { PeoplePage } from "@/pages/PeoplePage";
 import { ProjectPage } from "@/pages/ProjectPage";
 import { SignInPage } from "@/pages/SignInPage";
@@ -98,6 +99,16 @@ const myWorkRoute = createRoute({
   component: MyWorkPage,
 });
 
+const notificationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/notifications",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (!me) throw redirect({ to: "/sign-in" });
+  },
+  component: NotificationsPage,
+});
+
 const workItemRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/work-items/$key",
@@ -127,7 +138,7 @@ const signInRoute = createRoute({
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
-    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, boardRoute, myWorkRoute, workItemRoute, signInRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, boardRoute, myWorkRoute, notificationsRoute, workItemRoute, signInRoute]),
     context: { queryClient },
   });
 }
