@@ -129,3 +129,30 @@ describe("Bug routes", () => {
     expect(invalid.status).toBe(400);
   });
 });
+
+describe("archive route", () => {
+  it("lets the Product Owner archive a Bug, which then opens as Archived and leaves the Backlog", async () => {
+    const { owner, dev, projectId } = await givenProject();
+    await app.request(`/api/projects/${projectId}/bugs`, { method: "POST", cookie: dev.cookie, body: bug });
+
+    const archived = await app.request("/api/work-items/NAK-1/archive", { method: "POST", cookie: owner.cookie, body: {} });
+    const opened = await app.request("/api/work-items/NAK-1", { cookie: dev.cookie });
+    const backlog = await app.request(`/api/projects/${projectId}/backlog`, { cookie: dev.cookie });
+
+    expect(archived).toMatchObject({ status: 200, body: { type: "bug", archived: true, canEdit: false } });
+    expect(opened.body).toMatchObject({ archived: true, canArchive: false });
+    expect(backlog.body).toMatchObject({ items: [] });
+  });
+
+  it("answers 403 to a Team Member and 409 to a second archive", async () => {
+    const { owner, dev, projectId } = await givenProject();
+    await app.request(`/api/projects/${projectId}/bugs`, { method: "POST", cookie: dev.cookie, body: bug });
+
+    const byDev = await app.request("/api/work-items/NAK-1/archive", { method: "POST", cookie: dev.cookie, body: {} });
+    await app.request("/api/work-items/NAK-1/archive", { method: "POST", cookie: owner.cookie, body: {} });
+    const again = await app.request("/api/work-items/NAK-1/archive", { method: "POST", cookie: owner.cookie, body: {} });
+
+    expect(byDev).toMatchObject({ status: 403, body: { refusal: "NotProductOwnerOrScrumMaster" } });
+    expect(again).toMatchObject({ status: 409, body: { refusal: "ItemArchived" } });
+  });
+});

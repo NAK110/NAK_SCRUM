@@ -26,6 +26,8 @@ const messages: Record<RefusalName, string> = {
   NotScrumMasterOrTeamMember: "Only this Project's Scrum Master or a Team Member can write Tasks.",
   OnlyStoriesHaveTasks: "Only a Story can have Tasks.",
   StoryNotOpenForTasks: "This Story is In Review or Done, so it can't get new Tasks.",
+  ItemArchived: "This item is archived, so it can't be changed.",
+  EpicHasStories: "This Epic still has Stories that are not archived. Archive or move them first.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };

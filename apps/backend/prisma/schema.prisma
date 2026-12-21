@@ -99,6 +99,7 @@ enum HistoryEventKind {
   epic_changed
   steps_to_reproduce_changed
   priority_changed
+  archived
 
   @@map("history_event_kind")
 }
@@ -133,6 +134,7 @@ model WorkItem {
   story              WorkItem?             @relation("StoryTasks", fields: [storyId], references: [id], onDelete: Restrict)
   tasks              WorkItem[]            @relation("StoryTasks")
   version            Int                   @default(1)
+  archivedAt         DateTime?             @map("archived_at")
   acceptanceCriteria AcceptanceCriterion[]
   historyEvents      HistoryEvent[]
   comments           Comment[]

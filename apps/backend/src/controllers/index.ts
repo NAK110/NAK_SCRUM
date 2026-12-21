@@ -2,6 +2,7 @@ import type { Auth } from "../auth";
 import type { Config } from "../config";
 import type { Services } from "../services";
 import { requireActor } from "./actor";
+import { createArchiveController } from "./archive";
 import { createBugsController } from "./bugs";
 import { createCommentsController } from "./comments";
 import { createConfigController } from "./config";
@@ -24,6 +25,7 @@ export function createControllers({ config, services, auth }: ControllerDependen
     comments: createCommentsController(services),
     epics: createEpicsController(services),
     bugs: createBugsController(services),
+    archive: createArchiveController(services),
   };
 }
 
@@ -34,3 +36,4 @@ export type StoriesController = Controllers["stories"];
 export type CommentsController = Controllers["comments"];
 export type EpicsController = Controllers["epics"];
 export type BugsController = Controllers["bugs"];
+export type ArchiveController = Controllers["archive"];

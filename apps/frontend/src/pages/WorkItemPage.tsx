@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+import { ArchiveBar } from "@/pages/ArchiveBar";
 import { BackToHome } from "@/pages/BackToHome";
 import { BugPage } from "@/pages/BugPage";
 import { EpicPage } from "@/pages/EpicPage";
@@ -22,8 +23,13 @@ export function WorkItemPage({ workItemKey }: { workItemKey: string }) {
   }
   if (!item) return null;
 
-  if (item.type === "story") return <StoryPage workItemKey={workItemKey} story={item} />;
-  if (item.type === "epic") return <EpicPage workItemKey={workItemKey} epic={item} />;
-  if (item.type === "bug") return <BugPage workItemKey={workItemKey} bug={item} />;
-  return <TaskPage workItemKey={workItemKey} task={item} />;
+  return (
+    <>
+      <ArchiveBar item={item} />
+      {item.type === "story" && <StoryPage workItemKey={workItemKey} story={item} />}
+      {item.type === "epic" && <EpicPage workItemKey={workItemKey} epic={item} />}
+      {item.type === "bug" && <BugPage workItemKey={workItemKey} bug={item} />}
+      {item.type === "task" && <TaskPage workItemKey={workItemKey} task={item} />}
+    </>
+  );
 }
