@@ -1,0 +1,366 @@
+# Architecture
+
+The design of NAK Scrum for Release 1. Terms with capital letters are defined in [`GLOSSARY.md`](../GLOSSARY.md). The reasons for the main choices are in [`docs/adr/`](./adr/).
+
+If the code and this document disagree, the ticket that changed the code should also update this document.
+
+## System architecture
+
+Everything inside the server box is a Docker Compose container on the company's Linux server.
+
+```mermaid
+flowchart TB
+    browser["Browser<br/>React app"]
+    google["Google<br/>sign-in"]
+    offsite[("Second backup<br/>location")]
+
+    subgraph server["Company Linux server"]
+        web["web<br/>HTTPS, static files, and /api proxy"]
+        subgraph backend["Backend image, used by two containers"]
+            api["api<br/>Express routes and Better Auth"]
+            jobs["jobs<br/>daily reminders"]
+            rules["Rules module<br/>every Scrum rule and permission check"]
+        end
+        db[("db<br/>PostgreSQL")]
+        backup["backup<br/>nightly copy"]
+    end
+
+    browser -->|HTTPS| web
+    browser -->|sign-in page| google
+    web -->|/api| api
+    api -->|checks the sign-in| google
+    api --> rules
+    jobs --> rules
+    rules -->|Prisma| db
+    api -->|Better Auth tables only| db
+    backup -->|reads| db
+    backup -->|copies| offsite
+```
+
+- Only `web` accepts connections from outside. PostgreSQL can't be reached from the internet.
+- `api` and `jobs` run the same image with a different start command, so both use the same rules module.
+
+## One action from click to database
+
+This is what happens when an Assignee moves a Story to In Review.
+
+```mermaid
+sequenceDiagram
+    actor A as Assignee
+    participant F as Frontend
+    participant P as API
+    participant R as Rules module
+    participant D as PostgreSQL
+
+    A->>F: Drags the Story to In Review
+    F->>P: Sends the Story, new Status, and version
+    P->>D: Looks up the session
+    P->>P: Checks the shape of the input
+    P->>R: Change Status, as this person, at this time
+    R->>D: Starts a transaction and reads the Story and its Tasks
+    alt Allowed
+        R->>D: Saves Status, History Event, and Notification
+        R-->>P: Updated Story
+        P-->>F: Success
+        F-->>A: Card stays in In Review
+    else A Task is still open
+        R-->>P: Refusal with the list of open Tasks
+        P-->>F: Refusal
+        F-->>A: Card returns and the open Tasks are listed
+    end
+```
+
+## Data flow
+
+### Level 0: the whole system
+
+```mermaid
+flowchart LR
+    po["Product Owner"]
+    sm["Scrum Master"]
+    tm["Team Member"]
+    ad["Administrator"]
+    google["Google"]
+    sys(("NAK Scrum"))
+
+    po -->|Epics, Stories, Bugs, ranking, Acceptance| sys
+    sys -->|items to review, progress| po
+    sm -->|Story Points, Sprints, assignments, Timelines| sys
+    sys -->|Blocked and overdue items, Sprint progress| sm
+    tm -->|Status, Tasks, Bugs, Blocked reasons| sys
+    sys -->|assigned work, review results| tm
+    ad -->|invitations, Projects, roles| sys
+    google -->|verified email address| sys
+```
+
+### Level 1: inside the system
+
+Round shapes are processes, and cylinders are stored data. To keep the diagram readable, it leaves out three flows: every process reads D1 to check permissions, processes 2 to 6 all write to D4, and people read the Backlog, Board, and notifications from the stored data.
+
+```mermaid
+flowchart LR
+    ad["Administrator"]
+    po["Product Owner"]
+    sm["Scrum Master"]
+    tm["Team Member"]
+    google["Google"]
+
+    p1(["1. Manage access"])
+    p2(["2. Prepare the Backlog"])
+    p3(["3. Plan and start a Sprint"])
+    p4(["4. Do the work"])
+    p5(["5. Accept or send back"])
+    p6(["6. Close the Sprint"])
+    p7(["7. Notify people"])
+
+    d1[("D1 People and Memberships")]
+    d2[("D2 Work Items")]
+    d3[("D3 Sprints")]
+    d4[("D4 History Events")]
+    d5[("D5 Notifications")]
+
+    ad -->|invitations, Projects, roles| p1
+    google -->|verified email address| p1
+    p1 --> d1
+
+    po -->|Epics, Stories, Bugs, ranking| p2
+    tm -->|Bugs| p2
+    sm -->|Story Points| p2
+    p2 <--> d2
+
+    sm -->|Sprints, Assignees, Timelines| p3
+    d2 -->|Ready items| p3
+    p3 -->|Assignee, Timeline, Sprint| d2
+    p3 --> d3
+
+    tm -->|Status, Tasks, Blocked reasons| p4
+    p4 <--> d2
+
+    po -->|decision, comment| p5
+    d2 -->|items in In Review| p5
+    p5 -->|Done or In Progress| d2
+
+    sm -->|destination of each item| p6
+    d2 -->|unfinished items| p6
+    p6 -->|new Sprint or Backlog| d2
+    p6 -->|result of the Sprint| d3
+
+    d4 -->|what changed| p7
+    d2 -->|due dates| p7
+    d3 -->|end dates| p7
+    p7 --> d5
+```
+
+## Database
+
+The diagrams use database names. `Person` is separate from the Better Auth `user` table, because a person exists from the moment they are invited, before their first sign-in.
+
+Every `id` is a number that PostgreSQL assigns, as in LOS. Only the Better Auth tables use the text ids that the library creates. People never see an `id`. They see a key such as `NAK-12`, made from the Project's `key` and the Work Item's `number`.
+
+### People, Projects, and Sprints
+
+```mermaid
+erDiagram
+    PERSON ||--o| AUTH_USER : "signs in as"
+    PERSON ||--o{ INVITATION : receives
+    PERSON ||--o{ MEMBERSHIP : has
+    PROJECT ||--o{ MEMBERSHIP : has
+    PROJECT ||--o{ SPRINT : runs
+    PROJECT ||--o{ WORK_ITEM : contains
+    SPRINT |o--o{ WORK_ITEM : "currently holds"
+    SPRINT ||--o{ SPRINT_RESULT : "ended with"
+    WORK_ITEM ||--o{ SPRINT_RESULT : "is recorded in"
+
+    PERSON {
+        int id PK
+        string email UK
+        string name
+        boolean is_administrator
+        timestamp deactivated_at "null when active"
+    }
+    AUTH_USER {
+        string id PK "managed by Better Auth"
+        int person_id FK, UK
+    }
+    INVITATION {
+        int id PK
+        int person_id FK
+        int invited_by_id FK
+        timestamp created_at
+        timestamp accepted_at
+        timestamp cancelled_at
+    }
+    PROJECT {
+        int id PK
+        string name
+        string key UK "for example NAK"
+        int sprint_length_days "default 14"
+        int next_item_number
+    }
+    MEMBERSHIP {
+        int id PK
+        int project_id FK
+        int person_id FK
+        enum role "product_owner, scrum_master, team_member"
+        timestamp removed_at "null when current"
+    }
+    SPRINT {
+        int id PK
+        int project_id FK
+        string name
+        string goal
+        date start_date
+        date end_date
+        enum state "planned, active, closed"
+        timestamp started_at
+        timestamp closed_at
+    }
+    SPRINT_RESULT {
+        int sprint_id PK, FK
+        int work_item_id PK, FK
+        enum status_at_close
+        int story_points
+        int assignee_id FK
+        enum destination "none, sprint, backlog"
+    }
+```
+
+`SPRINT_RESULT` is written once, when a Sprint closes. An unfinished item then moves to another Sprint or the Backlog, so the closed Sprint needs its own record of what it held.
+
+### Work Items and what happens to them
+
+```mermaid
+erDiagram
+    WORK_ITEM |o--o{ WORK_ITEM : "Epic groups Stories"
+    WORK_ITEM |o--o{ WORK_ITEM : "Story splits into Tasks"
+    PERSON |o--o{ WORK_ITEM : "is Assignee of"
+    WORK_ITEM ||--o{ ACCEPTANCE_CRITERION : has
+    WORK_ITEM ||--o{ COMMENT : has
+    WORK_ITEM ||--o{ HISTORY_EVENT : records
+    WORK_ITEM |o--o{ NOTIFICATION : "is about"
+    PERSON ||--o{ COMMENT : writes
+    COMMENT ||--o{ MENTION : contains
+    PERSON ||--o{ MENTION : "is named in"
+    PERSON ||--o{ HISTORY_EVENT : causes
+    PERSON ||--o{ NOTIFICATION : receives
+
+    WORK_ITEM {
+        int id PK
+        int project_id FK
+        int number "unique in the Project"
+        enum type "epic, story, bug, task"
+        string title
+        text description
+        text steps_to_reproduce "Bug only"
+        enum status "null for an Epic"
+        int epic_id FK "Story only"
+        int story_id FK "Task only"
+        int sprint_id FK "Story and Bug only"
+        int created_by_id FK
+        int assignee_id FK
+        int story_points "Story and Bug only"
+        enum priority "Bug only"
+        string backlog_rank "Story and Bug only"
+        date start_date
+        date due_date
+        string blocked_reason "null when not Blocked"
+        int accepted_by_id FK
+        timestamp accepted_at
+        timestamp archived_at
+        int version "refuses outdated saves"
+    }
+    ACCEPTANCE_CRITERION {
+        int id PK
+        int work_item_id FK
+        int position
+        text text
+    }
+    COMMENT {
+        int id PK
+        int work_item_id FK
+        int author_id FK
+        text body
+        timestamp created_at
+        timestamp edited_at
+    }
+    MENTION {
+        int comment_id PK, FK
+        int person_id PK, FK
+    }
+    HISTORY_EVENT {
+        int id PK
+        int work_item_id FK
+        int sprint_id FK "Sprint at that moment"
+        int actor_id FK
+        enum kind "status, points, scope change, and others"
+        json old_value
+        json new_value
+        timestamp occurred_at
+    }
+    NOTIFICATION {
+        int id PK
+        int recipient_id FK
+        int work_item_id FK
+        int sprint_id FK
+        enum kind
+        string once_key UK "stops duplicate reminders"
+        timestamp created_at
+        timestamp read_at
+    }
+```
+
+### Rules the database enforces itself
+
+The rules module checks everything first. These constraints also protect the data when two people act at the same moment.
+
+| Rule | Constraint |
+|---|---|
+| One active Sprint per Project | Unique `project_id` on `SPRINT` where `state` is active |
+| One Product Owner and one Scrum Master per Project | Unique `project_id` and `role` on `MEMBERSHIP` where the role is one of those two and `removed_at` is null |
+| One Membership per person per Project | Unique `project_id` and `person_id` on `MEMBERSHIP` |
+| Keys are never reused | Unique `project_id` and `number` on `WORK_ITEM` |
+| Fields fit the type | Checks on `WORK_ITEM`, for example that a Task has a `story_id` and an Epic has no `sprint_id` |
+| Story Points are allowed values | Check that `story_points` is 1, 2, 3, 5, 8, or 13 |
+| A Timeline is in order | Check that `start_date` isn't after `due_date` |
+
+A database check can't look at another row. The rules module alone therefore checks that a Timeline fits its Sprint, that a Task's Timeline fits its Story, and that `epic_id` and `story_id` point to the right type in the same Project.
+
+An Epic's Status and a Task's Sprint aren't stored. They are worked out from the Stories.
+
+## How states change
+
+### Story and Bug
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "To Do" as todo
+    state "In Progress" as doing
+    state "In Review" as review
+    state "Done" as done
+
+    [*] --> todo
+    todo --> doing: Assignee starts
+    doing --> todo: Assignee puts it back
+    doing --> review: all Tasks are Done
+    review --> doing: Product Owner sends it back with a comment
+    review --> done: Product Owner accepts
+    done --> [*]
+```
+
+A Task uses the same Statuses, but its Assignee marks it Done and no Acceptance is needed. The Scrum Master can make any of the Assignee's moves. Blocked isn't a Status, so it doesn't appear here.
+
+### Sprint
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Planned" as planned
+    state "Active" as active
+    state "Closed" as closed
+
+    [*] --> planned
+    planned --> active: every Story and Bug has an Assignee and a Timeline, and no other Sprint is active
+    active --> closed: every unfinished item has a destination
+    closed --> [*]
+```
