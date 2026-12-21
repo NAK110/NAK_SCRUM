@@ -37,7 +37,7 @@ test("a Product Owner groups a Story in an Epic and reports a Bug with a Priorit
 
   await page.getByLabel("Type").selectOption("Story");
   await page.getByLabel("Title").fill("Reset my password");
-  await page.getByLabel("Epic", { exact: true }).selectOption({ label: "EPB-1 Account recovery" });
+  await page.getByRole("combobox", { name: "Epic", exact: true }).selectOption({ label: "EPB-1 Account recovery" });
   await page.getByRole("button", { name: "Create Story" }).click();
   await expect(page.getByRole("link", { name: "EPB-2" })).toBeVisible();
 
