@@ -158,6 +158,12 @@ export function ProjectPage({ projectId, isAdministrator }: { projectId: number;
         />
       )}
 
+      <p>
+        <Link to="/projects/$projectId/board" params={{ projectId: String(projectId) }} className="text-sm underline">
+          Open the Board
+        </Link>
+      </p>
+
       <SprintsSection projectId={projectId} />
 
       <BacklogSection projectId={projectId} />
