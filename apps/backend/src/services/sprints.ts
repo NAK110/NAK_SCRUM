@@ -3,6 +3,7 @@ import { UniqueViolation, type ProjectRow, type Repositories, type SprintRecord,
 import { createAdministratorAccess } from "./access";
 import { isActiveTeamMember } from "./assignments";
 import { placeInBacklog } from "./backlog-ranking";
+import { moveOnFromReview, removeBlockedMark } from "./leaving-sprint";
 import { createNotifier } from "./notifier";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
@@ -32,7 +33,34 @@ function incompleteItemsOf(row: SprintRow): IncompleteItem[] {
   });
 }
 
-function toSprint(row: SprintRow): Sprint {
+function closingOf(row: SprintRow): Sprint["closing"] {
+  if (row.state !== "closed" || !row.closedAt) return null;
+  const closed = row.results.flatMap((result) =>
+    result.workItem.type === "story" || result.workItem.type === "bug"
+      ? [
+          {
+            key: keyOf(result.workItem),
+            title: result.workItem.title,
+            type: result.workItem.type,
+            statusAtClose: result.statusAtClose,
+            storyPoints: result.storyPoints,
+            assignee: result.assignee,
+            destination: result.destination,
+            destinationSprint: result.destinationSprint,
+          },
+        ]
+      : [],
+  );
+  const finished = closed.filter((item) => item.statusAtClose === "done");
+  return {
+    closedAt: row.closedAt.toISOString(),
+    acceptedStoryPoints: finished.reduce((total, item) => total + (item.storyPoints ?? 0), 0),
+    finished,
+    unfinished: closed.filter((item) => item.statusAtClose !== "done"),
+  };
+}
+
+export function toSprint(row: SprintRow): Sprint {
   const items = row.workItems.flatMap((item) =>
     item.type === "story" || item.type === "bug"
       ? [
@@ -65,6 +93,7 @@ function toSprint(row: SprintRow): Sprint {
     state: row.state,
     totalStoryPoints: items.reduce((total, item) => total + (item.storyPoints ?? 0), 0),
     items,
+    closing: closingOf(row),
   };
 }
 
@@ -230,6 +259,9 @@ export function createSprintServices(repositories: Repositories): SprintServices
         await clearTimelines(workItems, tx, row, actor.id, now);
         await placeInBacklog(workItems, tx, project.id, row.id, null);
         if (sprint.state === "active") {
+          const leaving = { id: sprint.id, name: sprint.name };
+          await moveOnFromReview(repositories, tx, row, leaving, actor.id, now);
+          await removeBlockedMark(repositories, tx, row, leaving, actor.id, now);
           await workItems.addHistory(tx, [
             {
               workItemId: row.id,

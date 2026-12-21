@@ -212,6 +212,39 @@ describe("removing an item from an active Sprint", () => {
     ]);
   });
 
+  it("keeps the Status of an item taken out, except an item in In Review, which goes back to In Progress", async () => {
+    const people = await givenProject();
+    const { sprint, planned } = await givenActiveSprint(people);
+    const second = await givenReadyStory(people, "Second");
+    await rules.addToSprint(people.master, sprint.id, second.key, { now: clock.now(), assigneeId: people.dev.id, timeline: week });
+    await db.workItem.updateMany({ where: { number: 1 }, data: { status: "in_review" } });
+    await db.workItem.updateMany({ where: { number: 2 }, data: { status: "in_progress" } });
+
+    await rules.removeFromSprint(people.master, sprint.id, planned.key, clock.now());
+    await rules.removeFromSprint(people.master, sprint.id, second.key, clock.now());
+
+    expect(await rules.showWorkItem(people.dev, planned.key)).toMatchObject({ ok: true, value: { status: "in_progress", sprint: null } });
+    expect(await rules.showWorkItem(people.dev, second.key)).toMatchObject({ ok: true, value: { status: "in_progress", sprint: null } });
+    const history = await db.historyEvent.findMany({ where: { kind: "status_changed" }, include: { workItem: true } });
+    expect(history.map((event) => [event.workItem.number, event.oldValue, event.newValue])).toEqual([
+      [1, { status: "in_review", sprint: { id: sprint.id, name: "Sprint 1" } }, { status: "in_progress", sprint: { id: sprint.id, name: "Sprint 1" } }],
+    ]);
+  });
+
+  it("removes the Blocked mark of an item taken out and records who removed it", async () => {
+    const people = await givenProject();
+    const { sprint, planned } = await givenActiveSprint(people);
+    await rules.markBlocked(people.dev, planned.key, "Waiting for the API", clock.now());
+
+    await rules.removeFromSprint(people.master, sprint.id, planned.key, clock.now());
+
+    expect(await rules.showWorkItem(people.dev, planned.key)).toMatchObject({ ok: true, value: { blockedReason: null } });
+    const events = await db.historyEvent.findMany({ where: { kind: "unblocked" } });
+    expect(events.map((event) => [event.actorId, event.oldValue, event.newValue])).toEqual([
+      [people.master.id, { reason: "Waiting for the API", sprint: { id: sprint.id, name: "Sprint 1" } }, null],
+    ]);
+  });
+
   it("refuses a Done item and changes nothing", async () => {
     const people = await givenProject();
     const { sprint, planned } = await givenActiveSprint(people);

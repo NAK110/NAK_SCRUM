@@ -19,7 +19,7 @@ export type { MembershipRecord } from "./memberships";
 export type { MyWorkRow } from "./my-work";
 export type { NewNotificationRecord, NotificationRow } from "./notifications";
 export type { ProjectRow } from "./projects";
-export type { SprintItemRow, SprintRecord, SprintRow } from "./sprints";
+export type { NewSprintResult, SprintItemRow, SprintPastEnd, SprintRecord, SprintResultRow, SprintRow } from "./sprints";
 export type { AssignedRow, HistoryEventRecord, JsonValue, NewHistoryEvent, PersonName, SprintWindow, TimelineRecord, WorkItemRow } from "./work-items";
 export type { InvitationRecord, PersonChanges, PersonRecord, PersonRow } from "./people";
 

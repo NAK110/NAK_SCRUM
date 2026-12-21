@@ -5,3 +5,8 @@ export function endDateFor(startDate: string, sprintLengthDays: number): string 
   const start = new Date(`${startDate}T00:00:00.000Z`);
   return new Date(start.getTime() + (sprintLengthDays - 1) * dayInMilliseconds).toISOString().slice(0, 10);
 }
+
+// * Phnom Penh has no daylight saving and is always 7 hours ahead of UTC. The calendar day there decides whether a Sprint's end date has passed.
+export function phnomPenhDay(now: Date): string {
+  return new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}

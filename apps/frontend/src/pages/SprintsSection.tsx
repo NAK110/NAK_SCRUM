@@ -7,13 +7,15 @@ import { Button } from "@/components/ui/button";
 import { callApi, RefusalError, sprintsQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
 import { timelineText } from "@/pages/AssignmentSection";
+import { CloseSprintForm } from "@/pages/CloseSprintForm";
+import { ClosedSprintSummary } from "@/pages/ClosedSprintSummary";
 import { OrphanedWorkSection } from "@/pages/OrphanedWorkSection";
 import { ScopeChangeForm } from "@/pages/ScopeChangeForm";
 import { SprintForm } from "@/pages/SprintForm";
 
 const stateLabels: Record<Sprint["state"], string> = { planned: "Planned", active: "Active", closed: "Closed" };
 
-function SprintCard({ sprint, canPlan, projectId }: { sprint: Sprint; canPlan: boolean; projectId: number }) {
+function SprintCard({ sprint, canPlan, projectId, plannedSprints }: { sprint: Sprint; canPlan: boolean; projectId: number; plannedSprints: Sprint[] }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +88,9 @@ function SprintCard({ sprint, canPlan, projectId }: { sprint: Sprint; canPlan: b
       ) : (
         <p>Goal: {sprint.goal}</p>
       )}
-      {sprint.items.length === 0 ? (
+      {sprint.state === "closed" ? (
+        <ClosedSprintSummary sprint={sprint} />
+      ) : sprint.items.length === 0 ? (
         <p className="text-muted-foreground">No Stories or Bugs in this Sprint yet.</p>
       ) : (
         <ul aria-label={`Items in ${sprint.name}`} className="divide-y rounded-md border">
@@ -121,6 +125,7 @@ function SprintCard({ sprint, canPlan, projectId }: { sprint: Sprint; canPlan: b
         </ul>
       )}
       {canChangeScope && <ScopeChangeForm sprint={sprint} projectId={projectId} />}
+      {canChangeScope && <CloseSprintForm sprint={sprint} plannedSprints={plannedSprints} projectId={projectId} />}
     </li>
   );
 }
@@ -152,7 +157,13 @@ export function SprintsSection({ projectId }: { projectId: number }) {
       ) : (
         <ul aria-label="Sprints" className="divide-y rounded-md border">
           {data.sprints.map((sprint) => (
-            <SprintCard key={sprint.id} sprint={sprint} canPlan={data.canPlan} projectId={projectId} />
+            <SprintCard
+              key={sprint.id}
+              sprint={sprint}
+              canPlan={data.canPlan}
+              projectId={projectId}
+              plannedSprints={data.sprints.filter((candidate) => candidate.state === "planned")}
+            />
           ))}
         </ul>
       )}

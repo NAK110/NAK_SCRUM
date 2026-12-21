@@ -17,6 +17,7 @@ import { createMyWorkController } from "./my-work";
 import { createNotificationsController } from "./notifications";
 import { createPeopleController } from "./people";
 import { createProjectsController } from "./projects";
+import { createSprintClosingController } from "./sprint-closing";
 import { createSprintsController } from "./sprints";
 import { createStoriesController } from "./stories";
 
@@ -39,6 +40,7 @@ export function createControllers({ config, services, auth }: ControllerDependen
     assignments: createAssignmentsController(services),
     board: createBoardController(services),
     acceptance: createAcceptanceController(services),
+    sprintClosing: createSprintClosingController(services),
     blocked: createBlockedController(services),
     myWork: createMyWorkController(services),
     notifications: createNotificationsController(services),
@@ -58,6 +60,7 @@ export type SprintsController = Controllers["sprints"];
 export type AssignmentsController = Controllers["assignments"];
 export type BoardController = Controllers["board"];
 export type AcceptanceController = Controllers["acceptance"];
+export type SprintClosingController = Controllers["sprintClosing"];
 export type BlockedController = Controllers["blocked"];
 export type MyWorkController = Controllers["myWork"];
 export type NotificationsController = Controllers["notifications"];

@@ -14,6 +14,7 @@ import { createNotificationServices, type NotificationServices } from "./notific
 import { createOrphanedWorkServices, type OrphanedWorkServices } from "./orphaned-work";
 import { createPeopleServices, type PeopleServices } from "./people";
 import { createProjectServices, type ProjectServices } from "./projects";
+import { createSprintClosingServices, type SprintClosingServices } from "./sprint-closing";
 import { createSprintServices, type SprintServices } from "./sprints";
 import { createStoryPointServices, type StoryPointServices } from "./story-points";
 import { createStoryServices, type StoryServices } from "./stories";
@@ -34,7 +35,7 @@ export type SignInInput = {
   emailVerified: boolean;
 };
 
-export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & AssignmentServices & SprintServices & OrphanedWorkServices & BacklogRankingServices & BoardServices & AcceptanceServices & BlockedServices & MyWorkServices & NotificationServices & {
+export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & AssignmentServices & SprintServices & OrphanedWorkServices & BacklogRankingServices & BoardServices & AcceptanceServices & SprintClosingServices & BlockedServices & MyWorkServices & NotificationServices & {
   signIn(input: SignInInput, now: Date): Promise<Result<Person>>;
   identify(authUserId: string, now: Date): Promise<Result<Person>>;
 };
@@ -58,6 +59,7 @@ export function createServices({ repositories, firstAdminEmail }: ServicesOption
     ...createArchiveServices(repositories),
     ...createBoardServices(repositories),
     ...createAcceptanceServices(repositories),
+    ...createSprintClosingServices(repositories),
     ...createBlockedServices(repositories),
     ...createMyWorkServices(repositories),
     ...createNotificationServices(repositories),

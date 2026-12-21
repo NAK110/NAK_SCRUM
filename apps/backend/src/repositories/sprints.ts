@@ -25,7 +25,28 @@ export type SprintRecord = {
   state: SprintState;
 };
 
-export type SprintRow = SprintRecord & { workItems: SprintItemRow[] };
+export type SprintResultRow = {
+  statusAtClose: WorkItemStatus;
+  storyPoints: number | null;
+  destination: "none" | "sprint" | "backlog";
+  destinationSprint: { id: number; name: string } | null;
+  assignee: PersonName | null;
+  workItem: { number: number; title: string; type: "epic" | "story" | "bug" | "task"; project: { key: string } };
+};
+
+export type SprintRow = SprintRecord & { closedAt: Date | null; workItems: SprintItemRow[]; results: SprintResultRow[] };
+
+export type NewSprintResult = {
+  sprintId: number;
+  workItemId: number;
+  statusAtClose: WorkItemStatus;
+  storyPoints: number | null;
+  assigneeId: number | null;
+  destination: SprintResultRow["destination"];
+  destinationSprintId: number | null;
+};
+
+export type SprintPastEnd = { id: number; projectId: number; name: string; endDate: string; scrumMasterId: number | null };
 
 // * A Sprint's dates are calendar dates with no time zone, so they travel as YYYY-MM-DD text and never as a Date.
 const toDate = (day: string) => new Date(`${day}T00:00:00.000Z`);
@@ -37,6 +58,17 @@ const timelineOf = (row: { startDate: Date | null; dueDate: Date | null }): Time
   row.startDate && row.dueDate ? { startDate: toDay(row.startDate), dueDate: toDay(row.dueDate) } : null;
 
 const withItems = {
+  results: {
+    orderBy: { workItem: { number: "asc" as const } },
+    select: {
+      statusAtClose: true,
+      storyPoints: true,
+      destination: true,
+      destinationSprint: { select: { id: true, name: true } },
+      assignee: assigneeSelect,
+      workItem: { select: { number: true, title: true, type: true, project: { select: { key: true } } } },
+    },
+  },
   workItems: {
     where: { archivedAt: null, type: { in: ["story" as const, "bug" as const] } },
     orderBy: { backlogRank: "asc" as const },
@@ -63,7 +95,7 @@ const withItems = {
 type Dated = { startDate: Date | null; dueDate: Date | null };
 type StoredTask = Omit<SprintItemRow["tasks"][number], "timeline"> & Dated;
 type StoredItem = Omit<SprintItemRow, "timeline" | "tasks"> & Dated & { tasks: StoredTask[] };
-type StoredSprint = Omit<SprintRecord, "startDate" | "endDate"> & { startDate: Date; endDate: Date };
+type StoredSprint = Omit<SprintRecord, "startDate" | "endDate"> & { startDate: Date; endDate: Date; closedAt: Date | null };
 
 const toRecord = <T extends StoredSprint>(row: T) => ({ ...row, startDate: toDay(row.startDate), endDate: toDay(row.endDate) });
 
@@ -73,9 +105,10 @@ const toItem = (item: StoredItem): SprintItemRow => ({
   tasks: item.tasks.map((task) => ({ ...task, timeline: timelineOf(task) })),
 });
 
-const toRow = ({ workItems, ...sprint }: StoredSprint & { workItems: StoredItem[] }): SprintRow => ({
+const toRow = ({ workItems, results, ...sprint }: StoredSprint & { workItems: StoredItem[]; results: SprintResultRow[] }): SprintRow => ({
   ...toRecord(sprint),
   workItems: workItems.map(toItem),
+  results,
 });
 
 export type SprintDates = { startDate: string; endDate: string };
@@ -101,6 +134,34 @@ export const sprintsRepository = {
 
   async start(tx: Tx, id: number, startedAt: Date): Promise<void> {
     await tx.sprint.update({ where: { id }, data: { state: "active", startedAt } });
+  },
+
+  async close(tx: Tx, id: number, closedAt: Date): Promise<void> {
+    await tx.sprint.update({ where: { id }, data: { state: "closed", closedAt } });
+  },
+
+  async saveResults(tx: Tx, results: NewSprintResult[]): Promise<void> {
+    await tx.sprintResult.createMany({ data: results });
+  },
+
+  // * `today` is a Phnom Penh calendar day written YYYY-MM-DD. A Sprint is past its end date from the day after `endDate`.
+  async listActivePastEnd(tx: Tx, today: string): Promise<SprintPastEnd[]> {
+    const rows = await tx.sprint.findMany({
+      where: { state: "active", endDate: { lt: toDate(today) } },
+      orderBy: { id: "asc" },
+      select: {
+        id: true,
+        projectId: true,
+        name: true,
+        endDate: true,
+        project: { select: { memberships: { where: { role: "scrum_master", removedAt: null }, select: { personId: true } } } },
+      },
+    });
+    return rows.map(({ project, endDate, ...sprint }) => ({
+      ...sprint,
+      endDate: toDay(endDate),
+      scrumMasterId: project.memberships[0]?.personId ?? null,
+    }));
   },
 
   async hasActive(tx: Tx, projectId: number): Promise<boolean> {

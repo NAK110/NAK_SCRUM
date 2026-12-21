@@ -126,6 +126,8 @@ export const RefusalDetailsSchema = z.object({
   conflicts: z.array(z.string()).optional(),
   // * `openTasks` lists the Tasks that stop a Story from entering In Review.
   openTasks: z.array(z.object({ key: z.string(), title: z.string() })).optional(),
+  // * `unplaced` lists the unfinished items that still need a destination before the Sprint can close.
+  unplaced: z.array(z.object({ key: z.string(), title: z.string() })).optional(),
 });
 export type RefusalDetails = z.infer<typeof RefusalDetailsSchema>;
 
@@ -147,6 +149,7 @@ export const HistoryKindSchema = z.enum([
   "scope_removed",
   "archived",
   "status_changed",
+  "carried_over",
   "blocked",
   "unblocked",
 ]);
@@ -347,6 +350,39 @@ export const SprintItemSchema = z.object({
 });
 export type SprintItem = z.infer<typeof SprintItemSchema>;
 
+// * Where an unfinished item went when its Sprint closed. A Done item has destination "none" and stays in the Sprint it was accepted in.
+export const SprintDestinationSchema = z.enum(["none", "sprint", "backlog"]);
+export type SprintDestinationKind = z.infer<typeof SprintDestinationSchema>;
+
+// * One item as it was when its Sprint closed. `statusAtClose`, `storyPoints`, and `assignee` do not change when the item later moves on.
+export const ClosedSprintItemSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  type: z.enum(["story", "bug"]),
+  statusAtClose: WorkItemStatusSchema,
+  storyPoints: z.number().int().nullable(),
+  assignee: PersonRefSchema.nullable(),
+  destination: SprintDestinationSchema,
+  destinationSprint: SprintReferenceSchema.nullable(),
+});
+export type ClosedSprintItem = z.infer<typeof ClosedSprintItemSchema>;
+
+// * `acceptedStoryPoints` adds up the finished items only. An unfinished Story counts zero here and its full points count in the Sprint that accepts it.
+export const SprintClosingSchema = z.object({
+  closedAt: z.iso.datetime(),
+  acceptedStoryPoints: z.number().int(),
+  finished: z.array(ClosedSprintItemSchema),
+  unfinished: z.array(ClosedSprintItemSchema),
+});
+export type SprintClosing = z.infer<typeof SprintClosingSchema>;
+
+// * `sprintId` is the planned Sprint that takes the item, or null to send it to the top of the Backlog.
+export const SprintDestinationChoiceSchema = z.object({ key: z.string(), sprintId: z.number().int().nullable() });
+export type SprintDestinationChoice = z.infer<typeof SprintDestinationChoiceSchema>;
+
+export const CloseSprintBodySchema = z.object({ destinations: z.array(SprintDestinationChoiceSchema).max(500) });
+export type CloseSprintInput = z.infer<typeof CloseSprintBodySchema>;
+
 export const SprintSchema = SprintContentSchema.extend({
   id: z.number().int(),
   projectId: z.number().int(),
@@ -354,6 +390,8 @@ export const SprintSchema = SprintContentSchema.extend({
   endDate: z.iso.date(),
   totalStoryPoints: z.number().int(),
   items: z.array(SprintItemSchema),
+  // * Null until the Sprint closes.
+  closing: SprintClosingSchema.nullable(),
 });
 export type Sprint = z.infer<typeof SprintSchema>;
 
@@ -541,6 +579,7 @@ export const apiContract = {
   addToSprint: post("/api/sprints/:id/items", AddToSprintBodySchema, SprintSchema),
   removeFromSprint: post("/api/sprints/:id/items/remove", SprintItemBodySchema, SprintSchema),
   startSprint: post("/api/sprints/:id/start", NothingSchema, SprintSchema),
+  closeSprint: post("/api/sprints/:id/close", CloseSprintBodySchema, SprintSchema),
   listOrphanedWork: get("/api/projects/:id/orphaned-work", OrphanedWorkSchema),
   showBoard: get("/api/projects/:id/board", BoardSchema),
   moveWorkItem: post("/api/work-items/:id/status", MoveWorkItemBodySchema, BoardCardSchema),

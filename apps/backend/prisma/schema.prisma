@@ -25,6 +25,7 @@ model Person {
   mentions              Mention[]
   notificationsReceived Notification[] @relation("recipient")
   notificationsCaused   Notification[] @relation("notificationActor")
+  sprintResults         SprintResult[]
 
   @@map("person")
 }
@@ -99,10 +100,20 @@ model Sprint {
   closedAt      DateTime?      @map("closed_at")
   workItems     WorkItem[]
   historyEvents HistoryEvent[]
+  results       SprintResult[] @relation("closed")
+  carriedIn     SprintResult[] @relation("destination")
   notifications Notification[]
 
   @@index([projectId])
   @@map("sprint")
+}
+
+enum SprintDestination {
+  none
+  sprint
+  backlog
+
+  @@map("sprint_destination")
 }
 
 enum WorkItemType {
@@ -138,6 +149,7 @@ enum HistoryEventKind {
   scope_removed
   archived
   status_changed
+  carried_over
   blocked
   unblocked
 
@@ -190,6 +202,7 @@ model WorkItem {
   acceptanceCriteria AcceptanceCriterion[]
   historyEvents      HistoryEvent[]
   comments           Comment[]
+  sprintResults      SprintResult[]
   notifications      Notification[]
 
   @@unique([projectId, number])
@@ -199,6 +212,24 @@ model WorkItem {
   @@index([sprintId])
   @@index([assigneeId])
   @@map("work_item")
+}
+
+model SprintResult {
+  sprintId            Int               @map("sprint_id")
+  sprint              Sprint            @relation("closed", fields: [sprintId], references: [id], onDelete: Restrict)
+  workItemId          Int               @map("work_item_id")
+  workItem            WorkItem          @relation(fields: [workItemId], references: [id], onDelete: Restrict)
+  statusAtClose       WorkItemStatus    @map("status_at_close")
+  storyPoints         Int?              @map("story_points")
+  assigneeId          Int?              @map("assignee_id")
+  assignee            Person?           @relation(fields: [assigneeId], references: [id], onDelete: Restrict)
+  destination         SprintDestination
+  destinationSprintId Int?              @map("destination_sprint_id")
+  destinationSprint   Sprint?           @relation("destination", fields: [destinationSprintId], references: [id], onDelete: Restrict)
+
+  @@id([sprintId, workItemId])
+  @@index([workItemId])
+  @@map("sprint_result")
 }
 
 model AcceptanceCriterion {
