@@ -124,8 +124,8 @@ describe("moving Ready items into a planned Sprint", () => {
     const bug = await givenReadyBug(people, 3);
     const left = await givenReadyStory(people, 8, "Stays behind");
 
-    const withStory = await rules.addToSprint(people.master, sprint.id, story.key);
-    const withBoth = await rules.addToSprint(people.master, sprint.id, bug.key);
+    const withStory = await rules.addToSprint(people.master, sprint.id, story.key, { now: clock.now() });
+    const withBoth = await rules.addToSprint(people.master, sprint.id, bug.key, { now: clock.now() });
 
     expect(withStory).toMatchObject({ ok: true, value: { totalStoryPoints: 5, items: [{ key: story.key, type: "story" }] } });
     expect(withBoth).toMatchObject({
@@ -140,7 +140,7 @@ describe("moving Ready items into a planned Sprint", () => {
   it("shows the planned Sprint's total in the list too", async () => {
     const people = await givenProject();
     const sprint = await givenSprint(people);
-    await rules.addToSprint(people.master, sprint.id, (await givenReadyStory(people, 13)).key);
+    await rules.addToSprint(people.master, sprint.id, (await givenReadyStory(people, 13)).key, { now: clock.now() });
 
     const listed = await rules.listSprints(people.dev, people.project.id);
 
@@ -154,12 +154,12 @@ describe("moving Ready items into a planned Sprint", () => {
     const bug = await rules.createBug(people.dev, people.project.id, { title: "No steps", description: "", stepsToReproduce: "" }, clock.now());
     if (!bare.ok || !bug.ok) throw new Error("setup failed");
 
-    expect(await rules.addToSprint(people.master, sprint.id, bare.value.key)).toEqual({
+    expect(await rules.addToSprint(people.master, sprint.id, bare.value.key, { now: clock.now() })).toEqual({
       ok: false,
       refusal: "ItemNotReady",
       details: { missing: ["description", "acceptance_criteria", "story_points"] },
     });
-    expect(await rules.addToSprint(people.master, sprint.id, bug.value.key)).toEqual({
+    expect(await rules.addToSprint(people.master, sprint.id, bug.value.key, { now: clock.now() })).toEqual({
       ok: false,
       refusal: "ItemNotReady",
       details: { missing: ["steps_to_reproduce", "story_points"] },
@@ -171,7 +171,7 @@ describe("moving Ready items into a planned Sprint", () => {
     const people = await givenProject();
     const sprint = await givenSprint(people);
     const story = await givenReadyStory(people);
-    const add = (actor: People["owner"]) => rules.addToSprint(actor, sprint.id, story.key);
+    const add = (actor: People["owner"]) => rules.addToSprint(actor, sprint.id, story.key, { now: clock.now() });
 
     expect(await add(people.owner)).toEqual({ ok: false, refusal: "NotScrumMaster" });
     expect(await add(people.dev)).toEqual({ ok: false, refusal: "NotScrumMaster" });
@@ -193,14 +193,14 @@ describe("moving Ready items into a planned Sprint", () => {
     const foreign = await rules.createBug(people.master, other.value.id, { title: "Elsewhere", description: "", stepsToReproduce: "x" }, clock.now());
     if (!foreign.ok) throw new Error("setup failed");
     await rules.setStoryPoints(people.master, foreign.value.key, 2, clock.now());
-    const add = (key: string) => rules.addToSprint(people.master, sprint.id, key);
+    const add = (key: string) => rules.addToSprint(people.master, sprint.id, key, { now: clock.now() });
 
     expect(await add(epic.value.key)).toEqual({ ok: false, refusal: "OnlyStoriesAndBugsInSprints" });
     expect(await add(task.value.key)).toEqual({ ok: false, refusal: "OnlyStoriesAndBugsInSprints" });
     expect(await add(archived.key)).toEqual({ ok: false, refusal: "ItemArchived" });
     expect(await add("NAK-99")).toEqual({ ok: false, refusal: "NotFound" });
     expect(await add(foreign.value.key)).toEqual({ ok: false, refusal: "NotFound" });
-    expect(await rules.addToSprint(people.master, 9999, story.key)).toEqual({ ok: false, refusal: "NotFound" });
+    expect(await rules.addToSprint(people.master, 9999, story.key, { now: clock.now() })).toEqual({ ok: false, refusal: "NotFound" });
   });
 
   it("moves an item from one planned Sprint to another, and ignores a repeat", async () => {
@@ -209,9 +209,9 @@ describe("moving Ready items into a planned Sprint", () => {
     const second = await givenSprint(people, { name: "Sprint 2", startDate: "2026-03-16" });
     const story = await givenReadyStory(people, 5);
 
-    await rules.addToSprint(people.master, first.id, story.key);
-    await rules.addToSprint(people.master, first.id, story.key);
-    const moved = await rules.addToSprint(people.master, second.id, story.key);
+    await rules.addToSprint(people.master, first.id, story.key, { now: clock.now() });
+    await rules.addToSprint(people.master, first.id, story.key, { now: clock.now() });
+    const moved = await rules.addToSprint(people.master, second.id, story.key, { now: clock.now() });
     const listed = await rules.listSprints(people.dev, people.project.id);
 
     expect(moved).toMatchObject({ ok: true, value: { id: second.id, totalStoryPoints: 5 } });
@@ -229,7 +229,7 @@ describe("moving an item out of a Sprint", () => {
     const moved = await givenReadyStory(people, 5, "Moves");
     const first = await givenReadyStory(people, 2, "First");
     const second = await givenReadyBug(people, 1);
-    await rules.addToSprint(people.master, sprint.id, moved.key);
+    await rules.addToSprint(people.master, sprint.id, moved.key, { now: clock.now() });
     expect(await backlogKeys(people)).toEqual([first.key, second.key]);
 
     const removed = await rules.removeFromSprint(people.master, sprint.id, moved.key, clock.now());
@@ -246,7 +246,7 @@ describe("moving an item out of a Sprint", () => {
     const b = await givenReadyStory(people, 1, "B");
     const c = await givenReadyStory(people, 1, "C");
     await rules.rankBacklogItem(people.owner, c.key, null);
-    await rules.addToSprint(people.master, sprint.id, b.key);
+    await rules.addToSprint(people.master, sprint.id, b.key, { now: clock.now() });
 
     await rules.removeFromSprint(people.master, sprint.id, b.key, clock.now());
     const ranked = await rules.rankBacklogItem(people.owner, a.key, null);
@@ -260,7 +260,7 @@ describe("moving an item out of a Sprint", () => {
     const sprint = await givenSprint(people);
     const other = await givenSprint(people, { name: "Sprint 2", startDate: "2026-03-16" });
     const story = await givenReadyStory(people);
-    await rules.addToSprint(people.master, other.id, story.key);
+    await rules.addToSprint(people.master, other.id, story.key, { now: clock.now() });
 
     expect(await rules.removeFromSprint(people.master, sprint.id, story.key, clock.now())).toEqual({ ok: false, refusal: "ItemNotInSprint" });
     expect(await rules.removeFromSprint(people.owner, other.id, story.key, clock.now())).toEqual({ ok: false, refusal: "NotScrumMaster" });
@@ -279,7 +279,7 @@ describe("Tasks and the Sprint of their Story", () => {
     const early = await rules.createTask(people.master, story.key, { title: "Early", description: "" }, clock.now());
     if (!early.ok) throw new Error("setup failed");
 
-    const planned = await rules.addToSprint(people.master, sprint.id, story.key);
+    const planned = await rules.addToSprint(people.master, sprint.id, story.key, { now: clock.now() });
     const late = await rules.createTask(people.dev, story.key, { title: "Late", description: "" }, clock.now());
     if (!late.ok) throw new Error("setup failed");
 
@@ -302,7 +302,7 @@ describe("Tasks and the Sprint of their Story", () => {
     const story = await givenReadyStory(people);
     await rules.createTask(people.master, story.key, { title: "T", description: "" }, clock.now());
 
-    const planned = await rules.addToSprint(people.master, sprint.id, story.key);
+    const planned = await rules.addToSprint(people.master, sprint.id, story.key, { now: clock.now() });
 
     expect(planned.ok && planned.value.items.map((item) => item.key)).toEqual([story.key]);
   });
@@ -339,13 +339,13 @@ describe("a Sprint that is not planned", () => {
     const sprint = await givenSprint(people);
     const story = await givenReadyStory(people);
     const inside = await givenReadyStory(people, 2, "Inside");
-    await rules.addToSprint(people.master, sprint.id, inside.key);
+    await rules.addToSprint(people.master, sprint.id, inside.key, { now: clock.now() });
     const other = await givenSprint(people, { name: "Sprint 2", startDate: "2026-03-16" });
     await db.sprint.update({ where: { id: sprint.id }, data: { state: "active" } });
 
     expect(await rules.editSprint(people.master, sprint.id, sprintContent)).toEqual({ ok: false, refusal: "SprintNotPlanned" });
-    expect(await rules.addToSprint(people.master, sprint.id, story.key)).toMatchObject({ ok: false, refusal: "AssignmentRequired" });
-    expect(await rules.addToSprint(people.master, other.id, inside.key)).toEqual({ ok: false, refusal: "SprintNotPlanned" });
+    expect(await rules.addToSprint(people.master, sprint.id, story.key, { now: clock.now() })).toMatchObject({ ok: false, refusal: "AssignmentRequired" });
+    expect(await rules.addToSprint(people.master, other.id, inside.key, { now: clock.now() })).toEqual({ ok: false, refusal: "SprintNotPlanned" });
   });
 });
 
@@ -357,8 +357,8 @@ describe("the archive and the Sprint", () => {
     const bug = await givenReadyBug(people);
     const task = await rules.createTask(people.master, story.key, { title: "T", description: "" }, clock.now());
     if (!task.ok) throw new Error("setup failed");
-    await rules.addToSprint(people.master, sprint.id, story.key);
-    await rules.addToSprint(people.master, sprint.id, bug.key);
+    await rules.addToSprint(people.master, sprint.id, story.key, { now: clock.now() });
+    await rules.addToSprint(people.master, sprint.id, bug.key, { now: clock.now() });
 
     expect(await rules.archiveWorkItem(people.owner, story.key, clock.now())).toEqual({ ok: false, refusal: "ItemInSprint" });
     expect(await rules.archiveWorkItem(people.owner, bug.key, clock.now())).toEqual({ ok: false, refusal: "ItemInSprint" });
@@ -374,7 +374,7 @@ describe("the archive and the Sprint", () => {
     const sprint = await givenSprint(people);
     const story = await givenReadyStory(people);
     const other = await givenReadyStory(people, 2, "Other");
-    await rules.addToSprint(people.master, sprint.id, story.key);
+    await rules.addToSprint(people.master, sprint.id, story.key, { now: clock.now() });
 
     expect(await rules.rankBacklogItem(people.owner, story.key, null)).toEqual({ ok: false, refusal: "ItemInSprint" });
     expect(await rules.rankBacklogItem(people.owner, other.key, story.key)).toEqual({ ok: false, refusal: "NotFound" });

@@ -65,7 +65,7 @@ describe("starting a Sprint", () => {
     const story = await givenPlannedStory(people, sprint.id, "A Story");
     await givenTask(people, story.key);
     const bug = await givenReadyBug(people);
-    await rules.addToSprint(people.master, sprint.id, bug.key);
+    await rules.addToSprint(people.master, sprint.id, bug.key, { now: clock.now() });
     await rules.assignWorkItem(people.master, bug.key, people.tester.id, clock.now());
     await rules.setTimeline(people.master, bug.key, timeline("2026-03-09", "2026-03-10"), clock.now());
 
@@ -93,7 +93,7 @@ describe("starting a Sprint", () => {
     const noTimeline = await givenStoryInSprint(people, sprint.id, "No Timeline");
     await rules.assignWorkItem(people.master, noTimeline.key, people.dev.id, clock.now());
     const neither = await givenReadyBug(people);
-    await rules.addToSprint(people.master, sprint.id, neither.key);
+    await rules.addToSprint(people.master, sprint.id, neither.key, { now: clock.now() });
 
     const started = await rules.startSprint(people.master, sprint.id, clock.now());
 
@@ -198,7 +198,7 @@ describe("planning around a start", () => {
 
     const [started, added] = await Promise.all([
       rules.startSprint(people.master, sprint.id, clock.now()),
-      rules.addToSprint(people.master, sprint.id, extra.key),
+      rules.addToSprint(people.master, sprint.id, extra.key, { now: clock.now() }),
     ]);
 
     expect(started.ok && added.ok).toBe(false);

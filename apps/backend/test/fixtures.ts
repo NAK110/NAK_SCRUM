@@ -62,7 +62,7 @@ export async function givenTask(people: People, storyKey: string, title = "Send 
 
 export async function givenStoryInSprint(people: People, sprintId: number, title?: string) {
   const story = await givenReadyStory(people, title);
-  const added = await rules.addToSprint(people.master, sprintId, story.key);
+  const added = await rules.addToSprint(people.master, sprintId, story.key, { now: new Date("2026-03-01T01:00:00.000Z") });
   if (!added.ok) throw new Error(`could not plan the Story: ${added.refusal}`);
   return story;
 }

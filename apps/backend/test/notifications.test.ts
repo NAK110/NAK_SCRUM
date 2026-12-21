@@ -55,7 +55,7 @@ describe("the notification list", () => {
     const people = await givenProject();
     const first = await givenReadyStory(people, "Reset my password");
     const second = await givenReadyStory(people, "Change my email");
-    await rules.addToSprint(people.master, (await givenPlannedSprint(people)).id, first.key);
+    await rules.addToSprint(people.master, (await givenPlannedSprint(people)).id, first.key, { now: clock.now() });
 
     await given("assign", rules.assignWorkItem(people.master, first.key, people.dev.id, clock.now()));
     await given("assign", rules.assignWorkItem(people.master, second.key, people.dev.id, clock.now()));

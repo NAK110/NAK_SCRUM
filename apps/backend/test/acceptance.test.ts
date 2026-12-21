@@ -70,7 +70,7 @@ describe("accepting a Story or Bug", () => {
     const people = await givenProject();
     const sprint = await givenPlannedSprint(people);
     const bug = await givenReadyBug(people);
-    await given("plan the Bug", rules.addToSprint(people.master, sprint.id, bug.key));
+    await given("plan the Bug", rules.addToSprint(people.master, sprint.id, bug.key, { now: clock.now() }));
     await givenActiveSprintWith(people, [bug.key], sprint.id);
     await rules.moveWorkItem(people.dev, bug.key, "in_progress", clock.now());
     await rules.moveWorkItem(people.dev, bug.key, "in_review", clock.now());
@@ -253,7 +253,7 @@ describe("an Epic's progress", () => {
       ),
     );
     await given("estimate", rules.setStoryPoints(people.master, story.key, 5, clock.now()));
-    await given("plan", rules.addToSprint(people.master, sprint.id, story.key));
+    await given("plan", rules.addToSprint(people.master, sprint.id, story.key, { now: clock.now() }));
     await givenActiveSprintWith(people, [story.key], sprint.id);
     await rules.moveWorkItem(people.dev, story.key, "in_progress", clock.now());
     await rules.moveWorkItem(people.dev, story.key, "in_review", clock.now());

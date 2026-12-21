@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { findDatabaseAccessViolations } from "./support/database-access";
+import { sourceFilesIn } from "./support/imports";
 import { findLayerViolations } from "./support/layers";
 
 const srcDir = fileURLToPath(new URL("../src", import.meta.url));
@@ -104,5 +105,15 @@ describe("layers", () => {
       "routes/api.ts -> config",
       "services/people.ts -> config",
     ]);
+  });
+});
+
+describe("the clock", () => {
+  it("is read by the controllers and the jobs, and never by a service", () => {
+    const readers = sourceFilesIn(srcDir).filter(
+      (file) => file.startsWith("services/") && /new Date\(\)|Date\.now\(\)/.test(readFileSync(join(srcDir, file), "utf8")),
+    );
+
+    expect(readers).toEqual([]);
   });
 });

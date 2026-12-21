@@ -38,7 +38,7 @@ async function givenSecondProject(people: People) {
   await rules.setStoryPoints(people.master, story.value.key, 3, clock.now());
   const sprint = await rules.createSprint(people.master, created.value.id, { name: "Other sprint", goal: "Reports", startDate: "2026-03-02" });
   if (!sprint.ok) throw new Error(sprint.refusal);
-  await rules.addToSprint(people.master, sprint.value.id, story.value.key);
+  await rules.addToSprint(people.master, sprint.value.id, story.value.key, { now: clock.now() });
   await plan(people, story.value.key, people.dev, "2026-03-04");
   await startSprint(people, sprint.value.id);
   return { project: created.value, story: story.value };
@@ -118,7 +118,7 @@ describe("My Work", () => {
   it("leaves out a Project the person has left", async () => {
     const people = await givenProject();
     await givenSecondProject(people);
-    await rules.removeTeamMember(people.master, people.project.id, people.dev.id);
+    await rules.removeTeamMember(people.master, people.project.id, people.dev.id, clock.now());
 
     expect((await myWork(people.dev)).map((item) => item.project.key)).toEqual(["OTH"]);
   });

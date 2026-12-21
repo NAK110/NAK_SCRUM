@@ -87,7 +87,7 @@ describe("adding an item to an active Sprint", () => {
     });
     expect(await add({ assigneeId: people.dev.id })).toMatchObject({ refusal: "AssignmentRequired", details: { incomplete: [{ missing: ["timeline"] }] } });
     expect(await add({ timeline: week })).toMatchObject({ refusal: "AssignmentRequired", details: { incomplete: [{ missing: ["assignee"] }] } });
-    expect(await rules.addToSprint(people.master, sprint.id, urgent.key)).toMatchObject({ refusal: "AssignmentRequired" });
+    expect(await rules.addToSprint(people.master, sprint.id, urgent.key, { now: clock.now() })).toMatchObject({ refusal: "AssignmentRequired" });
     expect(await scopeEventsOf(sprint.id)).toEqual([]);
     expect(await rules.showWorkItem(people.dev, urgent.key)).toMatchObject({ ok: true, value: { sprint: null, assignee: null } });
   });
@@ -299,7 +299,7 @@ describe("open items whose Assignee left", () => {
     const task = await givenTask(people, byTester.key);
     await rules.assignWorkItem(people.master, task.key, people.dev.id, clock.now());
     await rules.startSprint(people.master, sprint.id, clock.now());
-    await rules.removeTeamMember(people.master, people.project.id, people.tester.id);
+    await rules.removeTeamMember(people.master, people.project.id, people.tester.id, clock.now());
     await rules.deactivatePerson(people.admin, people.dev.id, clock.now());
 
     const listed = await rules.listOrphanedWork(people.master, people.project.id);

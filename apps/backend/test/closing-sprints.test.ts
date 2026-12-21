@@ -197,8 +197,8 @@ describe("closing a Sprint", () => {
     const people = await givenProject();
     const { sprint, next, inReview } = await givenSprintReadyToClose(people);
     await given("close", rules.closeSprint(people.master, sprint.id, [toNext(inReview.key, next.id), toBacklog("NAK-3"), toBacklog("NAK-4")], clock.now()));
-    await given("plan", rules.addToSprint(people.master, next.id, "NAK-3"));
-    await given("plan", rules.addToSprint(people.master, next.id, "NAK-4"));
+    await given("plan", rules.addToSprint(people.master, next.id, "NAK-3", { now: clock.now() }));
+    await given("plan", rules.addToSprint(people.master, next.id, "NAK-4", { now: clock.now() }));
     for (const key of [inReview.key, "NAK-3", "NAK-4"]) await assign(people, key, people.dev, { startDate: "2026-03-16", dueDate: "2026-03-20" });
     await given("start the next Sprint", rules.startSprint(people.master, next.id, clock.now()));
     await move(people, inReview.key, "in_review");
@@ -247,7 +247,7 @@ describe("closing a Sprint", () => {
     const people = await givenProject();
     const sprint = await givenPlannedSprint(people);
     const bug = await givenReadyBug(people);
-    await given("plan", rules.addToSprint(people.master, sprint.id, bug.key));
+    await given("plan", rules.addToSprint(people.master, sprint.id, bug.key, { now: clock.now() }));
     await assign(people, bug.key, people.tester);
     await given("start", rules.startSprint(people.master, sprint.id, clock.now()));
 

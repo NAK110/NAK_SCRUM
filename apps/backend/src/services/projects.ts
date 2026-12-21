@@ -19,7 +19,7 @@ export type ProjectServices = {
   replaceProductOwner(actor: Actor, projectId: number, personId: number): Promise<Result<Project>>;
   replaceScrumMaster(actor: Actor, projectId: number, personId: number): Promise<Result<Project>>;
   addTeamMember(actor: Actor, projectId: number, personId: number): Promise<Result<Project>>;
-  removeTeamMember(actor: Actor, projectId: number, personId: number): Promise<Result<Project>>;
+  removeTeamMember(actor: Actor, projectId: number, personId: number, now: Date): Promise<Result<Project>>;
 };
 
 type Leader = Exclude<MembershipRole, "team_member">;
@@ -170,13 +170,13 @@ export function createProjectServices(repositories: Repositories): ProjectServic
       );
     },
 
-    removeTeamMember: (actor, projectId, personId) =>
+    removeTeamMember: (actor, projectId, personId, now) =>
       asScrumMaster(actor, projectId, async (tx) => {
         const existing = await memberships.findByPerson(tx, projectId, personId);
         if (!existing || existing.removedAt) return refuse("NotFound");
         if (existing.role !== "team_member") return refuse("NotTeamMember");
 
-        await memberships.update(tx, existing.id, { removedAt: new Date() });
+        await memberships.update(tx, existing.id, { removedAt: now });
         return reload(tx, projectId, actor.id);
       }),
   };

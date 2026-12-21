@@ -45,6 +45,6 @@ export function createProjectsController(services: Services) {
     replaceProductOwner: changeWithPerson(apiContract.replaceProductOwner, services.replaceProductOwner),
     replaceScrumMaster: changeWithPerson(apiContract.replaceScrumMaster, services.replaceScrumMaster),
     addTeamMember: changeWithPerson(apiContract.addTeamMember, services.addTeamMember),
-    removeTeamMember: changeWithPerson(apiContract.removeTeamMember, services.removeTeamMember),
+    removeTeamMember: changeWithPerson(apiContract.removeTeamMember, (actor, id, personId) => services.removeTeamMember(actor, id, personId, new Date())),
   };
 }

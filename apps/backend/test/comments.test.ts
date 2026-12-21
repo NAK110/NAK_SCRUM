@@ -176,7 +176,7 @@ describe("editing a comment", () => {
   it("refuses an author who is no longer in the Project", async () => {
     const people = await givenProject();
     const comment = await givenComment(people, people.dev, "Before I left");
-    await rules.removeTeamMember(people.master, people.project.id, people.dev.id);
+    await rules.removeTeamMember(people.master, people.project.id, people.dev.id, clock.now());
 
     const edited = await rules.editComment(people.dev, comment.id, { body: "After", mentionIds: [] }, clock.now());
 
@@ -205,7 +205,7 @@ describe("mentioning people", () => {
     const gone = await givenMember(people.admin, "gone@nak.test", "Gus Gone");
     await rules.addTeamMember(people.master, people.project.id, leaver.id);
     await rules.addTeamMember(people.master, people.project.id, gone.id);
-    await rules.removeTeamMember(people.master, people.project.id, leaver.id);
+    await rules.removeTeamMember(people.master, people.project.id, leaver.id, clock.now());
     await rules.deactivatePerson(people.admin, gone.id, clock.now());
 
     const shown = await rules.showComments(people.dev, people.key);

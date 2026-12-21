@@ -83,7 +83,7 @@ describe("assigning a Work Item", () => {
   it("accepts only active Team Members of the Project as Assignees", async () => {
     const people = await givenProject();
     const story = await givenReadyStory(people);
-    await rules.removeTeamMember(people.master, people.project.id, people.tester.id);
+    await rules.removeTeamMember(people.master, people.project.id, people.tester.id, clock.now());
     await rules.deactivatePerson(people.admin, people.dev.id, clock.now());
     const assign = (personId: number) => rules.assignWorkItem(people.master, story.key, personId, clock.now());
     const refused = { ok: false, refusal: "AssigneeNotTeamMember" };

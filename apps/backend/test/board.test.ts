@@ -87,7 +87,7 @@ describe("showing the Board", () => {
     const planned = await rules.createSprint(people.master, people.project.id, { name: "Sprint 2", goal: "Later", startDate: "2026-03-16" });
     if (!planned.ok) throw new Error(planned.refusal);
     const later = await givenReadyBug(people);
-    await rules.addToSprint(people.master, planned.value.id, later.key);
+    await rules.addToSprint(people.master, planned.value.id, later.key, { now: clock.now() });
     await givenReadyStory(people, "In the Backlog");
 
     const board = await rules.showBoard(people.dev, people.project.id, {});
@@ -322,7 +322,7 @@ describe("a Bug on the Board", () => {
     const people = await givenProject();
     const sprint = await givenPlannedSprint(people);
     const bug = await givenReadyBug(people);
-    await rules.addToSprint(people.master, sprint.id, bug.key);
+    await rules.addToSprint(people.master, sprint.id, bug.key, { now: clock.now() });
     await assign(people, bug.key, people.tester);
     await rules.startSprint(people.master, sprint.id, clock.now());
 

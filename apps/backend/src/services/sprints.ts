@@ -19,7 +19,7 @@ export type SprintServices = {
   createSprint(actor: Actor, projectId: number, content: SprintContent): Promise<Result<Sprint>>;
   editSprint(actor: Actor, sprintId: number, content: SprintContent): Promise<Result<Sprint>>;
   listSprints(actor: Actor, projectId: number): Promise<Result<Sprints>>;
-  addToSprint(actor: Actor, sprintId: number, key: string, change?: ScopeChangeInput): Promise<Result<Sprint>>;
+  addToSprint(actor: Actor, sprintId: number, key: string, change: ScopeChangeInput): Promise<Result<Sprint>>;
   removeFromSprint(actor: Actor, sprintId: number, key: string, now: Date): Promise<Result<Sprint>>;
   startSprint(actor: Actor, sprintId: number, now: Date): Promise<Result<Sprint>>;
 };
@@ -209,11 +209,11 @@ export function createSprintServices(repositories: Repositories): SprintServices
         const missing = readinessOf(row);
         if (missing.length > 0) return refuse("ItemNotReady", { missing });
 
-        const now = change?.now ?? new Date();
+        const { now } = change;
         const lacking: AssignmentPiece[] = [];
-        if (change?.assigneeId === undefined) lacking.push("assignee");
-        if (change?.timeline === undefined) lacking.push("timeline");
-        if (change?.assigneeId === undefined || change.timeline === undefined) {
+        if (change.assigneeId === undefined) lacking.push("assignee");
+        if (change.timeline === undefined) lacking.push("timeline");
+        if (change.assigneeId === undefined || change.timeline === undefined) {
           return refuse("AssignmentRequired", { incomplete: [{ key: keyOf(row), title: row.title, missing: lacking }] });
         }
         const { assigneeId, timeline } = change;

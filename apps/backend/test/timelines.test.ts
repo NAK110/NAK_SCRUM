@@ -22,7 +22,7 @@ describe("setting a Timeline", () => {
     const sprint = await givenPlannedSprint(people);
     const story = await givenStoryInSprint(people, sprint.id);
     const bug = await givenReadyBug(people);
-    await rules.addToSprint(people.master, sprint.id, bug.key);
+    await rules.addToSprint(people.master, sprint.id, bug.key, { now: clock.now() });
 
     const storyResult = await rules.setTimeline(people.master, story.key, timeline("2026-03-02", "2026-03-06"), clock.now());
     const bugResult = await rules.setTimeline(people.master, bug.key, timeline("2026-03-09", "2026-03-15"), clock.now());

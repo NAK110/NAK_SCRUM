@@ -174,7 +174,7 @@ describe("replacing the Product Owner or the Scrum Master", () => {
     const people = await givenPeople();
     const project = await givenProject(people);
     await rules.addTeamMember(people.master, project.id, people.dev.id);
-    await rules.removeTeamMember(people.master, project.id, people.dev.id);
+    await rules.removeTeamMember(people.master, project.id, people.dev.id, clock.now());
 
     const replaced = await rules.replaceProductOwner(people.admin, project.id, people.dev.id);
 
@@ -228,7 +228,7 @@ describe("managing Team Members", () => {
     const project = await givenProject(people);
     await rules.addTeamMember(people.master, project.id, people.dev.id);
 
-    const removed = await rules.removeTeamMember(people.master, project.id, people.dev.id);
+    const removed = await rules.removeTeamMember(people.master, project.id, people.dev.id, clock.now());
     const again = await rules.addTeamMember(people.master, project.id, people.dev.id);
 
     expect(removed.ok && roles(removed.value)).not.toHaveProperty(String(people.dev.id));
@@ -239,9 +239,9 @@ describe("managing Team Members", () => {
     const people = await givenPeople();
     const project = await givenProject(people);
 
-    const owner = await rules.removeTeamMember(people.master, project.id, people.owner.id);
-    const master = await rules.removeTeamMember(people.master, project.id, people.master.id);
-    const stranger = await rules.removeTeamMember(people.master, project.id, people.other.id);
+    const owner = await rules.removeTeamMember(people.master, project.id, people.owner.id, clock.now());
+    const master = await rules.removeTeamMember(people.master, project.id, people.master.id, clock.now());
+    const stranger = await rules.removeTeamMember(people.master, project.id, people.other.id, clock.now());
 
     expect(owner).toEqual({ ok: false, refusal: "NotTeamMember" });
     expect(master).toEqual({ ok: false, refusal: "NotTeamMember" });
@@ -256,7 +256,7 @@ describe("managing Team Members", () => {
     const byOwner = await rules.addTeamMember(people.owner, project.id, people.dev.id);
     const byAdmin = await rules.addTeamMember(people.admin, project.id, people.dev.id);
     const byOtherProjectsMaster = await rules.addTeamMember(people.other, project.id, people.dev.id);
-    const removeByOtherProjectsMaster = await rules.removeTeamMember(people.other, project.id, people.dev.id);
+    const removeByOtherProjectsMaster = await rules.removeTeamMember(people.other, project.id, people.dev.id, clock.now());
 
     expect(otherProject.id).not.toBe(project.id);
     expect(byOwner).toEqual({ ok: false, refusal: "NotScrumMaster" });
@@ -293,7 +293,7 @@ describe("seeing Projects", () => {
     const people = await givenPeople();
     const project = await givenProject(people);
     await rules.addTeamMember(people.master, project.id, people.dev.id);
-    await rules.removeTeamMember(people.master, project.id, people.dev.id);
+    await rules.removeTeamMember(people.master, project.id, people.dev.id, clock.now());
 
     const list = await rules.listProjects(people.dev);
     const shown = await rules.showProject(people.dev, project.id);
