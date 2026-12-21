@@ -1,5 +1,6 @@
 import type { Bug, Epic, MembershipRole, MissingPiece, Story, Task, WorkItem } from "@nak/shared";
 import type { WorkItemRow } from "../repositories";
+import { canSetBlocked } from "./blocked-rules";
 import type { Actor } from "./person";
 
 export function parseKey(key: string): { projectKey: string; number: number } | null {
@@ -75,9 +76,14 @@ const assignmentOf = (row: WorkItemRow, role: MembershipRole | undefined) => ({
   canAssign: canAssign(role, row),
 });
 
+const blockedOf = (row: WorkItemRow, role: MembershipRole | undefined, actor: Actor) => ({
+  blockedReason: row.blockedReason,
+  canSetBlocked: canSetBlocked(role, actor.id, row),
+});
+
 const sprintRef = (sprint: { id: number; name: string } | null) => sprint && { id: sprint.id, name: sprint.name };
 
-export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Story {
+export function toStory(row: WorkItemRow, role: MembershipRole | undefined, actor: Actor): Story {
   return {
     type: "story",
     key: keyOf(row),
@@ -90,6 +96,7 @@ export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Sto
     storyPoints: row.storyPoints,
     sprint: sprintRef(row.sprint),
     ...assignmentOf(row, role),
+    ...blockedOf(row, role, actor),
     missing: missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length }),
     version: row.version,
     archived: row.archivedAt !== null,
@@ -109,7 +116,7 @@ export function toStory(row: WorkItemRow, role: MembershipRole | undefined): Sto
   };
 }
 
-export function toTask(row: WorkItemRow, role: MembershipRole | undefined): Task {
+export function toTask(row: WorkItemRow, role: MembershipRole | undefined, actor: Actor): Task {
   const story = row.story!;
   return {
     type: "task",
@@ -121,6 +128,7 @@ export function toTask(row: WorkItemRow, role: MembershipRole | undefined): Task
     story: { key: `${row.project.key}-${story.number}`, title: story.title },
     sprint: sprintRef(story.sprint),
     ...assignmentOf(row, role),
+    ...blockedOf(row, role, actor),
     version: row.version,
     archived: row.archivedAt !== null,
     canArchive: canArchive(role, row),
@@ -159,6 +167,7 @@ export function toBug(row: WorkItemRow, role: MembershipRole | undefined, actor:
     storyPoints: row.storyPoints,
     sprint: sprintRef(row.sprint),
     ...assignmentOf(row, role),
+    ...blockedOf(row, role, actor),
     missing: missingOf({ ...row, criteriaCount: row.acceptanceCriteria.length }),
     version: row.version,
     archived: row.archivedAt !== null,
@@ -171,8 +180,8 @@ export function toBug(row: WorkItemRow, role: MembershipRole | undefined, actor:
 }
 
 export function toWorkItem(row: WorkItemRow, role: MembershipRole | undefined, actor: Actor): WorkItem {
-  if (row.type === "task") return toTask(row, role);
+  if (row.type === "task") return toTask(row, role, actor);
   if (row.type === "epic") return toEpic(row, role);
   if (row.type === "bug") return toBug(row, role, actor);
-  return toStory(row, role);
+  return toStory(row, role, actor);
 }

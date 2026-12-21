@@ -59,6 +59,7 @@ describe("showing the Board", () => {
             dueDate: "2026-03-06",
             storyPoints: 5,
             storyKey: null,
+            blockedReason: null,
             canMove: false,
           },
           {
@@ -70,6 +71,7 @@ describe("showing the Board", () => {
             dueDate: null,
             storyPoints: null,
             storyKey: story.key,
+            blockedReason: null,
             canMove: false,
           },
         ],

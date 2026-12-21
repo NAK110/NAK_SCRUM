@@ -56,9 +56,9 @@ export function createStoryServices(repositories: Repositories): StoryServices {
   const { projects, workItems, transaction } = repositories;
   const { isAdministrator } = createAdministratorAccess(repositories);
 
-  async function reload(tx: Tx, id: number, role: MembershipRole): Promise<Result<Story>> {
+  async function reload(tx: Tx, id: number, role: MembershipRole, actor: Actor): Promise<Result<Story>> {
     const row = await workItems.findById(tx, id);
-    return row ? ok(toStory(row, role)) : refuse("NotFound");
+    return row ? ok(toStory(row, role, actor)) : refuse("NotFound");
   }
 
   async function epicIdFor(tx: Tx, projectKey: string, epicKey: string | null): Promise<Result<number | null>> {
@@ -116,7 +116,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
           events.push({ workItemId: id, actorId: actor.id, kind: "epic_changed", oldValue: null, newValue: epicKey, occurredAt: now });
         }
         await workItems.addHistory(tx, events);
-        return reload(tx, id, role!);
+        return reload(tx, id, role!, actor);
       }),
 
     showBacklog: (actor, projectId, filter = {}) =>
@@ -179,7 +179,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
         if (!epicId.ok) return epicId;
 
         const changes = changesBetween(row, input, nextEpicKey);
-        if (changes.length === 0) return ok(toStory(row, role));
+        if (changes.length === 0) return ok(toStory(row, role, actor));
 
         // ! Save first: a concurrent save of the same version makes this update match no row, so nothing else is written.
         const saved = await workItems.saveIfVersion(tx, row.id, input.version, {
@@ -196,7 +196,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
           tx,
           changes.map((change) => ({ ...change, workItemId: row.id, actorId: actor.id, occurredAt: now })),
         );
-        return reload(tx, row.id, role!);
+        return reload(tx, row.id, role!, actor);
       }),
   };
 }

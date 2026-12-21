@@ -3,10 +3,12 @@ import type { Repositories } from "../repositories";
 import { createBacklogRankingServices, type BacklogRankingServices } from "./backlog-ranking";
 import { createAssignmentServices, type AssignmentServices } from "./assignments";
 import { createArchiveServices, type ArchiveServices } from "./archive";
+import { createBlockedServices, type BlockedServices } from "./blocked";
 import { createBoardServices, type BoardServices } from "./board";
 import { createBugServices, type BugServices } from "./bugs";
 import { createCommentServices, type CommentServices } from "./comments";
 import { createEpicServices, type EpicServices } from "./epics";
+import { createMyWorkServices, type MyWorkServices } from "./my-work";
 import { createOrphanedWorkServices, type OrphanedWorkServices } from "./orphaned-work";
 import { createPeopleServices, type PeopleServices } from "./people";
 import { createProjectServices, type ProjectServices } from "./projects";
@@ -30,7 +32,7 @@ export type SignInInput = {
   emailVerified: boolean;
 };
 
-export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & AssignmentServices & SprintServices & OrphanedWorkServices & BacklogRankingServices & BoardServices & {
+export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & AssignmentServices & SprintServices & OrphanedWorkServices & BacklogRankingServices & BoardServices & BlockedServices & MyWorkServices & {
   signIn(input: SignInInput, now: Date): Promise<Result<Person>>;
   identify(authUserId: string, now: Date): Promise<Result<Person>>;
 };
@@ -53,6 +55,8 @@ export function createServices({ repositories, firstAdminEmail }: ServicesOption
     ...createBacklogRankingServices(repositories),
     ...createArchiveServices(repositories),
     ...createBoardServices(repositories),
+    ...createBlockedServices(repositories),
+    ...createMyWorkServices(repositories),
 
     async identify(authUserId) {
       const person = await people.findByAuthUserId(connection, authUserId);
