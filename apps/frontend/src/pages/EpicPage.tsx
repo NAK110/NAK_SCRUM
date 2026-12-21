@@ -72,6 +72,7 @@ export function EpicPage({ workItemKey, epic }: { workItemKey: string; epic: Epi
         <h2 id="epic-stories-heading" className="font-semibold">
           Stories in this Epic
         </h2>
+        <p className="text-sm">Total Story Points: {epic.storyPoints}</p>
         {epic.stories.length === 0 ? (
           <p className="text-sm">No Story is in this Epic yet.</p>
         ) : (

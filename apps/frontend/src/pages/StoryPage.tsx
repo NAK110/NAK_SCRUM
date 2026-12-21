@@ -8,6 +8,7 @@ import { BackToHome } from "@/pages/BackToHome";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
 import { StoryForm } from "@/pages/StoryForm";
+import { StoryPointsSection } from "@/pages/StoryPointsSection";
 import { TaskForm } from "@/pages/TaskForm";
 
 const statusLabels: Record<WorkItemStatus, string> = {
@@ -117,6 +118,13 @@ export function StoryPage({ workItemKey, story }: { workItemKey: string; story: 
           {error}
         </p>
       )}
+
+      <StoryPointsSection
+        workItemKey={workItemKey}
+        storyPoints={story.storyPoints}
+        missing={story.missing}
+        canSet={story.canSetStoryPoints}
+      />
 
       {story.canEdit ? (
         backlog && (

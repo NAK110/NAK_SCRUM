@@ -98,6 +98,16 @@ export const BugContentSchema = z.object({
 });
 export type BugContent = z.infer<typeof BugContentSchema>;
 
+export const StoryPointsSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(5), z.literal(8), z.literal(13)]);
+export type StoryPoints = z.infer<typeof StoryPointsSchema>;
+
+export const SetStoryPointsBodySchema = z.object({ storyPoints: StoryPointsSchema });
+
+export const RankBacklogItemBodySchema = z.object({ afterKey: z.string().nullable() });
+
+export const MissingPieceSchema = z.enum(["description", "acceptance_criteria", "steps_to_reproduce", "story_points"]);
+export type MissingPiece = z.infer<typeof MissingPieceSchema>;
+
 export const EditBugBodySchema = BugContentSchema.extend({ version: z.number().int().min(1) });
 export type EditBugInput = z.infer<typeof EditBugBodySchema>;
 
@@ -109,6 +119,7 @@ export const HistoryKindSchema = z.enum([
   "epic_changed",
   "steps_to_reproduce_changed",
   "priority_changed",
+  "story_points_changed",
   "archived",
 ]);
 export type HistoryKind = z.infer<typeof HistoryKindSchema>;
@@ -146,8 +157,11 @@ export const StorySchema = StoryContentSchema.omit({ epicKey: true }).extend({
   projectId: z.number().int(),
   epic: WorkItemReferenceSchema.nullable(),
   status: WorkItemStatusSchema,
+  storyPoints: z.number().int().nullable(),
+  missing: z.array(MissingPieceSchema),
   version: z.number().int(),
   canEdit: z.boolean(),
+  canSetStoryPoints: z.boolean(),
   canAddTask: z.boolean(),
   tasks: z.array(TaskSummarySchema),
   history: z.array(HistoryEntrySchema),
@@ -181,6 +195,7 @@ export const EpicSchema = EpicContentSchema.extend({
   key: z.string(),
   projectId: z.number().int(),
   stories: z.array(WorkItemReferenceSchema),
+  storyPoints: z.number().int(),
   version: z.number().int(),
   canEdit: z.boolean(),
   history: z.array(HistoryEntrySchema),
@@ -194,9 +209,12 @@ export const BugSchema = BugContentSchema.omit({ priority: true }).extend({
   projectId: z.number().int(),
   status: WorkItemStatusSchema,
   priority: BugPrioritySchema.nullable(),
+  storyPoints: z.number().int().nullable(),
+  missing: z.array(MissingPieceSchema),
   version: z.number().int(),
   canEdit: z.boolean(),
   canSetPriority: z.boolean(),
+  canSetStoryPoints: z.boolean(),
   history: z.array(HistoryEntrySchema),
 });
 export type Bug = z.infer<typeof BugSchema>;
@@ -207,10 +225,32 @@ export type WorkItem = z.infer<typeof WorkItemSchema>;
 export const BacklogSchema = z.object({
   canWrite: z.boolean(),
   canReportBug: z.boolean(),
-  items: z.array(WorkItemReferenceSchema.extend({ type: z.enum(["story", "bug"]) })),
+  canRank: z.boolean(),
+  items: z.array(
+    WorkItemReferenceSchema.extend({
+      type: z.enum(["story", "bug"]),
+      storyPoints: z.number().int().nullable(),
+      epicKey: z.string().nullable(),
+      ready: z.boolean(),
+      missing: z.array(MissingPieceSchema),
+    }),
+  ),
   epics: z.array(WorkItemReferenceSchema),
 });
 export type Backlog = z.infer<typeof BacklogSchema>;
+
+export const BacklogFilterSchema = z.object({
+  type: z.enum(["story", "bug"]).optional(),
+  epic: z.string().optional(),
+  ready: z.boolean().optional(),
+});
+export type BacklogFilter = z.infer<typeof BacklogFilterSchema>;
+
+export const BacklogQuerySchema = z.object({
+  type: BacklogFilterSchema.shape.type,
+  epic: z.string().optional(),
+  ready: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
+});
 
 export const CommentInputSchema = z.object({
   body: z.string().max(5000),
@@ -283,6 +323,8 @@ export const apiContract = {
   editStory: post("/api/work-items/:id/edit", EditStoryBodySchema, StorySchema),
   editEpic: post("/api/work-items/:id/edit-epic", EditEpicBodySchema, EpicSchema),
   editBug: post("/api/work-items/:id/edit-bug", EditBugBodySchema, BugSchema),
+  rankBacklogItem: post("/api/work-items/:id/rank", RankBacklogItemBodySchema, NothingSchema),
+  setStoryPoints: post("/api/work-items/:id/story-points", SetStoryPointsBodySchema, WorkItemSchema),
   createTask: post("/api/work-items/:id/tasks", TaskContentSchema, TaskSchema),
   editTask: post("/api/work-items/:id/edit-task", EditTaskBodySchema, TaskSchema),
   archiveWorkItem: post("/api/work-items/:id/archive", NothingSchema, WorkItemSchema),

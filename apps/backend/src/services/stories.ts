@@ -1,13 +1,13 @@
-import type { Backlog, EditStoryInput, MembershipRole, Story, StoryContent, WorkItem } from "@nak/shared";
+import type { Backlog, BacklogFilter, EditStoryInput, MembershipRole, Story, StoryContent, WorkItem } from "@nak/shared";
 import type { NewHistoryEvent, Repositories, Tx, WorkItemRow } from "../repositories";
 import { createAdministratorAccess } from "./access";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
-import { bottomRank, canWriteStories, keyOf, parseKey, roleIn, toStory, toWorkItem } from "./work-item-views";
+import { bottomRank, canWriteStories, keyOf, missingOf, parseKey, roleIn, toStory, toWorkItem } from "./work-item-views";
 
 export type StoryServices = {
   createStory(actor: Actor, projectId: number, content: StoryContent, now: Date): Promise<Result<Story>>;
-  showBacklog(actor: Actor, projectId: number): Promise<Result<Backlog>>;
+  showBacklog(actor: Actor, projectId: number, filter?: BacklogFilter): Promise<Result<Backlog>>;
   showWorkItem(actor: Actor, key: string): Promise<Result<WorkItem>>;
   editStory(actor: Actor, key: string, input: EditStoryInput, now: Date): Promise<Result<Story>>;
 };
@@ -18,6 +18,17 @@ function checkCanWrite(role: MembershipRole | undefined): Result<null> {
 }
 
 const epicKeyOf = (row: WorkItemRow) => (row.epic ? keyOf({ number: row.epic.number, project: row.project }) : null);
+
+function matchesFilter(
+  item: { type: "story" | "bug"; epicKey: string | null; ready: boolean },
+  filter: BacklogFilter,
+): boolean {
+  return (
+    (filter.type === undefined || item.type === filter.type) &&
+    (filter.epic === undefined || item.epicKey === filter.epic.toUpperCase()) &&
+    (filter.ready === undefined || item.ready === filter.ready)
+  );
+}
 
 function changesBetween(
   row: WorkItemRow,
@@ -108,7 +119,7 @@ export function createStoryServices(repositories: Repositories): StoryServices {
         return reload(tx, id, role!);
       }),
 
-    showBacklog: (actor, projectId) =>
+    showBacklog: (actor, projectId, filter = {}) =>
       transaction(async (tx) => {
         const readable = await readableRole(tx, actor, projectId);
         if (!readable.ok) return readable;
@@ -120,9 +131,21 @@ export function createStoryServices(repositories: Repositories): StoryServices {
         return ok({
           canWrite: canWriteStories(readable.value.role),
           canReportBug: readable.value.role !== undefined,
-          items: rows.flatMap((row) =>
-            row.type === "story" || row.type === "bug" ? [{ key: keyOf(row), title: row.title, type: row.type }] : [],
-          ),
+          canRank: readable.value.role === "product_owner",
+          items: rows.flatMap((row) => {
+            if (row.type !== "story" && row.type !== "bug") return [];
+            const missing = missingOf({ ...row, criteriaCount: row._count.acceptanceCriteria });
+            const item = {
+              key: keyOf(row),
+              title: row.title,
+              type: row.type,
+              storyPoints: row.storyPoints,
+              epicKey: row.epic && keyOf({ number: row.epic.number, project: row.project }),
+              ready: missing.length === 0,
+              missing,
+            };
+            return matchesFilter(item, filter) ? [item] : [];
+          }),
           epics: epics.map((epic) => ({ key: keyOf(epic), title: epic.title })),
         });
       }),

@@ -197,7 +197,8 @@ describe("Tasks under a Story", () => {
       value: {
         canWrite: true,
         canReportBug: true,
-        items: [{ key: "NAK-1", title: storyContent.title, type: "story" }],
+        canRank: false,
+        items: [expect.objectContaining({ key: "NAK-1", title: storyContent.title, type: "story" })],
         epics: [],
       },
     });

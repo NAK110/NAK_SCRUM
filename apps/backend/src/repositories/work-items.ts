@@ -23,15 +23,28 @@ export type WorkItemRow = {
   priority: BugPriority | null;
   createdById: number;
   status: WorkItemStatus;
+  storyPoints: number | null;
   version: number;
   archivedAt: Date | null;
   project: { id: number; key: string };
   epic: { number: number; title: string } | null;
-  epicStories: { id: number; number: number; title: string }[];
+  epicStories: { id: number; number: number; title: string; storyPoints: number | null }[];
   story: { number: number; title: string } | null;
   tasks: { id: number; number: number; title: string; status: WorkItemStatus; archivedAt: Date | null }[];
   acceptanceCriteria: { text: string }[];
   historyEvents: HistoryEventRecord[];
+};
+
+export type BacklogRow = {
+  number: number;
+  title: string;
+  type: "epic" | "story" | "bug" | "task";
+  description: string;
+  stepsToReproduce: string | null;
+  storyPoints: number | null;
+  project: { key: string };
+  epic: { number: number } | null;
+  _count: { acceptanceCriteria: number };
 };
 
 export type NewHistoryEvent = {
@@ -49,7 +62,7 @@ const withDetails = {
   epicStories: {
     where: { archivedAt: null },
     orderBy: { backlogRank: "asc" as const },
-    select: { id: true, number: true, title: true },
+    select: { id: true, number: true, title: true, storyPoints: true },
   },
   story: { select: { number: true, title: true } },
   tasks: {
@@ -130,14 +143,21 @@ export const workItemsRepository = {
     return tx.workItem.findUnique({ where: { id }, include: withDetails });
   },
 
-  listBacklog(
-    tx: Tx,
-    projectId: number,
-  ): Promise<{ number: number; title: string; type: "epic" | "story" | "bug" | "task"; project: { key: string } }[]> {
+  listBacklog(tx: Tx, projectId: number): Promise<BacklogRow[]> {
     return tx.workItem.findMany({
       where: { projectId, type: { in: ["story", "bug"] }, archivedAt: null },
       orderBy: { backlogRank: "asc" },
-      select: { number: true, title: true, type: true, project: { select: { key: true } } },
+      select: {
+        number: true,
+        title: true,
+        type: true,
+        description: true,
+        stepsToReproduce: true,
+        storyPoints: true,
+        project: { select: { key: true } },
+        epic: { select: { number: true } },
+        _count: { select: { acceptanceCriteria: true } },
+      },
     });
   },
 
@@ -168,6 +188,27 @@ export const workItemsRepository = {
       data: { ...changes, version: { increment: 1 } },
     });
     return saved.count > 0;
+  },
+
+  // * Holding the Project row lock until the transaction ends makes two rankings of one Backlog wait for each other.
+  async lockProject(tx: Tx, projectId: number): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM project WHERE id = ${projectId} FOR UPDATE`;
+  },
+
+  listRanks(tx: Tx, projectId: number): Promise<{ id: number; backlogRank: string | null }[]> {
+    return tx.workItem.findMany({
+      where: { projectId, type: { in: ["story", "bug"] }, archivedAt: null },
+      orderBy: { backlogRank: "asc" },
+      select: { id: true, backlogRank: true },
+    });
+  },
+
+  async saveRank(tx: Tx, id: number, backlogRank: string): Promise<void> {
+    await tx.workItem.update({ where: { id }, data: { backlogRank } });
+  },
+
+  async saveStoryPoints(tx: Tx, id: number, storyPoints: number): Promise<void> {
+    await tx.workItem.update({ where: { id }, data: { storyPoints } });
   },
 
   // * Only rows that aren't Archived yet are touched, so the caller records history for exactly the items this call archived.

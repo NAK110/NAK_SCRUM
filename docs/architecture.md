@@ -343,10 +343,12 @@ The services check everything first. These constraints also protect the data whe
 | Two people can't overwrite each other | A save matches `WORK_ITEM` on its `version` and adds 1, so a second save of the same version changes no row and is refused |
 | Fields fit the type | Checks on `WORK_ITEM`, for example that a Task has a `story_id` and an Epic has no `sprint_id` |
 | A Sprint length is positive | Check that `sprint_length_days` is greater than 0 |
-| Story Points are allowed values | Check that `story_points` is 1, 2, 3, 5, 8, or 13 |
+| Story Points are allowed values | Check that `story_points` is 1, 2, 3, 5, 8, or 13, and that only a Story or Bug has one |
 | A Timeline is in order | Check that `start_date` isn't after `due_date` |
 
 A database check can't look at another row. The services alone therefore check that a Timeline fits its Sprint, that a Task's Timeline fits its Story, and that `epic_id` and `story_id` point to the right type in the same Project.
+
+The Backlog order is the `backlog_rank` text of each Story and Bug, sorted ascending. A new item takes its number as its rank. When the Product Owner moves an item, the service locks the Project row and renumbers every rank from 1, so ranks stay in order and a new item still sorts last.
 
 An Epic's Status and a Task's Sprint aren't stored. They are worked out from the Stories.
 
