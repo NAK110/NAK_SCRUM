@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const EnvSchema = z
   .object({
-    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    NODE_ENV: z.enum(["development", "test", "production"]).optional(),
     PORT: z.coerce.number().int().default(3000),
     DATABASE_URL: z.string().min(1),
     BETTER_AUTH_SECRET: z.string().min(32),
@@ -16,8 +16,9 @@ const EnvSchema = z
       .default("false")
       .transform((value) => value === "true"),
   })
-  .refine((env) => !(env.NODE_ENV === "production" && env.ENABLE_TEST_SIGN_IN), {
-    message: "Test sign-in must never be enabled in production",
+  // ! A missing NODE_ENV must not count as development, or a forgotten variable would expose test sign-in.
+  .refine((env) => !env.ENABLE_TEST_SIGN_IN || env.NODE_ENV === "development" || env.NODE_ENV === "test", {
+    message: "Test sign-in must never be enabled in production, so NODE_ENV must be development or test",
     path: ["ENABLE_TEST_SIGN_IN"],
   });
 

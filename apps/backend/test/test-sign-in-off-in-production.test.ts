@@ -17,11 +17,19 @@ const productionEnv = {
   FIRST_ADMIN_EMAIL: "first.admin@nak.test",
 };
 
+const { NODE_ENV: _omitted, ...envWithoutNodeEnv } = productionEnv;
+
 afterAll(() => db.$disconnect());
 
 describe("test-only sign-in in production", () => {
   it("stops the server from starting when it is switched on", () => {
     expect(() => loadConfig({ ...productionEnv, ENABLE_TEST_SIGN_IN: "true" })).toThrow(
+      /never be enabled in production/,
+    );
+  });
+
+  it("stops the server from starting when NODE_ENV is missing", () => {
+    expect(() => loadConfig({ ...envWithoutNodeEnv, ENABLE_TEST_SIGN_IN: "true" })).toThrow(
       /never be enabled in production/,
     );
   });

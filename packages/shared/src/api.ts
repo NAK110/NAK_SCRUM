@@ -1,10 +1,8 @@
 import { z } from "zod";
-import { RefusalNameSchema } from "./refusals";
 
 export const AppConfigSchema = z.object({
   appName: z.string(),
 });
-export type AppConfig = z.infer<typeof AppConfigSchema>;
 
 export const PersonSchema = z.object({
   id: z.number().int(),
@@ -15,13 +13,9 @@ export const PersonSchema = z.object({
 export type Person = z.infer<typeof PersonSchema>;
 
 export const MeSchema = z.object({ person: PersonSchema });
-export type Me = z.infer<typeof MeSchema>;
-
-export const RefusalSchema = z.object({ refusal: RefusalNameSchema });
-export type RefusalBody = z.infer<typeof RefusalSchema>;
 
 export const TestSignInRequestSchema = z.object({
-  email: z.string(),
+  email: z.email(),
   name: z.string(),
 });
 

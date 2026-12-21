@@ -7,6 +7,19 @@ import { testSignInPlugin } from "./test-sign-in-plugin";
 
 type AuthDependencies = { config: Config; db: Db; rules: Rules };
 
+type Profile = { email?: string | null; name?: string | null; emailVerified?: boolean | null };
+
+function signInWith(rules: Rules, profile: Profile) {
+  return rules.signIn(
+    {
+      email: profile.email ?? "",
+      name: profile.name ?? "",
+      emailVerified: profile.emailVerified ?? false,
+    },
+    new Date(),
+  );
+}
+
 export function createAuth({ config, db, rules }: AuthDependencies) {
   return betterAuth({
     baseURL: config.baseUrl,
@@ -16,14 +29,7 @@ export function createAuth({ config, db, rules }: AuthDependencies) {
       modelName: "authUser",
       additionalFields: { personId: { type: "number", required: false, input: false } },
       validateUserInfo: async ({ user }) => {
-        const outcome = await rules.signIn(
-          {
-            email: user.email ?? "",
-            name: user.name ?? "",
-            emailVerified: user.emailVerified ?? false,
-          },
-          new Date(),
-        );
+        const outcome = await signInWith(rules, user);
         if (!outcome.ok) return { error: outcome.refusal };
       },
     },
@@ -37,15 +43,7 @@ export function createAuth({ config, db, rules }: AuthDependencies) {
       user: {
         create: {
           before: async (user) => {
-            if (!user.email) return false;
-            const outcome = await rules.signIn(
-              {
-                email: user.email,
-                name: user.name ?? "",
-                emailVerified: user.emailVerified ?? false,
-              },
-              new Date(),
-            );
+            const outcome = await signInWith(rules, user);
             if (!outcome.ok) return false;
             return { data: { ...user, personId: outcome.value.id } };
           },
