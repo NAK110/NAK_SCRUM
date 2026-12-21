@@ -55,6 +55,9 @@ const messages: Record<RefusalName, string> = {
   StatusSetByAcceptance: "A Story or Bug in In Review or Done changes only by the Product Owner's decision.",
   StoryHasOpenTasks: "Every Task must be Done before the Story can enter In Review.",
   StoryClosedToTaskMoves: "This Story is In Review or Done, so its Tasks can't move.",
+  BlockedReasonRequired: "Give a reason of 1 to 1000 characters.",
+  ItemAlreadyBlocked: "This item is already Blocked. Remove the mark before giving a new reason.",
+  ItemAlreadyDone: "A Done item can't be marked Blocked.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };

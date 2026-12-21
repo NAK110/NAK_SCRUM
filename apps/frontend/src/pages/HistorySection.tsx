@@ -53,6 +53,7 @@ function shownFor(kind: HistoryEntry["kind"], value: unknown): unknown {
     const change = value as { status: string; sprint: { name: string } | null } | null;
     return change && `${statusNames[change.status] ?? change.status}${change.sprint ? ` in ${change.sprint.name}` : ""}`;
   }
+  if (kind === "blocked" || kind === "unblocked") return (value as { reason: string } | null)?.reason ?? null;
   return value;
 }
 
@@ -72,6 +73,8 @@ export function HistorySection({ history, itemName }: { history: HistoryEntry[];
     scope_removed: "Removed from the Sprint after it started",
     archived: `Archived the ${itemName}`,
     status_changed: "Changed the Status",
+    blocked: "Marked as Blocked",
+    unblocked: "Removed the Blocked mark",
   };
 
   return (

@@ -5,6 +5,7 @@ import { callApi, RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
 import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
+import { BlockedSection } from "@/pages/BlockedSection";
 import { BugForm, priorityLabels } from "@/pages/BugForm";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
@@ -65,6 +66,13 @@ export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug })
         timeline={bug.timeline}
         sprint={bug.sprint}
         canAssign={bug.canAssign}
+      />
+
+      <BlockedSection
+        workItemKey={workItemKey}
+        projectId={bug.projectId}
+        blockedReason={bug.blockedReason}
+        canSetBlocked={bug.canSetBlocked}
       />
 
       {bug.canEdit ? (
