@@ -45,8 +45,8 @@ test("the Scrum Master assigns a Story, sets its Timeline, and starts the Sprint
   await expect(page.getByRole("alert")).toContainText("STR-1 (no Assignee and no Timeline)");
 
   await page.goto("/work-items/STR-1");
-  await page.getByLabel("Assignee").selectOption({ label: "Dev Member" });
-  await expect(page.getByLabel("Assignee")).toHaveValue(/\d+/);
+  await page.getByRole("combobox", { name: /Assignee/ }).selectOption({ label: "Dev Member" });
+  await expect(page.getByRole("combobox", { name: /Assignee/ })).toHaveValue(/\d+/);
 
   await page.getByLabel("Timeline start date").fill("2026-02-20");
   await page.getByLabel("Timeline due date").fill("2026-03-06");
