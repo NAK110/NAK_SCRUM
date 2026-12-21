@@ -5,6 +5,7 @@ import { useState } from "react";
 import { callApi, RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CommentsSection } from "@/pages/CommentsSection";
 import { StoryForm } from "@/pages/StoryForm";
 
 const changeLabels: Record<HistoryEntry["kind"], string> = {
@@ -121,6 +122,8 @@ export function WorkItemPage({ workItemKey }: { workItemKey: string }) {
           <ShownValue value={refusedDraft} />
         </section>
       )}
+
+      <CommentsSection workItemKey={workItemKey} />
 
       <section className="space-y-2">
         <h2 className="font-semibold">History</h2>
