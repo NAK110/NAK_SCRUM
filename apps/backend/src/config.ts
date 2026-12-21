@@ -1,11 +1,19 @@
 import { z } from "zod";
 
+// ! Keep in sync with BETTER_AUTH_SECRET in .env.example. The placeholder is over 32 characters, so the length check alone would accept it.
+const EXAMPLE_AUTH_SECRET = "replace-with-at-least-32-random-characters";
+
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "staging", "production"]).optional(),
     PORT: z.coerce.number().int().default(3000),
     DATABASE_URL: z.string().min(1),
-    BETTER_AUTH_SECRET: z.string().min(32),
+    BETTER_AUTH_SECRET: z
+      .string()
+      .min(32)
+      .refine((secret) => secret !== EXAMPLE_AUTH_SECRET, {
+        message: "BETTER_AUTH_SECRET is still the placeholder from .env.example. Generate one with `openssl rand -base64 32`",
+      }),
     BETTER_AUTH_URL: z.url(),
     GOOGLE_CLIENT_ID: z.string().min(1),
     GOOGLE_CLIENT_SECRET: z.string().min(1),
