@@ -1,4 +1,5 @@
 import type { Db, Tx } from "../db";
+import { boardRepository } from "./board";
 import { commentsRepository } from "./comments";
 import { invitationsRepository } from "./invitations";
 import { membershipsRepository } from "./memberships";
@@ -9,6 +10,7 @@ import { sprintsRepository } from "./sprints";
 import { workItemsRepository } from "./work-items";
 
 export type { Tx } from "../db";
+export type { BoardCardRow, BoardItemRow, BoardRow } from "./board";
 export type { CommentRow } from "./comments";
 export type { MembershipRecord } from "./memberships";
 export type { ProjectRow } from "./projects";
@@ -37,6 +39,7 @@ export function createRepositories(db: Db) {
     sprints: sprintsRepository,
     workItems: workItemsRepository,
     comments: commentsRepository,
+    board: boardRepository,
 
     // * A single read or write that needs no transaction of its own.
     connection: db satisfies Tx,
