@@ -85,19 +85,21 @@ The data survives `docker compose restart`, a reboot, and a failed update, becau
 
 ## Update
 
+Update in three steps. The second step applies the database changes while the old version keeps running, so a failed change stops the update before anything is replaced.
+
 ```sh
 cd /opt/nak-scrum
 git pull
-docker compose --env-file .env.production -f compose.production.yaml up -d --build
+docker compose --env-file .env.production -f compose.production.yaml build
+docker compose --env-file .env.production -f compose.production.yaml run --rm migrate
+docker compose --env-file .env.production -f compose.production.yaml up -d
 ```
 
-Compose rebuilds the images and runs `migrate` before it replaces `api` and `jobs`. If a database change fails, `migrate` exits with an error, Compose stops, and the old `api` keeps running. Each migration runs in a transaction, so a failed one leaves the database as it was. Read the reason with:
+If the `run --rm migrate` step prints an error and exits with a non-zero code, stop there. Each migration runs in a transaction, so a failed one leaves the database as it was, and the old `api` keeps serving. Fix the cause or go back with `git checkout <previous commit>`, then start again from `build`.
 
-```sh
-docker compose --env-file .env.production -f compose.production.yaml logs migrate
-```
+Running `up -d --build` alone is also safe for the database, because `api` and `jobs` start only after `migrate` succeeds. But Compose replaces the old `api` before it checks, so a failed change leaves the app stopped until you fix it.
 
-Fix the cause or go back to the previous version with `git checkout <previous commit>`, then run the `up` command again. Make a backup first when an update changes the database:
+Make a backup first when an update changes the database:
 
 ```sh
 docker compose --env-file .env.production -f compose.production.yaml exec backup backup.sh
