@@ -7,6 +7,7 @@ import { createCommentServices, type CommentServices } from "./comments";
 import { createEpicServices, type EpicServices } from "./epics";
 import { createPeopleServices, type PeopleServices } from "./people";
 import { createProjectServices, type ProjectServices } from "./projects";
+import { createSprintServices, type SprintServices } from "./sprints";
 import { createStoryPointServices, type StoryPointServices } from "./story-points";
 import { createStoryServices, type StoryServices } from "./stories";
 import { createTaskServices, type TaskServices } from "./tasks";
@@ -26,7 +27,7 @@ export type SignInInput = {
   emailVerified: boolean;
 };
 
-export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & BacklogRankingServices & {
+export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & SprintServices & BacklogRankingServices & {
   signIn(input: SignInInput, now: Date): Promise<Result<Person>>;
   identify(authUserId: string, now: Date): Promise<Result<Person>>;
 };
@@ -43,6 +44,7 @@ export function createServices({ repositories, firstAdminEmail }: ServicesOption
     ...createEpicServices(repositories),
     ...createBugServices(repositories),
     ...createStoryPointServices(repositories),
+    ...createSprintServices(repositories),
     ...createBacklogRankingServices(repositories),
     ...createArchiveServices(repositories),
 

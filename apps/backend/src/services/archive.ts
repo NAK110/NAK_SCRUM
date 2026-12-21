@@ -27,7 +27,8 @@ export function createArchiveServices(repositories: Repositories): ArchiveServic
         }
         if (row.archivedAt) return refuse("ItemArchived");
         if (row.type === "epic" && row.epicStories.length > 0) return refuse("EpicHasStories");
-        // TODO: Refuse with a Sprint refusal while the item, or the Story of a Task, is in a Sprint. Sprints don't exist yet.
+        // * A Task is in the Sprint of its Story, so it can't be archived on its own while the Story is in one.
+        if (row.sprint || row.story?.sprint) return refuse("ItemInSprint");
 
         const ids = row.type === "story" ? [row.id, ...row.tasks.map((task) => task.id)] : [row.id];
         const archivedIds = await workItems.archive(tx, ids, now);
