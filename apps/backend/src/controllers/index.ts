@@ -14,6 +14,7 @@ import { createEpicsController } from "./epics";
 import { meController } from "./me";
 import { createPeopleController } from "./people";
 import { createProjectsController } from "./projects";
+import { createSprintClosingController } from "./sprint-closing";
 import { createSprintsController } from "./sprints";
 import { createStoriesController } from "./stories";
 
@@ -36,6 +37,7 @@ export function createControllers({ config, services, auth }: ControllerDependen
     assignments: createAssignmentsController(services),
     board: createBoardController(services),
     acceptance: createAcceptanceController(services),
+    sprintClosing: createSprintClosingController(services),
   };
 }
 
@@ -52,3 +54,4 @@ export type SprintsController = Controllers["sprints"];
 export type AssignmentsController = Controllers["assignments"];
 export type BoardController = Controllers["board"];
 export type AcceptanceController = Controllers["acceptance"];
+export type SprintClosingController = Controllers["sprintClosing"];

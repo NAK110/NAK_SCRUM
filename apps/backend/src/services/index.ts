@@ -11,6 +11,7 @@ import { createEpicServices, type EpicServices } from "./epics";
 import { createOrphanedWorkServices, type OrphanedWorkServices } from "./orphaned-work";
 import { createPeopleServices, type PeopleServices } from "./people";
 import { createProjectServices, type ProjectServices } from "./projects";
+import { createSprintClosingServices, type SprintClosingServices } from "./sprint-closing";
 import { createSprintServices, type SprintServices } from "./sprints";
 import { createStoryPointServices, type StoryPointServices } from "./story-points";
 import { createStoryServices, type StoryServices } from "./stories";
@@ -31,7 +32,7 @@ export type SignInInput = {
   emailVerified: boolean;
 };
 
-export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & AssignmentServices & SprintServices & OrphanedWorkServices & BacklogRankingServices & BoardServices & AcceptanceServices & {
+export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & AssignmentServices & SprintServices & OrphanedWorkServices & BacklogRankingServices & BoardServices & AcceptanceServices & SprintClosingServices & {
   signIn(input: SignInInput, now: Date): Promise<Result<Person>>;
   identify(authUserId: string, now: Date): Promise<Result<Person>>;
 };
@@ -55,6 +56,7 @@ export function createServices({ repositories, firstAdminEmail }: ServicesOption
     ...createArchiveServices(repositories),
     ...createBoardServices(repositories),
     ...createAcceptanceServices(repositories),
+    ...createSprintClosingServices(repositories),
 
     async identify(authUserId) {
       const person = await people.findByAuthUserId(connection, authUserId);

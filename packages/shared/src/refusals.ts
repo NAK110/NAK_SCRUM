@@ -56,6 +56,9 @@ export const RefusalNameSchema = z.enum([
   "StoryClosedToTaskMoves",
   "ItemNotInReview",
   "OnlyStoriesAndBugsAreAccepted",
+  "SprintNotActive",
+  "DestinationsMissing",
+  "DestinationNotPlanned",
 ]);
 
 export type RefusalName = z.infer<typeof RefusalNameSchema>;

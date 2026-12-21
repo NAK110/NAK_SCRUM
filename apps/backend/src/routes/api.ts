@@ -11,6 +11,7 @@ import { createCommentsRouter } from "./comments";
 import { createEpicsRouter } from "./epics";
 import { createPeopleRouter } from "./people";
 import { createProjectsRouter } from "./projects";
+import { createSprintClosingRouter } from "./sprint-closing";
 import { createSprintsRouter } from "./sprints";
 import { createStoriesRouter } from "./stories";
 
@@ -35,6 +36,7 @@ export function createApiRouter(controllers: Controllers) {
   router.use(createAssignmentsRouter(controllers.assignments));
   router.use(createBoardRouter(controllers.board));
   router.use(createAcceptanceRouter(controllers.acceptance));
+  router.use(createSprintClosingRouter(controllers.sprintClosing));
 
   return router;
 }
