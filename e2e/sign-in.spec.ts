@@ -13,7 +13,7 @@ test("the first Administrator signs in, sees their name, and signs out", async (
   expect(signIn.ok()).toBe(true);
 
   await page.goto("/");
-  await expect(page.getByText("Ada Admin")).toBeVisible();
+  await expect(page.getByText("Ada Admin", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);

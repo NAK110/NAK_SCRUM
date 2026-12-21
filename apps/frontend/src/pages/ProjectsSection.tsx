@@ -1,12 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { apiContract } from "@nak/shared";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { callApi, directoryQuery, projectsQuery, RefusalError } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1 text-sm">
+      <span className="font-medium">{label}</span>
+      {children}
+      {hint && <span className="max-w-64 text-xs text-muted-foreground">{hint}</span>}
+    </label>
+  );
+}
 
 function NewProjectForm() {
   const queryClient = useQueryClient();
@@ -48,44 +58,54 @@ function NewProjectForm() {
     create.mutate();
   }
 
-  const people = (
+  const peopleOptions = (excludeId: string) => (
     <>
       <option value="">Choose a person</option>
-      {directory?.people.map((person) => (
-        <option key={person.id} value={person.id}>
-          {person.name} ({person.email})
-        </option>
-      ))}
+      {directory?.people
+        .filter((person) => String(person.id) !== excludeId)
+        .map((person) => (
+          <option key={person.id} value={person.id}>
+            {person.name} ({person.email})
+          </option>
+        ))}
     </>
   );
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-md border p-4">
+    <form onSubmit={submit} className="space-y-4 rounded-md border p-4">
       <h2 className="font-semibold">New Project</h2>
-      <div className="flex flex-wrap gap-2">
-        <Input required aria-label="Project name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} className="w-56" />
-        <Input required aria-label="Project key" placeholder="KEY" value={key} onChange={(e) => setKey(e.target.value)} className="w-28" />
-        <Input
-          required
-          type="number"
-          min={1}
-          max={28}
-          aria-label="Sprint length in days"
-          value={sprintLengthDays}
-          onChange={(e) => setSprintLengthDays(e.target.value)}
-          className="w-24"
-        />
-        <span className="self-center text-sm">days per Sprint</span>
+      <div className="flex flex-wrap gap-4">
+        <Field label="Project name">
+          <Input required value={name} onChange={(e) => setName(e.target.value)} className="w-56" />
+        </Field>
+        <Field label="Project key" hint="2 to 10 capital letters or digits, such as NAK. It starts every item number.">
+          <Input required value={key} onChange={(e) => setKey(e.target.value)} className="w-28" />
+        </Field>
+        <Field label="Sprint length (days)" hint="Between 1 and 28. Two weeks is 14.">
+          <Input
+            required
+            type="number"
+            min={1}
+            max={28}
+            value={sprintLengthDays}
+            onChange={(e) => setSprintLengthDays(e.target.value)}
+            className="w-24"
+          />
+        </Field>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Select required aria-label="Product Owner" value={productOwnerId} onChange={(e) => setProductOwnerId(e.target.value)}>
-          {people}
-        </Select>
-        <Select required aria-label="Scrum Master" value={scrumMasterId} onChange={(e) => setScrumMasterId(e.target.value)}>
-          {people}
-        </Select>
-        <Button type="submit">Create Project</Button>
+      <div className="flex flex-wrap gap-4">
+        <Field label="Product Owner" hint="Decides what the Project needs.">
+          <Select required value={productOwnerId} onChange={(e) => setProductOwnerId(e.target.value)}>
+            {peopleOptions(scrumMasterId)}
+          </Select>
+        </Field>
+        <Field label="Scrum Master" hint="Runs the Sprints and manages the team.">
+          <Select required value={scrumMasterId} onChange={(e) => setScrumMasterId(e.target.value)}>
+            {peopleOptions(productOwnerId)}
+          </Select>
+        </Field>
       </div>
+      <Button type="submit">Create Project</Button>
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
           {error}
