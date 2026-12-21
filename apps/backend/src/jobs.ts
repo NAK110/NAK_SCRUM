@@ -1,9 +1,16 @@
+import { scheduleDailyJob } from "./daily-job";
 import { loadConfig } from "./config";
+import { createDb } from "./db";
 import { loadEnvFiles } from "./load-env";
+import { createRepositories } from "./repositories";
+import { createServices } from "./services";
 
 loadEnvFiles();
-loadConfig(process.env);
 
-// TODO: Daily reminders (issue 18) register their schedule here. Until then the process only stays alive so Compose can start it.
-console.log("Scheduled jobs running. No jobs are registered yet.");
-setInterval(() => {}, 2 ** 30);
+const config = loadConfig(process.env);
+const services = createServices({
+  repositories: createRepositories(createDb(config.databaseUrl)),
+  firstAdminEmail: config.firstAdminEmail,
+});
+
+scheduleDailyJob(services, { info: (message) => console.log(message), error: (message) => console.error(message) });

@@ -1,7 +1,7 @@
 import { importsOf, sourceFilesIn } from "./imports";
 
 const allowedDirectories = ["repositories/"];
-const allowedFiles = ["auth.ts", "db.ts", "main.ts"];
+const allowedFiles = ["auth.ts", "db.ts", "jobs.ts", "main.ts"];
 
 function reachesDatabase(specifier: string): boolean {
   return (

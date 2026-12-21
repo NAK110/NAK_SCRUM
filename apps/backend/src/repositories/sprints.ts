@@ -154,7 +154,7 @@ export const sprintsRepository = {
         projectId: true,
         name: true,
         endDate: true,
-        project: { select: { memberships: { where: { role: "scrum_master", removedAt: null }, select: { personId: true } } } },
+        project: { select: { memberships: { where: { role: "scrum_master", removedAt: null, person: { deactivatedAt: null } }, select: { personId: true } } } },
       },
     });
     return rows.map(({ project, endDate, ...sprint }) => ({
