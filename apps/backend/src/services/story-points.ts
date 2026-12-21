@@ -1,5 +1,6 @@
 import type { StoryPoints, WorkItem } from "@nak/shared";
 import type { Repositories } from "../repositories";
+import { sprintOf } from "./assignments";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { createWorkItemAccess } from "./work-item-access";
@@ -36,6 +37,7 @@ export function createStoryPointServices(repositories: Repositories): StoryPoint
             oldValue: row.storyPoints,
             newValue: storyPoints,
             occurredAt: now,
+            sprintId: sprintOf(row)?.id,
           },
         ]);
         return reload(tx, row.id, role, actor);

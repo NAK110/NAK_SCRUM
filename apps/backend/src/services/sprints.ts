@@ -232,8 +232,8 @@ export function createSprintServices(repositories: Repositories): SprintServices
         await workItems.addHistory(tx, [
           ...(row.assignee?.id === assigneeId
             ? []
-            : [{ workItemId: row.id, actorId: actor.id, kind: "assignee_changed" as const, oldValue: row.assignee, newValue: { id: assigneeId, name: assignee.person.name }, occurredAt: now }]),
-          { workItemId: row.id, actorId: actor.id, kind: "timeline_changed", oldValue: row.timeline, newValue: timeline, occurredAt: now },
+            : [{ workItemId: row.id, actorId: actor.id, kind: "assignee_changed" as const, oldValue: row.assignee, newValue: { id: assigneeId, name: assignee.person.name }, occurredAt: now, sprintId }]),
+          { workItemId: row.id, actorId: actor.id, kind: "timeline_changed", oldValue: row.timeline, newValue: timeline, occurredAt: now, sprintId },
           {
             workItemId: row.id,
             actorId: actor.id,

@@ -61,6 +61,7 @@ export function createBlockedServices(repositories: Repositories): BlockedServic
             oldValue: null,
             newValue: { reason: trimmed, sprint: { id: during.id, name: during.name } },
             occurredAt: now,
+            sprintId: during.id,
           },
         ]);
         const scrumMasterId = holderOf(project, "scrum_master");
@@ -87,6 +88,7 @@ export function createBlockedServices(repositories: Repositories): BlockedServic
             oldValue: { reason: row.blockedReason, sprint: { id: during.id, name: during.name } },
             newValue: null,
             occurredAt: now,
+            sprintId: during.id,
           },
         ]);
         return reload(tx, row.id, role, actor);

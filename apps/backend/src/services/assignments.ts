@@ -52,6 +52,7 @@ export function createAssignmentServices(repositories: Repositories): Assignment
             oldValue: row.assignee,
             newValue: { id: assigneeId, name: assignee.person.name },
             occurredAt: now,
+            sprintId: sprintOf(row)?.id,
           },
         ]);
         await notify(tx, actor.id, [{ recipientId: assigneeId, kind: "assigned", workItemId: row.id }], now);
@@ -95,7 +96,7 @@ export function createAssignmentServices(repositories: Repositories): Assignment
 
         await workItems.saveTimeline(tx, row.id, timeline);
         await workItems.addHistory(tx, [
-          { workItemId: row.id, actorId: actor.id, kind: "timeline_changed", oldValue: row.timeline, newValue: timeline, occurredAt: now },
+          { workItemId: row.id, actorId: actor.id, kind: "timeline_changed", oldValue: row.timeline, newValue: timeline, occurredAt: now, sprintId: sprint.id },
         ]);
         return reload(tx, row.id, role, actor);
       }),
