@@ -19,6 +19,8 @@ model Person {
   memberships     Membership[]
   workItemsMade   WorkItem[]
   historyEvents   HistoryEvent[]
+  comments        Comment[]
+  mentions        Mention[]
 
   @@map("person")
 }
@@ -103,6 +105,7 @@ model WorkItem {
   version            Int                   @default(1)
   acceptanceCriteria AcceptanceCriterion[]
   historyEvents      HistoryEvent[]
+  comments           Comment[]
 
   @@unique([projectId, number])
   @@index([projectId, backlogRank])
@@ -133,6 +136,32 @@ model HistoryEvent {
 
   @@index([workItemId])
   @@map("history_event")
+}
+
+model Comment {
+  id         Int       @id @default(autoincrement())
+  workItemId Int       @map("work_item_id")
+  workItem   WorkItem  @relation(fields: [workItemId], references: [id])
+  authorId   Int       @map("author_id")
+  author     Person    @relation(fields: [authorId], references: [id])
+  body       String
+  createdAt  DateTime  @map("created_at")
+  editedAt   DateTime? @map("edited_at")
+  mentions   Mention[]
+
+  @@index([workItemId])
+  @@map("comment")
+}
+
+model Mention {
+  commentId Int     @map("comment_id")
+  comment   Comment @relation(fields: [commentId], references: [id])
+  personId  Int     @map("person_id")
+  person    Person  @relation(fields: [personId], references: [id])
+
+  @@id([commentId, personId])
+  @@index([personId])
+  @@map("mention")
 }
 
 model AuthUser {

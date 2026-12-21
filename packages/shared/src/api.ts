@@ -107,6 +107,33 @@ export const BacklogSchema = z.object({
 });
 export type Backlog = z.infer<typeof BacklogSchema>;
 
+export const CommentInputSchema = z.object({
+  body: z.string().max(5000),
+  mentionIds: z.array(z.number().int()).max(50),
+});
+export type CommentInput = z.infer<typeof CommentInputSchema>;
+
+export const PersonRefSchema = z.object({ id: z.number().int(), name: z.string() });
+export type PersonRef = z.infer<typeof PersonRefSchema>;
+
+export const CommentSchema = z.object({
+  id: z.number().int(),
+  body: z.string(),
+  author: PersonRefSchema,
+  createdAt: z.iso.datetime(),
+  editedAt: z.iso.datetime().nullable(),
+  mentions: z.array(PersonRefSchema),
+  canEdit: z.boolean(),
+});
+export type Comment = z.infer<typeof CommentSchema>;
+
+export const CommentsSchema = z.object({
+  canComment: z.boolean(),
+  mentionable: z.array(PersonRefSchema),
+  comments: z.array(CommentSchema),
+});
+export type Comments = z.infer<typeof CommentsSchema>;
+
 export const TestSignInRequestSchema = z.object({
   email: z.email(),
   name: z.string(),
@@ -143,6 +170,9 @@ export const apiContract = {
   showBacklog: get("/api/projects/:id/backlog", BacklogSchema),
   createStory: post("/api/projects/:id/stories", StoryContentSchema, StorySchema),
   showWorkItem: get("/api/work-items/:id", StorySchema),
+  showComments: get("/api/work-items/:id/comments", CommentsSchema),
+  addComment: post("/api/work-items/:id/comments", CommentInputSchema, CommentSchema),
+  editComment: post("/api/comments/:id/edit", CommentInputSchema, CommentSchema),
   editStory: post("/api/work-items/:id/edit", EditStoryBodySchema, StorySchema),
 } as const;
 

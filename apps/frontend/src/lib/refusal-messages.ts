@@ -17,6 +17,9 @@ const messages: Record<RefusalName, string> = {
   NotTeamMember: "Only Team Members can be removed. Replace the Product Owner or Scrum Master instead.",
   NotProductOwnerOrScrumMaster: "Only this Project's Product Owner or Scrum Master can write Stories.",
   OutdatedVersion: "Someone else changed this Story first. The form now shows their version. Make your change again.",
+  InvalidComment: "A comment needs some text, and at most 5000 characters.",
+  NotCommentAuthor: "Only the author can edit a comment.",
+  MentionNotProjectMember: "You can only mention active members of this Project.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };

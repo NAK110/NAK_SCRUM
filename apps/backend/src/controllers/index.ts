@@ -2,6 +2,7 @@ import type { Auth } from "../auth";
 import type { Config } from "../config";
 import type { Services } from "../services";
 import { requireActor } from "./actor";
+import { createCommentsController } from "./comments";
 import { createConfigController } from "./config";
 import { meController } from "./me";
 import { createPeopleController } from "./people";
@@ -18,6 +19,7 @@ export function createControllers({ config, services, auth }: ControllerDependen
     people: createPeopleController(services),
     projects: createProjectsController(services),
     stories: createStoriesController(services),
+    comments: createCommentsController(services),
   };
 }
 
@@ -25,3 +27,4 @@ export type Controllers = ReturnType<typeof createControllers>;
 export type PeopleController = Controllers["people"];
 export type ProjectsController = Controllers["projects"];
 export type StoriesController = Controllers["stories"];
+export type CommentsController = Controllers["comments"];
