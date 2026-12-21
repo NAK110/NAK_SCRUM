@@ -59,7 +59,7 @@ test("the Scrum Master assigns a Story, sets its Timeline, and starts the Sprint
   await expect(page.getByRole("cell", { name: "2026-03-02 to 2026-03-06" })).toBeVisible();
 
   await page.goto(`/projects/${projectId}`);
-  await expect(page.getByRole("list", { name: "Items in Sprint 1" })).toContainText("Dev Member");
+  await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("Dev Member");
   await page.getByRole("button", { name: "Start Sprint 1" }).click();
   await expect(page.getByText("Active", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start Sprint 1" })).toHaveCount(0);

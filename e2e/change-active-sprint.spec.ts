@@ -39,7 +39,7 @@ test("the Scrum Master adds a Ready item to the running Sprint and takes it out 
   const { projectId } = await givenActiveSprint(page, baseURL!, "CHA");
 
   await page.goto(`/projects/${projectId}`);
-  const items = page.getByRole("list", { name: "Items in Sprint 1" });
+  const items = page.getByRole("list", { name: "Items in Sprint 1", exact: true });
   await expect(items).not.toContainText("CHA-2");
 
   await page.getByLabel("Item to add").selectOption({ label: "CHA-2 Change my email" });
@@ -76,5 +76,5 @@ test("the Scrum Master reassigns open work whose Assignee was deactivated", asyn
 
   await page.getByRole("combobox", { name: "Reassign CHB-1" }).selectOption({ label: "Second Member" });
   await expect(page.getByRole("list", { name: "Open work without an active Assignee" })).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Items in Sprint 1" })).toContainText("Second Member");
+  await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("Second Member");
 });

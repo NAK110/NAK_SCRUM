@@ -49,9 +49,9 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await page.getByRole("button", { name: "Create Sprint" }).click();
   await expect(page.getByText("2026-03-02 to 2026-03-15")).toBeVisible();
   await page.getByLabel("Move FUL-1 into a Sprint").selectOption({ label: "Sprint 1" });
-  await expect(page.getByRole("list", { name: "Items in Sprint 1" })).toContainText("FUL-1");
+  await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("FUL-1");
   await page.getByLabel("Move FUL-2 into a Sprint").selectOption({ label: "Sprint 1" });
-  await expect(page.getByRole("list", { name: "Items in Sprint 1" })).toContainText("FUL-2");
+  await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("FUL-2");
 
   await page.goto("/work-items/FUL-1");
   await page.getByRole("combobox", { name: /Assignee/ }).selectOption({ label: "Dev Member" });
@@ -92,10 +92,10 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await page.getByRole("button", { name: "Close Sprint 1" }).click();
 
   await expect(page.getByText("Accepted Story Points: 5.")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Finished items in Sprint 1" })).toContainText("FUL-1");
-  await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1" })).toContainText("FUL-2");
-  await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1" })).toContainText("In Review at closing");
-  await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1" })).toContainText("Sent to the Backlog");
+  await expect(page.getByRole("list", { name: "Finished items in Sprint 1", exact: true })).toContainText("FUL-1");
+  await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1", exact: true })).toContainText("FUL-2");
+  await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1", exact: true })).toContainText("In Review at closing");
+  await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1", exact: true })).toContainText("Sent to the Backlog");
   await expect(page.getByRole("list", { name: "Backlog" }).getByRole("listitem").first()).toContainText("FUL-2");
 
   await page.goto("/work-items/FUL-2");

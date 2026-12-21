@@ -60,8 +60,8 @@ test("the Scrum Master plans a Sprint, fills it with Ready items, and takes one 
   await page.getByLabel("Move SPN-1 into a Sprint").selectOption({ label: "Sprint 1" });
   await page.getByLabel("Move SPN-3 into a Sprint").selectOption({ label: "Sprint 1" });
   await expect(page.getByText("8 points", { exact: true })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Items in Sprint 1" })).toContainText("SPN-1");
-  await expect(page.getByRole("list", { name: "Items in Sprint 1" })).toContainText("SPN-3");
+  await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("SPN-1");
+  await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("SPN-3");
   await expect(backlog).toHaveCount(1);
   await expect(backlog.first()).toContainText("SPN-2");
 
