@@ -7,6 +7,7 @@ import { createArchiveServices, type ArchiveServices } from "./archive";
 import { createBlockedServices, type BlockedServices } from "./blocked";
 import { createBoardServices, type BoardServices } from "./board";
 import { createBugServices, type BugServices } from "./bugs";
+import { createDailyReminderServices, type DailyReminderServices } from "./daily-reminders";
 import { createCommentServices, type CommentServices } from "./comments";
 import { createEpicServices, type EpicServices } from "./epics";
 import { createMyWorkServices, type MyWorkServices } from "./my-work";
@@ -35,7 +36,7 @@ export type SignInInput = {
   emailVerified: boolean;
 };
 
-export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & AssignmentServices & SprintServices & OrphanedWorkServices & BacklogRankingServices & BoardServices & AcceptanceServices & SprintClosingServices & BlockedServices & MyWorkServices & NotificationServices & {
+export type Services = PeopleServices & ProjectServices & StoryServices & TaskServices & CommentServices & EpicServices & BugServices & ArchiveServices & StoryPointServices & AssignmentServices & SprintServices & OrphanedWorkServices & BacklogRankingServices & BoardServices & AcceptanceServices & SprintClosingServices & BlockedServices & MyWorkServices & NotificationServices & DailyReminderServices & {
   signIn(input: SignInInput, now: Date): Promise<Result<Person>>;
   identify(authUserId: string, now: Date): Promise<Result<Person>>;
 };
@@ -63,6 +64,7 @@ export function createServices({ repositories, firstAdminEmail }: ServicesOption
     ...createBlockedServices(repositories),
     ...createMyWorkServices(repositories),
     ...createNotificationServices(repositories),
+    ...createDailyReminderServices(repositories),
 
     async identify(authUserId) {
       const person = await people.findByAuthUserId(connection, authUserId);

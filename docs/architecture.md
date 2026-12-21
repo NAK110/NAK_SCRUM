@@ -41,6 +41,7 @@ flowchart TB
 
 - Only `web` accepts connections from outside. PostgreSQL can't be reached from the internet.
 - `api` and `jobs` run the same image with a different start command, so both use the same services.
+- `jobs` runs the daily reminders at 07:00 Phnom Penh time and once when it starts. It calls `sendDailyReminders(now)` in the services with the current time and has no database access of its own. A failed run is logged as `DAILY REMINDERS FAILED: <reason>` and the next day runs as usual.
 - A one-time `migrate` container applies the database migrations before `api` and `jobs` start. If a migration fails, they don't start.
 - `backup` writes a dump every night, copies it to a second folder, and keeps 14 days in both. [`docs/production.md`](./production.md) covers the setup, updates, and restores.
 
@@ -376,7 +377,7 @@ A `NOTIFICATION` records what happened and who it is for. It says nothing about 
 | `blocked` | The Scrum Master | Marking an item Blocked |
 | `due_tomorrow`, `overdue`, `sprint_past_end` | The Assignee, the Scrum Master, or both | The daily job, with no actor |
 
-`once_key` is unique, and a repeated key is skipped without an error. The daily job gives each reminder a key made from its kind, recipient, item or Sprint, and day, so running it twice on one day creates nothing new. A person can list and mark only their own notifications. Another person's notification answers as not found.
+`once_key` is unique, and a repeated key is skipped without an error. The daily job gives each reminder a key made from its kind, recipient, item or Sprint, and day, so running it twice on one day creates nothing new. The day is the calendar day in Phnom Penh (UTC+7), so the day changes at 17:00 UTC. In one transaction the job reads the open items in active Sprints with an Assignee and a due date, and the active Sprints past their end date. `due_tomorrow` goes to the Assignee when the due date is tomorrow. `overdue` goes to the Assignee and the Scrum Master when the due date is before today, and repeats each day until the item is Done or the date changes. `sprint_past_end` goes to the Scrum Master from the day after the end date, and repeats each day until the Sprint closes. Done, Archived, and unassigned items get nothing, and a deactivated Assignee or Scrum Master is not a recipient. A person can list and mark only their own notifications. Another person's notification answers as not found.
 
 Starting a Sprint locks the Project row, like ranking the Backlog does. Adding an item, removing one, changing the Sprint's dates, setting a Timeline, and starting all take the same lock, so a start never races an item that still lacks an Assignee or a Timeline. The partial unique index is the last guard against a second active Sprint.
 

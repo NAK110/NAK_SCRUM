@@ -6,7 +6,7 @@ This guide covers installing NAK Scrum on a Linux server, updating it, and resto
 |---|---|
 | `web` | Caddy. Serves the app over HTTPS, gets the certificate, and forwards `/api` to `api` |
 | `api` | The backend |
-| `jobs` | The scheduled jobs, built from the same image as `api` |
+| `jobs` | The daily reminders, built from the same image as `api` |
 | `migrate` | Applies database changes, then stops. `api` and `jobs` start only after it succeeds |
 | `db` | PostgreSQL. No port is published, so only the other containers can reach it |
 | `backup` | Makes a backup every night and copies it to a second location |
@@ -70,10 +70,11 @@ and run `docker compose --env-file .env.production <command>`.
 
 ```sh
 docker compose --env-file .env.production -f compose.production.yaml ps
-docker compose --env-file .env.production -f compose.production.yaml logs --tail 50 api backup
+docker compose --env-file .env.production -f compose.production.yaml logs --tail 50 api jobs backup
 ```
 
 - `api` and `db` show `healthy`, `web`, `jobs`, and `backup` show `running`, and `migrate` shows `exited (0)`.
+- The `jobs` log says `Daily reminders run every day at 07:00 Phnom Penh time (00:00 UTC)`, then `Daily reminders for <date>: <n> checked`.
 - The `backup` log says `Nightly backup runs every day at 02:30`.
 - To test the backup now, run it by hand and look for `Backup finished`:
 
@@ -115,6 +116,26 @@ docker compose --env-file .env.production -f compose.production.yaml exec backup
 
   ```sh
   docker compose --env-file .env.production -f compose.production.yaml logs backup | grep "BACKUP FAILED"
+  ```
+
+## Daily reminders
+
+`jobs` creates the reminders every day at 07:00 in Phnom Penh (00:00 UTC), and once each time it starts. It needs no one signed in and no `TZ` setting.
+
+- An Assignee gets a reminder the day before an item is due, and again each day it is overdue. The Scrum Master gets the overdue reminders too.
+- The Scrum Master gets a reminder each day after an active Sprint has passed its end date, until the Sprint is closed.
+- Done, Archived, and unassigned items give no reminders. A deactivated person gets none.
+- Each reminder has a key made from its kind, the person, the item or Sprint, and the day. A second run on the same day, such as a restart, creates nothing new.
+- A run that fails prints `DAILY REMINDERS FAILED: <reason>` to the container log and the next day tries again. A restart of `jobs` also tries again at once. Watch for failures with:
+
+  ```sh
+  docker compose --env-file .env.production -f compose.production.yaml logs jobs | grep "DAILY REMINDERS FAILED"
+  ```
+
+- To run it by hand, restart the container. The log then shows the reminders it checked:
+
+  ```sh
+  docker compose --env-file .env.production -f compose.production.yaml restart jobs
   ```
 
 ## Restore a backup
