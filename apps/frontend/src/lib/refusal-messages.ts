@@ -55,6 +55,8 @@ const messages: Record<RefusalName, string> = {
   StatusSetByAcceptance: "A Story or Bug in In Review or Done changes only by the Product Owner's decision.",
   StoryHasOpenTasks: "Every Task must be Done before the Story can enter In Review.",
   StoryClosedToTaskMoves: "This Story is In Review or Done, so its Tasks can't move.",
+  ItemNotInReview: "Only an item in In Review can be accepted or sent back.",
+  OnlyStoriesAndBugsAreAccepted: "Only a Story or a Bug is accepted. A Task is Done when its Assignee finishes it, and an Epic follows its Stories.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };

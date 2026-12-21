@@ -73,6 +73,9 @@ export function EpicPage({ workItemKey, epic }: { workItemKey: string; epic: Epi
           Stories in this Epic
         </h2>
         <p className="text-sm">Total Story Points: {epic.storyPoints}</p>
+        <p className="text-sm">
+          {epic.storiesDone} of {epic.stories.length} Stories are Done{epic.done && ". This Epic is Done"}.
+        </p>
         {epic.stories.length === 0 ? (
           <p className="text-sm">No Story is in this Epic yet.</p>
         ) : (

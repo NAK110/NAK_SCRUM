@@ -25,20 +25,8 @@ function toComment(row: CommentRow, actor: Actor): Comment {
   };
 }
 
-export function createCommentServices(repositories: Repositories): CommentServices {
-  const { workItems, comments, projects, transaction } = repositories;
-  const { isAdministrator } = createAdministratorAccess(repositories);
-
-  const isMember = async (tx: Tx, actor: Actor, projectId: number) => {
-    const project = await projects.findRowById(tx, projectId);
-    return project?.memberships.some((member) => member.personId === actor.id) ?? false;
-  };
-
-  async function findWorkItem(tx: Tx, key: string) {
-    const parsed = parseKey(key);
-    return parsed ? workItems.findByKey(tx, parsed.projectKey, parsed.number) : null;
-  }
-
+// * Writing a comment inside a transaction the caller already holds lets another change, such as sending an item back, save the comment and its own change together.
+export function createCommentWriter({ comments }: Pick<Repositories, "comments">) {
   async function checkMentions(tx: Tx, projectId: number, mentionIds: number[]): Promise<Result<number[]>> {
     const unique = [...new Set(mentionIds)];
     const mentionable = new Set((await comments.listMentionable(tx, projectId)).map((person) => person.id));
@@ -49,6 +37,39 @@ export function createCommentServices(repositories: Repositories): CommentServic
     const trimmed = body.trim();
     return trimmed.length > 0 && trimmed.length <= maxBodyLength ? trimmed : null;
   };
+
+  return {
+    // * Refuses before it writes anything, so a caller can run it ahead of its own writes and stop on a refusal.
+    async writeComment(tx: Tx, actor: Actor, item: { id: number; project: { id: number } }, input: CommentInput, now: Date): Promise<Result<number>> {
+      const body = validBody(input.body);
+      if (!body) return refuse("InvalidComment");
+      const mentions = await checkMentions(tx, item.project.id, input.mentionIds);
+      if (!mentions.ok) return mentions;
+
+      const id = await comments.create(tx, { workItemId: item.id, authorId: actor.id, body, createdAt: now });
+      await comments.replaceMentions(tx, id, mentions.value);
+      return ok(id);
+    },
+
+    checkMentions,
+    validBody,
+  };
+}
+
+export function createCommentServices(repositories: Repositories): CommentServices {
+  const { workItems, comments, projects, transaction } = repositories;
+  const { isAdministrator } = createAdministratorAccess(repositories);
+  const { writeComment, checkMentions, validBody } = createCommentWriter(repositories);
+
+  const isMember = async (tx: Tx, actor: Actor, projectId: number) => {
+    const project = await projects.findRowById(tx, projectId);
+    return project?.memberships.some((member) => member.personId === actor.id) ?? false;
+  };
+
+  async function findWorkItem(tx: Tx, key: string) {
+    const parsed = parseKey(key);
+    return parsed ? workItems.findByKey(tx, parsed.projectKey, parsed.number) : null;
+  }
 
   async function reload(tx: Tx, id: number, actor: Actor): Promise<Result<Comment>> {
     const row = await comments.findById(tx, id);
@@ -76,14 +97,8 @@ export function createCommentServices(repositories: Repositories): CommentServic
         const item = await findWorkItem(tx, key);
         if (!item) return refuse("NotFound");
         if (!(await isMember(tx, actor, item.project.id))) return refuse("NotProjectMember");
-        const body = validBody(input.body);
-        if (!body) return refuse("InvalidComment");
-        const mentions = await checkMentions(tx, item.project.id, input.mentionIds);
-        if (!mentions.ok) return mentions;
-
-        const id = await comments.create(tx, { workItemId: item.id, authorId: actor.id, body, createdAt: now });
-        await comments.replaceMentions(tx, id, mentions.value);
-        return reload(tx, id, actor);
+        const written = await writeComment(tx, actor, item, input, now);
+        return written.ok ? reload(tx, written.value, actor) : written;
       }),
 
     editComment: (actor, commentId, input, now) =>

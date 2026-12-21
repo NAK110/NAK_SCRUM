@@ -33,10 +33,12 @@ export type WorkItemRow = {
   timeline: TimelineRecord | null;
   version: number;
   archivedAt: Date | null;
+  acceptedAt: Date | null;
+  acceptedBy: PersonName | null;
   project: { id: number; key: string };
   sprint: SprintWindow | null;
   epic: { number: number; title: string } | null;
-  epicStories: { id: number; number: number; title: string; storyPoints: number | null }[];
+  epicStories: { id: number; number: number; title: string; storyPoints: number | null; status: WorkItemStatus }[];
   story: { id: number; number: number; title: string; sprint: SprintWindow | null; timeline: TimelineRecord | null } | null;
   tasks: {
     id: number;
@@ -103,10 +105,11 @@ const withDetails = {
   epicStories: {
     where: { archivedAt: null },
     orderBy: { backlogRank: "asc" as const },
-    select: { id: true, number: true, title: true, storyPoints: true },
+    select: { id: true, number: true, title: true, storyPoints: true, status: true },
   },
   sprint: sprintSelect,
   assignee: assigneeSelect,
+  acceptedBy: assigneeSelect,
   story: { select: { id: true, number: true, title: true, startDate: true, dueDate: true, sprint: sprintSelect } },
   tasks: {
     orderBy: { number: "asc" as const },
@@ -308,6 +311,11 @@ export const workItemsRepository = {
       where: { id },
       data: { startDate: timeline && toDate(timeline.startDate), dueDate: timeline && toDate(timeline.dueDate) },
     });
+  },
+
+  // * Accepting sets the Status and the record of who accepted and when in one write, so a Done item always has both.
+  async saveAcceptance(tx: Tx, id: number, acceptedById: number, acceptedAt: Date): Promise<void> {
+    await tx.workItem.update({ where: { id }, data: { status: "done", acceptedById, acceptedAt } });
   },
 
   async saveStoryPoints(tx: Tx, id: number, storyPoints: number): Promise<void> {
