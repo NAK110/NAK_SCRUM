@@ -13,6 +13,10 @@ export type HistoryEventRecord = {
   actor: { id: number; name: string };
 };
 
+export type SprintWindow = { id: number; name: string; state: SprintState; startDate: string; endDate: string };
+export type PersonName = { id: number; name: string };
+export type TimelineRecord = { startDate: string; dueDate: string };
+
 export type WorkItemRow = {
   id: number;
   number: number;
@@ -25,14 +29,24 @@ export type WorkItemRow = {
   status: WorkItemStatus;
   storyPoints: number | null;
   sprintId: number | null;
+  assignee: PersonName | null;
+  timeline: TimelineRecord | null;
   version: number;
   archivedAt: Date | null;
   project: { id: number; key: string };
-  sprint: { id: number; name: string; state: SprintState } | null;
+  sprint: SprintWindow | null;
   epic: { number: number; title: string } | null;
   epicStories: { id: number; number: number; title: string; storyPoints: number | null }[];
-  story: { number: number; title: string; sprint: { id: number; name: string; state: SprintState } | null } | null;
-  tasks: { id: number; number: number; title: string; status: WorkItemStatus; archivedAt: Date | null }[];
+  story: { id: number; number: number; title: string; sprint: SprintWindow | null; timeline: TimelineRecord | null } | null;
+  tasks: {
+    id: number;
+    number: number;
+    title: string;
+    status: WorkItemStatus;
+    archivedAt: Date | null;
+    assignee: PersonName | null;
+    timeline: TimelineRecord | null;
+  }[];
   acceptanceCriteria: { text: string }[];
   historyEvents: HistoryEventRecord[];
 };
@@ -58,6 +72,19 @@ export type NewHistoryEvent = {
   occurredAt: Date;
 };
 
+const sprintSelect = { select: { id: true, name: true, state: true, startDate: true, endDate: true } };
+const assigneeSelect = { select: { id: true, name: true } };
+
+const toDay = (date: Date) => date.toISOString().slice(0, 10);
+const toDate = (day: string) => new Date(`${day}T00:00:00.000Z`);
+
+// * Timelines and Sprint dates are calendar dates with no time zone, so they travel as YYYY-MM-DD text and never as a Date.
+const timelineOf = (row: { startDate: Date | null; dueDate: Date | null }): TimelineRecord | null =>
+  row.startDate && row.dueDate ? { startDate: toDay(row.startDate), dueDate: toDay(row.dueDate) } : null;
+
+const windowOf = <T extends { startDate: Date; endDate: Date }>(sprint: T | null) =>
+  sprint && { ...sprint, startDate: toDay(sprint.startDate), endDate: toDay(sprint.endDate) };
+
 const withDetails = {
   project: { select: { id: true, key: true } },
   epic: { select: { number: true, title: true } },
@@ -66,11 +93,21 @@ const withDetails = {
     orderBy: { backlogRank: "asc" as const },
     select: { id: true, number: true, title: true, storyPoints: true },
   },
-  sprint: { select: { id: true, name: true, state: true } },
-  story: { select: { number: true, title: true, sprint: { select: { id: true, name: true, state: true } } } },
+  sprint: sprintSelect,
+  assignee: assigneeSelect,
+  story: { select: { id: true, number: true, title: true, startDate: true, dueDate: true, sprint: sprintSelect } },
   tasks: {
     orderBy: { number: "asc" as const },
-    select: { id: true, number: true, title: true, status: true, archivedAt: true },
+    select: {
+      id: true,
+      number: true,
+      title: true,
+      status: true,
+      archivedAt: true,
+      startDate: true,
+      dueDate: true,
+      assignee: assigneeSelect,
+    },
   },
   acceptanceCriteria: { orderBy: { position: "asc" as const }, select: { text: true } },
   historyEvents: {
@@ -81,6 +118,22 @@ const withDetails = {
 
 // * A SQL NULL and a JSON null are different in a JSONB column, and Prisma wants the choice spelled out.
 const toJsonInput = (value: JsonValue) => (value === null ? Prisma.DbNull : value);
+
+type StoredRow = Awaited<ReturnType<typeof findStored>>;
+
+function findStored(tx: Tx, where: Prisma.WorkItemWhereInput) {
+  return tx.workItem.findFirst({ where, include: withDetails });
+}
+
+function toRow(row: NonNullable<StoredRow>): WorkItemRow {
+  return {
+    ...row,
+    sprint: windowOf(row.sprint),
+    timeline: timelineOf(row),
+    story: row.story && { ...row.story, sprint: windowOf(row.story.sprint), timeline: timelineOf(row.story) },
+    tasks: row.tasks.map((task) => ({ ...task, timeline: timelineOf(task) })),
+  };
+}
 
 export const workItemsRepository = {
   async takeNextNumber(tx: Tx, projectId: number): Promise<number> {
@@ -138,12 +191,14 @@ export const workItemsRepository = {
     return (await tx.workItem.create({ data: { ...data, type: "task" }, select: { id: true } })).id;
   },
 
-  findByKey(tx: Tx, projectKey: string, number: number): Promise<WorkItemRow | null> {
-    return tx.workItem.findFirst({ where: { number, project: { key: projectKey } }, include: withDetails });
+  async findByKey(tx: Tx, projectKey: string, number: number): Promise<WorkItemRow | null> {
+    const row = await findStored(tx, { number, project: { key: projectKey } });
+    return row && toRow(row);
   },
 
-  findById(tx: Tx, id: number): Promise<WorkItemRow | null> {
-    return tx.workItem.findUnique({ where: { id }, include: withDetails });
+  async findById(tx: Tx, id: number): Promise<WorkItemRow | null> {
+    const row = await findStored(tx, { id });
+    return row && toRow(row);
   },
 
   listBacklog(tx: Tx, projectId: number): Promise<BacklogRow[]> {
@@ -212,6 +267,17 @@ export const workItemsRepository = {
 
   async saveSprint(tx: Tx, id: number, sprintId: number | null): Promise<void> {
     await tx.workItem.update({ where: { id }, data: { sprintId } });
+  },
+
+  async saveAssignee(tx: Tx, id: number, assigneeId: number): Promise<void> {
+    await tx.workItem.update({ where: { id }, data: { assigneeId } });
+  },
+
+  async saveTimeline(tx: Tx, id: number, timeline: TimelineRecord | null): Promise<void> {
+    await tx.workItem.update({
+      where: { id },
+      data: { startDate: timeline && toDate(timeline.startDate), dueDate: timeline && toDate(timeline.dueDate) },
+    });
   },
 
   async saveStoryPoints(tx: Tx, id: number, storyPoints: number): Promise<void> {

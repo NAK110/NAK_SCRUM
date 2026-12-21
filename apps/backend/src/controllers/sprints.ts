@@ -46,7 +46,13 @@ export function createSprintsController(services: Services) {
       if (sprintId === null) return;
       const body = apiContract.removeFromSprint.body.safeParse(req.body);
       if (!body.success) return void res.status(400).json({ error: "invalid_request" });
-      sendResult(res, apiContract.removeFromSprint, await services.removeFromSprint(actorOf(res), sprintId, body.data.key.toUpperCase()));
+      sendResult(res, apiContract.removeFromSprint, await services.removeFromSprint(actorOf(res), sprintId, body.data.key.toUpperCase(), new Date()));
+    },
+
+    async start(req: Request, res: Response) {
+      const sprintId = sprintIdParam(req, res);
+      if (sprintId === null) return;
+      sendResult(res, apiContract.startSprint, await services.startSprint(actorOf(res), sprintId, new Date()));
     },
   };
 }

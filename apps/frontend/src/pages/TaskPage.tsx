@@ -4,6 +4,7 @@ import { apiContract, type Task, type TaskContent } from "@nak/shared";
 import { useState } from "react";
 import { callApi, RefusalError, workItemQuery } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BackToHome } from "@/pages/BackToHome";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
@@ -57,6 +58,15 @@ export function TaskPage({ workItemKey, task }: { workItemKey: string; task: Tas
           {error}
         </p>
       )}
+
+      <AssignmentSection
+        workItemKey={workItemKey}
+        projectId={task.projectId}
+        assignee={task.assignee}
+        timeline={task.timeline}
+        sprint={task.sprint}
+        canAssign={task.canAssign}
+      />
 
       {task.canEdit ? (
         <TaskForm

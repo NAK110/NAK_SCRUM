@@ -34,6 +34,18 @@ export function ShownValue({ value, isPriority = false }: { value: unknown; isPr
   );
 }
 
+type Dates = { startDate: string; dueDate: string } | null;
+
+// * The history stores an Assignee as { id, name } and a Timeline as two dates. A reader wants a name and a date range.
+function shownFor(kind: HistoryEntry["kind"], value: unknown): unknown {
+  if (kind === "assignee_changed") return (value as { name: string } | null)?.name ?? null;
+  if (kind === "timeline_changed") {
+    const dates = value as Dates;
+    return dates ? `${dates.startDate} to ${dates.dueDate}` : null;
+  }
+  return value;
+}
+
 export function HistorySection({ history, itemName }: { history: HistoryEntry[]; itemName: "Story" | "Task" | "Epic" | "Bug" }) {
   const changeLabels: Record<HistoryEntry["kind"], string> = {
     created: itemName === "Bug" ? "Reported the Bug" : `Created the ${itemName}`,
@@ -44,6 +56,8 @@ export function HistorySection({ history, itemName }: { history: HistoryEntry[];
     steps_to_reproduce_changed: "Changed the steps to reproduce",
     priority_changed: "Changed the Priority",
     story_points_changed: "Changed the Story Points",
+    assignee_changed: "Changed the Assignee",
+    timeline_changed: "Changed the Timeline",
     archived: `Archived the ${itemName}`,
   };
 
@@ -67,10 +81,10 @@ export function HistorySection({ history, itemName }: { history: HistoryEntry[];
               <TableCell>{entry.actor.name}</TableCell>
               <TableCell>{changeLabels[entry.kind]}</TableCell>
               <TableCell>
-                <ShownValue value={entry.oldValue} isPriority={entry.kind === "priority_changed"} />
+                <ShownValue value={shownFor(entry.kind, entry.oldValue)} isPriority={entry.kind === "priority_changed"} />
               </TableCell>
               <TableCell>
-                <ShownValue value={entry.newValue} isPriority={entry.kind === "priority_changed"} />
+                <ShownValue value={shownFor(entry.kind, entry.newValue)} isPriority={entry.kind === "priority_changed"} />
               </TableCell>
             </TableRow>
           ))}

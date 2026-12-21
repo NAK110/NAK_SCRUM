@@ -109,7 +109,22 @@ export const MissingPieceSchema = z.enum(["description", "acceptance_criteria", 
 export type MissingPiece = z.infer<typeof MissingPieceSchema>;
 
 // * What a screen needs to explain a refusal. A refusal fills only the fields that apply to it, and later refusals add their own fields here.
-export const RefusalDetailsSchema = z.object({ missing: z.array(MissingPieceSchema).optional() });
+export const AssignmentPieceSchema = z.enum(["assignee", "timeline"]);
+export type AssignmentPiece = z.infer<typeof AssignmentPieceSchema>;
+
+export const IncompleteItemSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  missing: z.array(AssignmentPieceSchema),
+});
+export type IncompleteItem = z.infer<typeof IncompleteItemSchema>;
+
+// * `incomplete` lists the items that stop a Sprint from starting. `conflicts` lists the keys of items whose Timeline a change would break.
+export const RefusalDetailsSchema = z.object({
+  missing: z.array(MissingPieceSchema).optional(),
+  incomplete: z.array(IncompleteItemSchema).optional(),
+  conflicts: z.array(z.string()).optional(),
+});
 export type RefusalDetails = z.infer<typeof RefusalDetailsSchema>;
 
 export const EditBugBodySchema = BugContentSchema.extend({ version: z.number().int().min(1) });
@@ -124,6 +139,8 @@ export const HistoryKindSchema = z.enum([
   "steps_to_reproduce_changed",
   "priority_changed",
   "story_points_changed",
+  "assignee_changed",
+  "timeline_changed",
   "archived",
 ]);
 export type HistoryKind = z.infer<typeof HistoryKindSchema>;
@@ -138,6 +155,15 @@ export const HistoryEntrySchema = z.object({
 });
 export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
 
+export const PersonRefSchema = z.object({ id: z.number().int(), name: z.string() });
+export type PersonRef = z.infer<typeof PersonRefSchema>;
+
+// * A Timeline is two calendar dates in Phnom Penh time, written YYYY-MM-DD. It is set as a pair, so an item has both dates or neither.
+export const TimelineSchema = z.object({ startDate: z.iso.date(), dueDate: z.iso.date() });
+export type Timeline = z.infer<typeof TimelineSchema>;
+
+export const AssignWorkItemBodySchema = z.object({ assigneeId: z.number().int() });
+
 export const WorkItemStatusSchema = z.enum(["to_do", "in_progress", "in_review", "done"]);
 export type WorkItemStatus = z.infer<typeof WorkItemStatusSchema>;
 
@@ -148,6 +174,8 @@ export const TaskSummarySchema = z.object({
   key: z.string(),
   title: z.string(),
   status: WorkItemStatusSchema,
+  assignee: PersonRefSchema.nullable(),
+  timeline: TimelineSchema.nullable(),
 });
 export type TaskSummary = z.infer<typeof TaskSummarySchema>;
 
@@ -157,8 +185,12 @@ export type WorkItemReference = z.infer<typeof WorkItemReferenceSchema>;
 // * An Archived item stays open by its link but can't be changed. canArchive says whether this person may archive it, not whether the rules allow it right now.
 const ArchiveStateShape = { archived: z.boolean(), canArchive: z.boolean() };
 
+// * canAssign says whether this person may set the Assignee and the Timeline, not whether the rules allow it right now.
+const AssignmentShape = { assignee: PersonRefSchema.nullable(), timeline: TimelineSchema.nullable(), canAssign: z.boolean() };
+
 export const StorySchema = StoryContentSchema.omit({ epicKey: true }).extend({
   ...ArchiveStateShape,
+  ...AssignmentShape,
   type: z.literal("story"),
   key: z.string(),
   projectId: z.number().int(),
@@ -187,8 +219,10 @@ export type EditTaskInput = z.infer<typeof EditTaskBodySchema>;
 
 export const TaskSchema = TaskContentSchema.extend({
   ...ArchiveStateShape,
+  ...AssignmentShape,
   type: z.literal("task"),
   key: z.string(),
+  projectId: z.number().int(),
   status: WorkItemStatusSchema,
   story: z.object({ key: z.string(), title: z.string() }),
   // * A Task has no Sprint of its own. This is its Story's Sprint.
@@ -214,6 +248,7 @@ export type Epic = z.infer<typeof EpicSchema>;
 
 export const BugSchema = BugContentSchema.omit({ priority: true }).extend({
   ...ArchiveStateShape,
+  ...AssignmentShape,
   type: z.literal("bug"),
   key: z.string(),
   projectId: z.number().int(),
@@ -279,6 +314,8 @@ export const SprintItemSchema = z.object({
   title: z.string(),
   type: z.enum(["story", "bug"]),
   storyPoints: z.number().int().nullable(),
+  assignee: PersonRefSchema.nullable(),
+  timeline: TimelineSchema.nullable(),
   tasks: z.array(TaskSummarySchema),
 });
 export type SprintItem = z.infer<typeof SprintItemSchema>;
@@ -296,6 +333,8 @@ export type Sprint = z.infer<typeof SprintSchema>;
 export const SprintsSchema = z.object({ canPlan: z.boolean(), sprints: z.array(SprintSchema) });
 export type Sprints = z.infer<typeof SprintsSchema>;
 
+export const SetTimelineBodySchema = TimelineSchema;
+
 export const SprintItemBodySchema = z.object({ key: z.string() });
 
 export const CommentInputSchema = z.object({
@@ -303,9 +342,6 @@ export const CommentInputSchema = z.object({
   mentionIds: z.array(z.number().int()).max(50),
 });
 export type CommentInput = z.infer<typeof CommentInputSchema>;
-
-export const PersonRefSchema = z.object({ id: z.number().int(), name: z.string() });
-export type PersonRef = z.infer<typeof PersonRefSchema>;
 
 export const CommentSchema = z.object({
   id: z.number().int(),
@@ -374,7 +410,10 @@ export const apiContract = {
   editSprint: post("/api/sprints/:id/edit", SprintContentSchema, SprintSchema),
   addToSprint: post("/api/sprints/:id/items", SprintItemBodySchema, SprintSchema),
   removeFromSprint: post("/api/sprints/:id/items/remove", SprintItemBodySchema, SprintSchema),
+  startSprint: post("/api/sprints/:id/start", NothingSchema, SprintSchema),
   rankBacklogItem: post("/api/work-items/:id/rank", RankBacklogItemBodySchema, NothingSchema),
+  assignWorkItem: post("/api/work-items/:id/assignee", AssignWorkItemBodySchema, WorkItemSchema),
+  setTimeline: post("/api/work-items/:id/timeline", SetTimelineBodySchema, WorkItemSchema),
   setStoryPoints: post("/api/work-items/:id/story-points", SetStoryPointsBodySchema, WorkItemSchema),
   createTask: post("/api/work-items/:id/tasks", TaskContentSchema, TaskSchema),
   editTask: post("/api/work-items/:id/edit-task", EditTaskBodySchema, TaskSchema),

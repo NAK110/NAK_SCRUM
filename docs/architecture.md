@@ -344,17 +344,20 @@ The services check everything first. These constraints also protect the data whe
 | Fields fit the type | Checks on `WORK_ITEM`, for example that a Task has a `story_id` and an Epic has no `sprint_id` |
 | A Sprint length is positive | Check that `sprint_length_days` is greater than 0 |
 | Story Points are allowed values | Check that `story_points` is 1, 2, 3, 5, 8, or 13, and that only a Story or Bug has one |
-| A Timeline is in order | Check that `start_date` isn't after `due_date` |
+| A Timeline is in order | Check that `start_date` isn't after `due_date`, and that an item has both dates or neither |
+| An Epic has no Assignee or Timeline | Checks on `WORK_ITEM` that `assignee_id` and `start_date` are null for an Epic |
 | A Sprint is in order | Check that `SPRINT.start_date` isn't after `end_date` |
 | Only a Story or Bug is in a Sprint | Check that `WORK_ITEM.sprint_id` is null unless the type is story or bug |
 
-A database check can't look at another row. The services alone therefore check that a Timeline fits its Sprint, that a Task's Timeline fits its Story, and that `epic_id` and `story_id` point to the right type in the same Project.
+A database check can't look at another row. The services alone therefore check that an Assignee is an active Team Member of the Project, that a Timeline fits its Sprint, that a Task's Timeline fits its Story, that a planned Sprint's new dates keep every Timeline inside them, and that `epic_id` and `story_id` point to the right type in the same Project.
 
 The Backlog order is the `backlog_rank` text of each Story and Bug, sorted ascending. A new item takes its number as its rank. When the Product Owner moves an item, the service locks the Project row and renumbers every rank from 1, so ranks stay in order and a new item still sorts last.
 
 An Epic's Status and a Task's Sprint aren't stored. They are worked out from the Stories.
 
-A Sprint's `end_date` is stored when the Sprint is created or edited. It is `start_date` plus the Project's `sprint_length_days` minus 1, so a 14-day Sprint covers 14 calendar days including its first and last day. The Backlog is the Stories and Bugs with no `sprint_id`. An item taken out of a planned Sprint returns to the top of the Backlog, and the Backlog ranks are renumbered from 1, as when the Product Owner moves an item. Items move in and out only while the Sprint is planned.
+A Sprint's `end_date` is stored when the Sprint is created or edited. It is `start_date` plus the Project's `sprint_length_days` minus 1, so a 14-day Sprint covers 14 calendar days including its first and last day. The Backlog is the Stories and Bugs with no `sprint_id`. An item taken out of a planned Sprint returns to the top of the Backlog, and the Backlog ranks are renumbered from 1, as when the Product Owner moves an item. Items move in and out only while the Sprint is planned. An item that leaves a Sprint loses its Timeline and its Tasks' Timelines, and each clearing is a History Event. It keeps its Assignee.
+
+Starting a Sprint locks the Project row, like ranking the Backlog does. Adding an item, removing one, changing the Sprint's dates, setting a Timeline, and starting all take the same lock, so a start never races an item that still lacks an Assignee or a Timeline. The partial unique index is the last guard against a second active Sprint.
 
 A refusal can carry details for the screen, such as the pieces an item is missing when it isn't Ready. The API sends them next to the refusal name, as in `{ "refusal": "ItemNotReady", "missing": ["story_points"] }`.
 

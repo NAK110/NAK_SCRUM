@@ -1,4 +1,4 @@
-import { RefusalNameSchema, type MissingPiece, type RefusalDetails, type RefusalName } from "@nak/shared";
+import { RefusalNameSchema, type AssignmentPiece, type MissingPiece, type RefusalDetails, type RefusalName } from "@nak/shared";
 
 const messages: Record<RefusalName, string> = {
   NotInvited: "This Google account has not been invited. Ask an Administrator to invite you.",
@@ -35,6 +35,18 @@ const messages: Record<RefusalName, string> = {
   ItemNotInSprint: "This item is not in that Sprint.",
   SprintNotPlanned: "Items move in and out of a Sprint, and its details change, only while the Sprint is planned.",
   OnlyStoriesAndBugsInSprints: "Only a Story or a Bug goes into a Sprint. A Task goes with its Story.",
+  AssigneeNotTeamMember: "Only an active Team Member of this Project can be an Assignee.",
+  EpicsHaveNoAssignee: "An Epic has no Assignee or Timeline.",
+  ItemHasNoSprint: "Put this item in a Sprint before setting its Timeline.",
+  SprintClosed: "This item is in a closed Sprint, so its Assignee and Timeline can't change.",
+  TimelineOutOfOrder: "The start date can't be after the due date.",
+  TimelineOutsideSprint: "A Timeline must start and end inside the Sprint's dates.",
+  StoryHasNoTimeline: "Set the Story's Timeline first. A Task's Timeline must be inside it.",
+  TimelineOutsideStory: "A Task's Timeline must be inside its Story's Timeline.",
+  TimelineExcludesTasks: "This Timeline would leave a Task outside it. Change the Task's Timeline first.",
+  SprintDatesExcludeTimelines: "These dates would leave a Timeline outside the Sprint. Change that Timeline first.",
+  SprintItemsIncomplete: "Every Story and Bug needs an Assignee and a Timeline before the Sprint can start.",
+  AnotherSprintActive: "Another Sprint in this Project is active. Close it before you start this one.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };
@@ -46,10 +58,17 @@ const missingLabels: Record<MissingPiece, string> = {
   story_points: "Story Points",
 };
 
+const assignmentLabels: Record<AssignmentPiece, string> = { assignee: "no Assignee", timeline: "no Timeline" };
+
 export function refusalMessage(refusal: RefusalName, details: RefusalDetails = {}): string {
   if (refusal === "ItemNotReady" && details.missing?.length) {
     return `This item is not Ready, so it can't enter a Sprint. It needs ${details.missing.map((piece) => missingLabels[piece]).join(", ")}.`;
   }
+  if (refusal === "SprintItemsIncomplete" && details.incomplete?.length) {
+    const lacking = details.incomplete.map((item) => `${item.key} (${item.missing.map((piece) => assignmentLabels[piece]).join(" and ")})`);
+    return `${messages[refusal]} Still needed: ${lacking.join(", ")}.`;
+  }
+  if (details.conflicts?.length) return `${messages[refusal]} Affected: ${details.conflicts.join(", ")}.`;
   return messages[refusal];
 }
 

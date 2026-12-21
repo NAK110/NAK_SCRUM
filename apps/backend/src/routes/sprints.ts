@@ -10,6 +10,7 @@ export function createSprintsRouter(sprints: SprintsController) {
   router.post(apiContract.editSprint.path, sprints.edit);
   router.post(apiContract.addToSprint.path, sprints.addItem);
   router.post(apiContract.removeFromSprint.path, sprints.removeItem);
+  router.post(apiContract.startSprint.path, sprints.start);
 
   return router;
 }

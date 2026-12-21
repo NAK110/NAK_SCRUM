@@ -6,14 +6,14 @@ export type ProjectRow = {
   name: string;
   key: string;
   sprintLengthDays: number;
-  memberships: { id: number; personId: number; role: MembershipRole; person: { name: string; email: string } }[];
+  memberships: { id: number; personId: number; role: MembershipRole; person: { name: string; email: string; deactivatedAt: Date | null } }[];
 };
 
 const withCurrentMembers = {
   memberships: {
     where: { removedAt: null },
     orderBy: { id: "asc" as const },
-    include: { person: { select: { name: true, email: true } } },
+    include: { person: { select: { name: true, email: true, deactivatedAt: true } } },
   },
 };
 

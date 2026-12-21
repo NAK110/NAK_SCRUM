@@ -13,7 +13,7 @@ export type { CommentRow } from "./comments";
 export type { MembershipRecord } from "./memberships";
 export type { ProjectRow } from "./projects";
 export type { SprintItemRow, SprintRecord, SprintRow } from "./sprints";
-export type { HistoryEventRecord, JsonValue, NewHistoryEvent, WorkItemRow } from "./work-items";
+export type { HistoryEventRecord, JsonValue, NewHistoryEvent, PersonName, SprintWindow, TimelineRecord, WorkItemRow } from "./work-items";
 export type { InvitationRecord, PersonChanges, PersonRecord, PersonRow } from "./people";
 
 export class UniqueViolation extends Error {

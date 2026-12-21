@@ -1,6 +1,7 @@
 import { apiContract } from "@nak/shared";
 import { Router } from "express";
 import type { Controllers } from "../controllers";
+import { createAssignmentsRouter } from "./assignments";
 import { createBacklogRouter } from "./backlog";
 import { createArchiveRouter } from "./archive";
 import { createBugsRouter } from "./bugs";
@@ -29,6 +30,7 @@ export function createApiRouter(controllers: Controllers) {
   router.use(createBacklogRouter(controllers.backlog));
   router.use(createArchiveRouter(controllers.archive));
   router.use(createSprintsRouter(controllers.sprints));
+  router.use(createAssignmentsRouter(controllers.assignments));
 
   return router;
 }

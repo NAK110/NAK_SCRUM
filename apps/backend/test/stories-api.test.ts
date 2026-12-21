@@ -143,7 +143,7 @@ describe("Story routes", () => {
     expect(refused.status).toBe(403);
     expect(refused.body).toEqual({ refusal: "NotScrumMasterOrTeamMember" });
     expect(opened.body).toMatchObject({ type: "task", key: "NAK-2", canEdit: false });
-    expect(story.body.tasks).toEqual([{ key: "NAK-2", title: "Write the email", status: "to_do" }]);
+    expect(story.body.tasks).toEqual([{ key: "NAK-2", title: "Write the email", status: "to_do", assignee: null, timeline: null }]);
   });
 
   it("edits a Task, and answers 400 to a Task without a title", async () => {

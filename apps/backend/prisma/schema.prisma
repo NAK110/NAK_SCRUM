@@ -18,6 +18,7 @@ model Person {
   invitationsSent Invitation[] @relation("inviter")
   memberships     Membership[]
   workItemsMade   WorkItem[]
+  assignedItems   WorkItem[]   @relation("assignee")
   historyEvents   HistoryEvent[]
   comments        Comment[]
   mentions        Mention[]
@@ -126,6 +127,8 @@ enum HistoryEventKind {
   steps_to_reproduce_changed
   priority_changed
   story_points_changed
+  assignee_changed
+  timeline_changed
   archived
 
   @@map("history_event_kind")
@@ -150,6 +153,10 @@ model WorkItem {
   description        String                @default("")
   createdById        Int                   @map("created_by_id")
   createdBy          Person                @relation(fields: [createdById], references: [id])
+  assigneeId         Int?                  @map("assignee_id")
+  assignee           Person?               @relation("assignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  startDate          DateTime?             @map("start_date") @db.Date
+  dueDate            DateTime?             @map("due_date") @db.Date
   stepsToReproduce   String?               @map("steps_to_reproduce")
   priority           BugPriority?
   epicId             Int?                  @map("epic_id")
@@ -174,6 +181,7 @@ model WorkItem {
   @@index([storyId])
   @@index([epicId])
   @@index([sprintId])
+  @@index([assigneeId])
   @@map("work_item")
 }
 

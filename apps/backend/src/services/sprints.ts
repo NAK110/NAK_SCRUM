@@ -1,10 +1,11 @@
-import type { Sprint, SprintContent, Sprints } from "@nak/shared";
-import type { ProjectRow, Repositories, SprintRow, Tx } from "../repositories";
+import type { IncompleteItem, Sprint, SprintContent, Sprints } from "@nak/shared";
+import { UniqueViolation, type ProjectRow, type Repositories, type SprintRow, type Tx } from "../repositories";
 import { createAdministratorAccess } from "./access";
 import { placeInBacklog } from "./backlog-ranking";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { endDateFor } from "./sprint-dates";
+import { clearTimelines, fitsWithin } from "./timelines";
 import { createWorkItemAccess } from "./work-item-access";
 import { keyOf, readinessOf, roleIn } from "./work-item-views";
 
@@ -13,8 +14,18 @@ export type SprintServices = {
   editSprint(actor: Actor, sprintId: number, content: SprintContent): Promise<Result<Sprint>>;
   listSprints(actor: Actor, projectId: number): Promise<Result<Sprints>>;
   addToSprint(actor: Actor, sprintId: number, key: string): Promise<Result<Sprint>>;
-  removeFromSprint(actor: Actor, sprintId: number, key: string): Promise<Result<Sprint>>;
+  removeFromSprint(actor: Actor, sprintId: number, key: string, now: Date): Promise<Result<Sprint>>;
+  startSprint(actor: Actor, sprintId: number, now: Date): Promise<Result<Sprint>>;
 };
+
+function incompleteItemsOf(row: SprintRow): IncompleteItem[] {
+  return row.workItems.flatMap((item) => {
+    const missing: IncompleteItem["missing"] = [];
+    if (!item.assignee) missing.push("assignee");
+    if (!item.timeline) missing.push("timeline");
+    return missing.length > 0 ? [{ key: keyOf(item), title: item.title, missing }] : [];
+  });
+}
 
 function toSprint(row: SprintRow): Sprint {
   const items = row.workItems.flatMap((item) =>
@@ -25,10 +36,14 @@ function toSprint(row: SprintRow): Sprint {
             title: item.title,
             type: item.type,
             storyPoints: item.storyPoints,
+            assignee: item.assignee,
+            timeline: item.timeline,
             tasks: item.tasks.map((task) => ({
               key: keyOf({ number: task.number, project: item.project }),
               title: task.title,
               status: task.status,
+              assignee: task.assignee,
+              timeline: task.timeline,
             })),
           },
         ]
@@ -66,12 +81,15 @@ export function createSprintServices(repositories: Repositories): SprintServices
   }
 
   // * Items move in and out of a Sprint only while it is planned. Changes to an active Sprint are Scope Changes and have their own rules.
+  // ! The Project lock is taken before the state is read. Otherwise a request that was waiting on a start would act on a Sprint it saw as planned.
   async function plannedSprintOf(tx: Tx, actor: Actor, sprintId: number): Promise<Result<{ sprintId: number; project: ProjectRow }>> {
-    const sprint = await sprints.findRecordById(tx, sprintId);
-    if (!sprint) return refuse("NotFound");
-    const project = await asScrumMaster(tx, actor, sprint.projectId);
+    const found = await sprints.findRecordById(tx, sprintId);
+    if (!found) return refuse("NotFound");
+    const project = await asScrumMaster(tx, actor, found.projectId);
     if (!project.ok) return project;
-    if (sprint.state !== "planned") return refuse("SprintNotPlanned");
+    await workItems.lockProject(tx, found.projectId);
+    const sprint = await sprints.findRecordById(tx, sprintId);
+    if (sprint?.state !== "planned") return refuse(sprint ? "SprintNotPlanned" : "NotFound");
     return ok({ sprintId, project: project.value });
   }
 
@@ -96,12 +114,14 @@ export function createSprintServices(repositories: Repositories): SprintServices
         const planned = await plannedSprintOf(tx, actor, sprintId);
         if (!planned.ok) return planned;
 
-        await sprints.update(tx, sprintId, {
-          name: content.name,
-          goal: content.goal,
-          startDate: content.startDate,
-          endDate: endDateFor(content.startDate, planned.value.project.sprintLengthDays),
-        });
+        const endDate = endDateFor(content.startDate, planned.value.project.sprintLengthDays);
+        const current = await sprints.findRowById(tx, sprintId);
+        const conflicts = (current?.workItems ?? [])
+          .filter((item) => item.timeline && !fitsWithin(item.timeline, { startDate: content.startDate, endDate }))
+          .map(keyOf);
+        if (conflicts.length > 0) return refuse("SprintDatesExcludeTimelines", { conflicts });
+
+        await sprints.update(tx, sprintId, { name: content.name, goal: content.goal, startDate: content.startDate, endDate });
         return reload(tx, sprintId);
       }),
 
@@ -121,9 +141,7 @@ export function createSprintServices(repositories: Repositories): SprintServices
         const planned = await plannedSprintOf(tx, actor, sprintId);
         if (!planned.ok) return planned;
 
-        // * The Project lock makes a move into a Sprint wait for any other move or ranking in the same Backlog.
         const projectId = planned.value.project.id;
-        await workItems.lockProject(tx, projectId);
         const row = await findByKey(tx, key);
         if (!row || row.project.id !== projectId) return refuse("NotFound");
         if (row.type !== "story" && row.type !== "bug") return refuse("OnlyStoriesAndBugsInSprints");
@@ -137,20 +155,41 @@ export function createSprintServices(repositories: Repositories): SprintServices
         return reload(tx, sprintId);
       }),
 
-    removeFromSprint: (actor, sprintId, key) =>
+    removeFromSprint: (actor, sprintId, key, now) =>
       transaction(async (tx) => {
         const planned = await plannedSprintOf(tx, actor, sprintId);
         if (!planned.ok) return planned;
 
         const projectId = planned.value.project.id;
-        await workItems.lockProject(tx, projectId);
         const row = await findByKey(tx, key);
         if (!row || row.project.id !== projectId) return refuse("NotFound");
         if (row.sprintId !== sprintId) return refuse("ItemNotInSprint");
 
         await workItems.saveSprint(tx, row.id, null);
+        await clearTimelines(workItems, tx, row, actor.id, now);
         await placeInBacklog(workItems, tx, projectId, row.id, null);
         return reload(tx, sprintId);
       }),
+
+    startSprint: async (actor, sprintId, now) => {
+      try {
+        return await transaction(async (tx) => {
+          const planned = await plannedSprintOf(tx, actor, sprintId);
+          if (!planned.ok) return planned;
+          if (await sprints.hasActive(tx, planned.value.project.id)) return refuse("AnotherSprintActive");
+
+          const row = await sprints.findRowById(tx, sprintId);
+          const incomplete = row ? incompleteItemsOf(row) : [];
+          if (incomplete.length > 0) return refuse("SprintItemsIncomplete", { incomplete });
+
+          await sprints.start(tx, sprintId, now);
+          return reload(tx, sprintId);
+        });
+      } catch (error) {
+        // * The database allows one active Sprint per Project, so a second start that got past the check above still fails here.
+        if (error instanceof UniqueViolation) return refuse("AnotherSprintActive");
+        throw error;
+      }
+    },
   };
 }

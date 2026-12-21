@@ -1,5 +1,6 @@
 import type { SprintState, WorkItemStatus } from "@nak/shared";
 import type { Tx } from "../db";
+import type { PersonName, TimelineRecord } from "./work-items";
 
 export type SprintItemRow = {
   id: number;
@@ -8,7 +9,9 @@ export type SprintItemRow = {
   title: string;
   storyPoints: number | null;
   project: { key: string };
-  tasks: { number: number; title: string; status: WorkItemStatus }[];
+  assignee: PersonName | null;
+  timeline: TimelineRecord | null;
+  tasks: { number: number; title: string; status: WorkItemStatus; assignee: PersonName | null; timeline: TimelineRecord | null }[];
 };
 
 export type SprintRecord = {
@@ -27,6 +30,11 @@ export type SprintRow = SprintRecord & { workItems: SprintItemRow[] };
 const toDate = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
+const assigneeSelect = { select: { id: true, name: true } };
+
+const timelineOf = (row: { startDate: Date | null; dueDate: Date | null }): TimelineRecord | null =>
+  row.startDate && row.dueDate ? { startDate: toDay(row.startDate), dueDate: toDay(row.dueDate) } : null;
+
 const withItems = {
   workItems: {
     where: { archivedAt: null, type: { in: ["story" as const, "bug" as const] } },
@@ -37,19 +45,36 @@ const withItems = {
       type: true,
       title: true,
       storyPoints: true,
+      startDate: true,
+      dueDate: true,
+      assignee: assigneeSelect,
       project: { select: { key: true } },
       tasks: {
         where: { archivedAt: null },
         orderBy: { number: "asc" as const },
-        select: { number: true, title: true, status: true },
+        select: { number: true, title: true, status: true, startDate: true, dueDate: true, assignee: assigneeSelect },
       },
     },
   },
 };
 
+type Dated = { startDate: Date | null; dueDate: Date | null };
+type StoredTask = Omit<SprintItemRow["tasks"][number], "timeline"> & Dated;
+type StoredItem = Omit<SprintItemRow, "timeline" | "tasks"> & Dated & { tasks: StoredTask[] };
 type StoredSprint = Omit<SprintRecord, "startDate" | "endDate"> & { startDate: Date; endDate: Date };
 
 const toRecord = <T extends StoredSprint>(row: T) => ({ ...row, startDate: toDay(row.startDate), endDate: toDay(row.endDate) });
+
+const toItem = (item: StoredItem): SprintItemRow => ({
+  ...item,
+  timeline: timelineOf(item),
+  tasks: item.tasks.map((task) => ({ ...task, timeline: timelineOf(task) })),
+});
+
+const toRow = ({ workItems, ...sprint }: StoredSprint & { workItems: StoredItem[] }): SprintRow => ({
+  ...toRecord(sprint),
+  workItems: workItems.map(toItem),
+});
 
 export type SprintDates = { startDate: string; endDate: string };
 
@@ -72,6 +97,14 @@ export const sprintsRepository = {
     });
   },
 
+  async start(tx: Tx, id: number, startedAt: Date): Promise<void> {
+    await tx.sprint.update({ where: { id }, data: { state: "active", startedAt } });
+  },
+
+  async hasActive(tx: Tx, projectId: number): Promise<boolean> {
+    return (await tx.sprint.count({ where: { projectId, state: "active" } })) > 0;
+  },
+
   async findRecordById(tx: Tx, id: number): Promise<SprintRecord | null> {
     const row = await tx.sprint.findUnique({ where: { id } });
     return row && toRecord(row);
@@ -79,7 +112,7 @@ export const sprintsRepository = {
 
   async findRowById(tx: Tx, id: number): Promise<SprintRow | null> {
     const row = await tx.sprint.findUnique({ where: { id }, include: withItems });
-    return row && toRecord(row);
+    return row && toRow(row);
   },
 
   async listRowsByProject(tx: Tx, projectId: number): Promise<SprintRow[]> {
@@ -88,6 +121,6 @@ export const sprintsRepository = {
       include: withItems,
       orderBy: [{ startDate: "asc" }, { id: "asc" }],
     });
-    return rows.map(toRecord);
+    return rows.map(toRow);
   },
 };
