@@ -41,6 +41,8 @@ flowchart TB
 
 - Only `web` accepts connections from outside. PostgreSQL can't be reached from the internet.
 - `api` and `jobs` run the same image with a different start command, so both use the same services.
+- A one-time `migrate` container applies the database migrations before `api` and `jobs` start. If a migration fails, they don't start.
+- `backup` writes a dump every night, copies it to a second folder, and keeps 14 days in both. [`docs/production.md`](./production.md) covers the setup, updates, and restores.
 
 ## Backend layers
 
