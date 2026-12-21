@@ -10,6 +10,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { configQuery, meQuery } from "@/lib/api";
+import { BoardPage } from "@/pages/BoardPage";
 import { HomePage } from "@/pages/HomePage";
 import { PeoplePage } from "@/pages/PeoplePage";
 import { ProjectPage } from "@/pages/ProjectPage";
@@ -73,6 +74,19 @@ const projectRoute = createRoute({
   },
 });
 
+const boardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/projects/$projectId/board",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (!me) throw redirect({ to: "/sign-in" });
+  },
+  component: function Board() {
+    const { projectId } = boardRoute.useParams();
+    return <BoardPage projectId={Number(projectId)} />;
+  },
+});
+
 const workItemRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/work-items/$key",
@@ -102,7 +116,7 @@ const signInRoute = createRoute({
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
-    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, workItemRoute, signInRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, boardRoute, workItemRoute, signInRoute]),
     context: { queryClient },
   });
 }

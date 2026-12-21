@@ -130,6 +130,7 @@ enum HistoryEventKind {
   assignee_changed
   timeline_changed
   archived
+  status_changed
 
   @@map("history_event_kind")
 }

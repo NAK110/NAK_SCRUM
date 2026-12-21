@@ -101,6 +101,11 @@ export const sprintsQuery = (projectId: number) => ({
   queryFn: () => callApi(apiContract.listSprints, { id: projectId }),
 });
 
+export const boardQuery = (projectId: number, assigneeId = "") => ({
+  queryKey: ["projects", projectId, "board", assigneeId],
+  queryFn: () => callApi(apiContract.showBoard, { id: projectId, query: assigneeId ? { assigneeId } : {} }),
+});
+
 export const workItemQuery = (key: string) => ({
   queryKey: ["work-items", key],
   queryFn: () => callApi(apiContract.showWorkItem, { id: key }),

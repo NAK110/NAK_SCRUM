@@ -34,6 +34,8 @@ export function ShownValue({ value, isPriority = false }: { value: unknown; isPr
   );
 }
 
+const statusNames: Record<string, string> = { to_do: "To Do", in_progress: "In Progress", in_review: "In Review", done: "Done" };
+
 type Dates = { startDate: string; dueDate: string } | null;
 
 // * The history stores an Assignee as { id, name } and a Timeline as two dates. A reader wants a name and a date range.
@@ -42,6 +44,10 @@ function shownFor(kind: HistoryEntry["kind"], value: unknown): unknown {
   if (kind === "timeline_changed") {
     const dates = value as Dates;
     return dates ? `${dates.startDate} to ${dates.dueDate}` : null;
+  }
+  if (kind === "status_changed") {
+    const change = value as { status: string; sprint: { name: string } | null } | null;
+    return change && `${statusNames[change.status] ?? change.status}${change.sprint ? ` in ${change.sprint.name}` : ""}`;
   }
   return value;
 }
@@ -59,6 +65,7 @@ export function HistorySection({ history, itemName }: { history: HistoryEntry[];
     assignee_changed: "Changed the Assignee",
     timeline_changed: "Changed the Timeline",
     archived: `Archived the ${itemName}`,
+    status_changed: "Changed the Status",
   };
 
   return (
