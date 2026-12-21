@@ -202,7 +202,7 @@ describe("planning around a start", () => {
     ]);
 
     expect(started.ok && added.ok).toBe(false);
-    if (started.ok) expect(added).toEqual({ ok: false, refusal: "SprintNotPlanned" });
+    if (started.ok) expect(added).toMatchObject({ ok: false, refusal: "AssignmentRequired" });
     else expect(started).toMatchObject({ refusal: "SprintItemsIncomplete", details: { incomplete: [{ key: extra.key }] } });
   });
 });

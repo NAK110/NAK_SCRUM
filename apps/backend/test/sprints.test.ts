@@ -334,7 +334,7 @@ describe("editing a planned Sprint", () => {
 });
 
 describe("a Sprint that is not planned", () => {
-  it("can't be edited and takes no item in or out", async () => {
+  it("can't be edited, takes no item without an Assignee and Timeline, and lets no item move to another Sprint", async () => {
     const people = await givenProject();
     const sprint = await givenSprint(people);
     const story = await givenReadyStory(people);
@@ -344,8 +344,7 @@ describe("a Sprint that is not planned", () => {
     await db.sprint.update({ where: { id: sprint.id }, data: { state: "active" } });
 
     expect(await rules.editSprint(people.master, sprint.id, sprintContent)).toEqual({ ok: false, refusal: "SprintNotPlanned" });
-    expect(await rules.addToSprint(people.master, sprint.id, story.key)).toEqual({ ok: false, refusal: "SprintNotPlanned" });
-    expect(await rules.removeFromSprint(people.master, sprint.id, inside.key, clock.now())).toEqual({ ok: false, refusal: "SprintNotPlanned" });
+    expect(await rules.addToSprint(people.master, sprint.id, story.key)).toMatchObject({ ok: false, refusal: "AssignmentRequired" });
     expect(await rules.addToSprint(people.master, other.id, inside.key)).toEqual({ ok: false, refusal: "SprintNotPlanned" });
   });
 });

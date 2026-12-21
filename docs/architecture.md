@@ -309,9 +309,9 @@ erDiagram
     HISTORY_EVENT {
         int id PK
         int work_item_id FK
-        int sprint_id FK "Sprint at that moment"
+        int sprint_id FK "Sprint of a Scope Change, otherwise null"
         int actor_id FK
-        enum kind "created, title_changed, description_changed, acceptance_criteria_changed, and others later"
+        enum kind "created, title_changed, description_changed, acceptance_criteria_changed, assignee_changed, timeline_changed, scope_added, scope_removed, and others later"
         json old_value
         json new_value
         timestamp occurred_at
@@ -355,7 +355,11 @@ The Backlog order is the `backlog_rank` text of each Story and Bug, sorted ascen
 
 An Epic's Status and a Task's Sprint aren't stored. They are worked out from the Stories.
 
-A Sprint's `end_date` is stored when the Sprint is created or edited. It is `start_date` plus the Project's `sprint_length_days` minus 1, so a 14-day Sprint covers 14 calendar days including its first and last day. The Backlog is the Stories and Bugs with no `sprint_id`. An item taken out of a planned Sprint returns to the top of the Backlog, and the Backlog ranks are renumbered from 1, as when the Product Owner moves an item. Items move in and out only while the Sprint is planned. An item that leaves a Sprint loses its Timeline and its Tasks' Timelines, and each clearing is a History Event. It keeps its Assignee.
+A Sprint's `end_date` is stored when the Sprint is created or edited. It is `start_date` plus the Project's `sprint_length_days` minus 1, so a 14-day Sprint covers 14 calendar days including its first and last day. The Backlog is the Stories and Bugs with no `sprint_id`. An item taken out of a planned Sprint returns to the top of the Backlog, and the Backlog ranks are renumbered from 1, as when the Product Owner moves an item. Items move in and out while the Sprint is planned or active. An item that leaves a Sprint loses its Timeline and its Tasks' Timelines, and each clearing is a History Event. It keeps its Assignee.
+
+Adding or removing an item while the Sprint is active is a Scope Change. Each one is one `HISTORY_EVENT` on the item with `sprint_id` set to the Sprint, `actor_id` as the author, and `occurred_at` as the date. The kind is `scope_added` or `scope_removed`. `scope_added` has a null `old_value` and a `new_value` of `{ "sprintName", "storyPoints" }`. `scope_removed` has the same object as `old_value` and a null `new_value`. `storyPoints` is the item's Story Points at that moment, so Release 2 can add them up per Sprint by filtering on `sprint_id` and the two kinds. An item added to an active Sprint must be Ready and arrives with its Assignee and Timeline in the same action, so the same transaction also writes a `timeline_changed` event and, when the Assignee changes, an `assignee_changed` event. A Done item can't be removed, and an item already in any Sprint must leave it before it joins the active one.
+
+The Scrum Master's list of open work without an active Assignee is worked out when asked and stores nothing. It holds every open Story, Bug, and Task, outside a closed Sprint, whose Assignee is deactivated or is no longer a Team Member of the Project. A Story's description and acceptance criteria edits during a Sprint are ordinary History Events, and the notification for them reads those events.
 
 Starting a Sprint locks the Project row, like ranking the Backlog does. Adding an item, removing one, changing the Sprint's dates, setting a Timeline, and starting all take the same lock, so a start never races an item that still lacks an Assignee or a Timeline. The partial unique index is the last guard against a second active Sprint.
 

@@ -46,6 +46,8 @@ export const RefusalNameSchema = z.enum([
   "SprintDatesExcludeTimelines",
   "SprintItemsIncomplete",
   "AnotherSprintActive",
+  "AssignmentRequired",
+  "ItemDone",
 ]);
 
 export type RefusalName = z.infer<typeof RefusalNameSchema>;

@@ -7,6 +7,7 @@ export type SprintItemRow = {
   number: number;
   type: "epic" | "story" | "bug" | "task";
   title: string;
+  status: WorkItemStatus;
   storyPoints: number | null;
   project: { key: string };
   assignee: PersonName | null;
@@ -44,6 +45,7 @@ const withItems = {
       number: true,
       type: true,
       title: true,
+      status: true,
       storyPoints: true,
       startDate: true,
       dueDate: true,
