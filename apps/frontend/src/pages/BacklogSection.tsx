@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { apiContract, type Backlog, type MissingPiece } from "@nak/shared";
+import { apiContract, type Backlog, type MissingPiece, type Sprint } from "@nak/shared";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
@@ -25,6 +25,40 @@ function ReadyMark({ item }: { item: BacklogItem }) {
     <span className="text-muted-foreground">
       <Badge variant="outline">Not Ready</Badge> Needs {item.missing.map((piece) => missingLabels[piece]).join(", ")}
     </span>
+  );
+}
+
+function PlannedSprint({ projectId, sprint }: { projectId: number; sprint: Sprint }) {
+  return (
+    <section aria-label={sprint.name} className="space-y-2 rounded-md border p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-semibold">{sprint.name}</h2>
+        <Badge variant="outline">Planned</Badge>
+        <span>
+          {sprint.startDate} to {sprint.endDate}
+        </span>
+        <Badge>{sprint.totalStoryPoints} points</Badge>
+        <Link to="/projects/$projectId/sprints" params={{ projectId: String(projectId) }} className="ml-auto underline">
+          Manage in Sprints
+        </Link>
+      </div>
+      {sprint.items.length === 0 ? (
+        <p className="text-muted-foreground">No Stories or Bugs in this Sprint yet.</p>
+      ) : (
+        <ul aria-label={`Items in ${sprint.name}`} className="divide-y rounded-md border">
+          {sprint.items.map((item) => (
+            <li key={item.key} className="flex flex-wrap items-center gap-2 p-2">
+              <Badge variant="outline">{workItemTypeLabels[item.type]}</Badge>
+              <Link to="/work-items/$key" params={{ key: item.key }} className="underline">
+                {item.key}
+              </Link>
+              <span className="grow">{item.title}</span>
+              <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : `${item.storyPoints} points`}</Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -64,7 +98,8 @@ export function BacklogSection({ projectId }: { projectId: number }) {
 
   if (!backlog) return null;
 
-  const plannedSprints = sprints?.canPlan ? sprints.sprints.filter((sprint) => sprint.state === "planned") : [];
+  const upcomingSprints = sprints?.sprints.filter((sprint) => sprint.state === "planned") ?? [];
+  const plannedSprints = sprints?.canPlan ? upcomingSprints : [];
 
   const isFiltered = Object.values(filter).some((value) => value !== "");
   const canReorder = backlog.canRank && !isFiltered;
@@ -80,6 +115,9 @@ export function BacklogSection({ projectId }: { projectId: number }) {
 
   return (
     <section className="space-y-3">
+      {upcomingSprints.map((sprint) => (
+        <PlannedSprint key={sprint.id} projectId={projectId} sprint={sprint} />
+      ))}
       <h2 className="font-semibold">Backlog</h2>
       <div className="flex flex-wrap gap-3 text-sm">
         <label className="flex flex-col gap-1">
