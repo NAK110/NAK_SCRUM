@@ -1,19 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { apiContract, type Backlog, type BugContent, type EpicContent, type MissingPiece, type StoryContent } from "@nak/shared";
+import { apiContract, type Backlog, type MissingPiece } from "@nak/shared";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { backlogQuery, callApi, noBacklogFilter, sprintsQuery, type BacklogFilterChoice } from "@/lib/api";
+import { workItemTypeLabels } from "@/lib/labels";
 import { failureMessage } from "@/lib/refusal-messages";
-import { BugForm } from "@/pages/BugForm";
-import { EpicForm } from "@/pages/EpicForm";
-import { StoryForm } from "@/pages/StoryForm";
-
-type NewItemType = "story" | "epic" | "bug";
-
-const typeLabels: Record<NewItemType, string> = { story: "Story", epic: "Epic", bug: "Bug" };
+import { NewWorkItem } from "@/pages/NewWorkItem";
 
 const missingLabels: Record<MissingPiece, string> = {
   description: "a description",
@@ -38,36 +33,9 @@ export function BacklogSection({ projectId }: { projectId: number }) {
   const [filter, setFilter] = useState<BacklogFilterChoice>(noBacklogFilter);
   const { data: backlog } = useQuery({ ...backlogQuery(projectId, filter), placeholderData: keepPreviousData });
   const { data: sprints } = useQuery(sprintsQuery(projectId));
-  const [error, setError] = useState<string | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
   const [rankError, setRankError] = useState<string | null>(null);
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
-  const [formVersion, setFormVersion] = useState(0);
-  const [chosenType, setChosenType] = useState<NewItemType>("story");
-
-  const created = {
-    onSuccess: async () => {
-      setError(null);
-      setFormVersion((version) => version + 1);
-      await queryClient.invalidateQueries({ queryKey: ["projects", projectId, "backlog"] });
-    },
-    onError: (failure: Error) =>
-      setError(failureMessage(failure, "The Work Item could not be saved.")),
-  };
-
-  const createStory = useMutation({
-    mutationFn: (content: StoryContent) => callApi(apiContract.createStory, { id: projectId, body: content }),
-    ...created,
-  });
-  const createEpic = useMutation({
-    mutationFn: (content: EpicContent) => callApi(apiContract.createEpic, { id: projectId, body: content }),
-    ...created,
-  });
-  const createBug = useMutation({
-    mutationFn: (content: BugContent) => callApi(apiContract.createBug, { id: projectId, body: content }),
-    ...created,
-  });
-
   const rank = useMutation({
     mutationFn: (move: { key: string; afterKey: string | null }) =>
       callApi(apiContract.rankBacklogItem, { id: move.key, body: { afterKey: move.afterKey } }),
@@ -109,9 +77,6 @@ export function BacklogSection({ projectId }: { projectId: number }) {
     const afterKey = movingDown ? items[targetIndex]!.key : (items[targetIndex - 1]?.key ?? null);
     rank.mutate({ key, afterKey });
   }
-
-  const creatable: NewItemType[] = backlog.canWrite ? ["story", "epic", "bug"] : backlog.canReportBug ? ["bug"] : [];
-  const type = creatable.includes(chosenType) ? chosenType : creatable[0];
 
   return (
     <section className="space-y-3">
@@ -176,7 +141,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
               }}
               className="flex flex-wrap items-center gap-2 p-2 text-sm"
             >
-              <Badge variant="outline">{typeLabels[item.type]}</Badge>
+              <Badge variant="outline">{workItemTypeLabels[item.type]}</Badge>
               <Link to="/work-items/$key" params={{ key: item.key }} className="underline">
                 {item.key}
               </Link>
@@ -244,54 +209,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
         </ul>
       )}
 
-      {type && (
-        <div className="space-y-3">
-          <h3 className="font-medium">New {typeLabels[type]}</h3>
-          {creatable.length > 1 && (
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Type</span>
-              <Select value={type} onChange={(event) => setChosenType(event.target.value as NewItemType)}>
-                {creatable.map((option) => (
-                  <option key={option} value={option}>
-                    {typeLabels[option]}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          )}
-          {error && (
-            <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-              {error}
-            </p>
-          )}
-          {type === "story" && (
-            <StoryForm
-              key={formVersion}
-              epics={backlog.epics}
-              submitLabel="Create Story"
-              pending={createStory.isPending}
-              onSubmit={(content) => createStory.mutate(content)}
-            />
-          )}
-          {type === "epic" && (
-            <EpicForm
-              key={formVersion}
-              submitLabel="Create Epic"
-              pending={createEpic.isPending}
-              onSubmit={(content) => createEpic.mutate(content)}
-            />
-          )}
-          {type === "bug" && (
-            <BugForm
-              key={formVersion}
-              canSetPriority={backlog.canWrite}
-              submitLabel="Report Bug"
-              pending={createBug.isPending}
-              onSubmit={(content) => createBug.mutate(content)}
-            />
-          )}
-        </div>
-      )}
+      <NewWorkItem projectId={projectId} />
     </section>
   );
 }

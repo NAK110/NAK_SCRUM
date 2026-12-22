@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { CircleCheck, FolderKanban, IterationCw, Kanban, ListOrdered, LogOut, PanelLeft, User, Users, UsersRound, Bell } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
+import { CreateWorkItem } from "@/components/CreateWorkItem";
 import { authClient, configQuery, meQuery, notificationsQuery, projectsQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +47,8 @@ function SignedInShell({ name, isAdministrator, children }: { name: string; isAd
             <PanelLeft className="size-4" />
           </button>
         </div>
+
+        {!!projects?.projects.length && <CreateWorkItem projects={projects.projects} className="mb-2 h-9 shrink-0 gap-3" labelClassName={label} />}
 
         <nav aria-label="Main" className="flex flex-col gap-1">
           <Link to="/" title="Projects" {...linkProps}>
