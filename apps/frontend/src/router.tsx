@@ -9,6 +9,7 @@ import {
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
+import { AppShell } from "@/components/AppShell";
 import { configQuery, meQuery } from "@/lib/api";
 import { AwaitingAcceptancePage } from "@/pages/AwaitingAcceptancePage";
 import { BoardPage } from "@/pages/BoardPage";
@@ -29,7 +30,11 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
     useEffect(() => {
       if (config) document.title = config.appName;
     }, [config]);
-    return <Outlet />;
+    return (
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    );
   },
 });
 
