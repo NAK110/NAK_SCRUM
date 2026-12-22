@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { workItemQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
 import { ArchiveBar } from "@/pages/ArchiveBar";
-import { BackToHome } from "@/pages/BackToHome";
 import { BugPage } from "@/pages/BugPage";
 import { EpicPage } from "@/pages/EpicPage";
 import { StoryPage } from "@/pages/StoryPage";
@@ -14,7 +13,6 @@ export function WorkItemPage({ workItemKey }: { workItemKey: string }) {
   if (loadError) {
     return (
       <div className="mx-auto max-w-4xl space-y-4 p-6">
-        <BackToHome />
         <p role="alert">
           {failureMessage(loadError, "The Work Item could not be loaded.")}
         </p>

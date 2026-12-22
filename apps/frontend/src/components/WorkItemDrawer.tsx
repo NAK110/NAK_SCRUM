@@ -1,6 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Button } from "@/components/ui/button";
-import { InDrawer } from "@/pages/BackToHome";
 import { WorkItemPage } from "@/pages/WorkItemPage";
 
 export function WorkItemDrawer({ workItemKey, onClose }: { workItemKey: string | null; onClose: () => void }) {
@@ -14,7 +13,7 @@ export function WorkItemDrawer({ workItemKey, onClose }: { workItemKey: string |
           <div className="sticky top-0 z-10 flex justify-end border-b bg-background px-6 py-2">
             <Dialog.Close render={<Button variant="outline" />}>Close</Dialog.Close>
           </div>
-          <InDrawer value={true}>{workItemKey && <WorkItemPage key={workItemKey} workItemKey={workItemKey} />}</InDrawer>
+          {workItemKey && <WorkItemPage key={workItemKey} workItemKey={workItemKey} />}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

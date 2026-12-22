@@ -4,7 +4,6 @@ import { apiContract, type Notification, type Notifications } from "@nak/shared"
 import { Button } from "@/components/ui/button";
 import { callApi, notificationsQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
-import { BackToHome } from "@/pages/BackToHome";
 
 export function notificationText(notification: Notification): string {
   const who = notification.actor?.name ?? "Someone";
@@ -71,7 +70,6 @@ export function NotificationsPage() {
   if (loadError) {
     return (
       <div className="mx-auto max-w-3xl space-y-4 p-6">
-        <BackToHome />
         <p role="alert">{failureMessage(loadError, "Notifications could not be loaded.")}</p>
       </div>
     );
@@ -80,10 +78,7 @@ export function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Notifications</h1>
-        <BackToHome />
-      </header>
+      <h1 className="text-xl font-semibold">Notifications</h1>
 
       <div className="flex items-center justify-between text-sm">
         <p>{data.unreadCount === 0 ? "You have no unread notifications." : `${data.unreadCount} unread`}</p>

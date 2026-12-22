@@ -5,7 +5,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { myWorkQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
 import { statusLabels, workItemTypeLabels } from "@/lib/labels";
-import { BackToHome } from "@/pages/BackToHome";
 import { BlockedMark, OverdueMark } from "@/pages/WorkMarks";
 
 export function MyWorkPage() {
@@ -14,7 +13,6 @@ export function MyWorkPage() {
   if (loadError) {
     return (
       <div className="mx-auto max-w-5xl space-y-4 p-6">
-        <BackToHome />
         <p role="alert">{failureMessage(loadError, "My Work could not be loaded.")}</p>
       </div>
     );
@@ -23,10 +21,7 @@ export function MyWorkPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">My Work</h1>
-        <BackToHome />
-      </header>
+      <h1 className="text-xl font-semibold">My Work</h1>
 
       {data.items.length === 0 ? (
         <p className="text-sm">Nothing is assigned to you in an active Sprint.</p>

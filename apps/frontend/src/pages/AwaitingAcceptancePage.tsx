@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { awaitingAcceptanceQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
-import { BackToHome } from "@/pages/BackToHome";
 
 export function AwaitingAcceptancePage() {
   const { data, error: loadError } = useQuery({ ...awaitingAcceptanceQuery, retry: false });
@@ -12,7 +11,6 @@ export function AwaitingAcceptancePage() {
   if (loadError) {
     return (
       <div className="mx-auto max-w-5xl space-y-4 p-6">
-        <BackToHome />
         <p role="alert">{failureMessage(loadError, "The list could not be loaded.")}</p>
       </div>
     );
@@ -21,10 +19,7 @@ export function AwaitingAcceptancePage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Waiting for Acceptance</h1>
-        <BackToHome />
-      </header>
+      <h1 className="text-xl font-semibold">Waiting for Acceptance</h1>
 
       {data.items.length === 0 ? (
         <p className="text-sm">No Story or Bug is waiting in In Review in a Project where you are the Product Owner.</p>

@@ -111,7 +111,6 @@ test("a Work Item opens in a drawer over the Board and closes back to it", async
   await page.getByRole("link", { name: "BRG-1", exact: true }).click();
   const drawer = page.getByRole("dialog", { name: "BRG-1" });
   await expect(drawer.getByRole("heading", { name: "BRG-1 Reset my password" })).toBeVisible();
-  await expect(drawer.getByRole("link", { name: "Back to home" })).toHaveCount(0);
   await expect(page).toHaveURL(`/projects/${projectId}/board`);
 
   await drawer.getByRole("button", { name: "Close" }).click();

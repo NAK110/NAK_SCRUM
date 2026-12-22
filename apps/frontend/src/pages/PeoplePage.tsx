@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { apiContract, type PersonListItem, type PersonStatus } from "@nak/shared";
 import { useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -120,12 +119,7 @@ export function PeoplePage({ currentPersonId }: { currentPersonId: number }) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">People</h1>
-        <Link to="/" className="text-sm underline">
-          Back to home
-        </Link>
-      </header>
+      <h1 className="text-xl font-semibold">People</h1>
 
       <p className="rounded-md border bg-muted p-3 text-sm">
         {config?.appName} sends no email. After you invite someone, send them this link yourself:{" "}
