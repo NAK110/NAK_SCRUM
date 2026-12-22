@@ -52,7 +52,7 @@ export function ScopeChangeForm({ sprint, projectId }: { sprint: Sprint; project
         </p>
       )}
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1">
+        <label className="flex max-w-full flex-col gap-1">
           <span className="font-medium">Item to add</span>
           <Select required value={key} onChange={(event) => setKey(event.target.value)}>
             <option value="">{readyItems.length === 0 ? "No Ready item in the Backlog" : "Choose a Ready item"}</option>
@@ -63,7 +63,7 @@ export function ScopeChangeForm({ sprint, projectId }: { sprint: Sprint; project
             ))}
           </Select>
         </label>
-        <label className="flex flex-col gap-1">
+        <label className="flex max-w-full flex-col gap-1">
           <span className="font-medium">Assignee of the new item</span>
           <Select required value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)}>
             <option value="">Choose a Team Member</option>
@@ -82,7 +82,7 @@ export function ScopeChangeForm({ sprint, projectId }: { sprint: Sprint; project
           <span className="font-medium">New item due date</span>
           <Input required type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </label>
-        <Button type="submit" disabled={add.isPending}>
+        <Button type="submit" className="h-auto min-h-8 max-w-full py-1 whitespace-normal" disabled={add.isPending}>
           {`Add to ${sprint.name}`}
         </Button>
       </div>

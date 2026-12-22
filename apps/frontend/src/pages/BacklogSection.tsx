@@ -30,7 +30,7 @@ function ReadyMark({ item }: { item: BacklogItem }) {
 
 function PlannedSprint({ projectId, sprint }: { projectId: number; sprint: Sprint }) {
   return (
-    <section aria-label={sprint.name} className="space-y-2 rounded-md border p-3 text-sm">
+    <section aria-label={sprint.name} className="space-y-2 rounded-md border p-3 text-sm wrap-anywhere">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold">{sprint.name}</h2>
         <Badge variant="outline">Planned</Badge>
@@ -189,6 +189,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
               <ReadyMark item={item} />
               {plannedSprints.length > 0 && (
                 <Select
+                  className="max-w-full"
                   aria-label={`Move ${item.key} into a Sprint`}
                   value=""
                   disabled={plan.isPending}

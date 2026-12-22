@@ -1,0 +1,100 @@
+/// <reference lib="dom" />
+import { expect, test, type Page } from "@playwright/test";
+import { e2eFirstAdminEmail } from "../playwright.config";
+
+const url = `https://staging.portal.example-company.test/account/recovery/confirm?token=${"eyJhbGciOiJIUzI1NiJ9".repeat(5)}`;
+const longEmail = (who: string) => `lay.${who}.${"x".repeat(40)}@${"y".repeat(60)}.nak.test`;
+const activeSprint = `Sprint-${"recovery".repeat(10)}`;
+const plannedSprint = `Sprint-${"payments".repeat(10)}`;
+const sizes = [
+  { width: 1280, height: 720 },
+  { width: 390, height: 844 },
+];
+
+// * A table or a long line can spill or scroll inside its own box without making the page wider, so each box is checked too.
+function overflows(page: Page) {
+  return page.getByRole("main").evaluate((main) => {
+    const visible = main.getBoundingClientRect().left + main.clientWidth;
+    const found: string[] = [];
+    for (const element of [main, ...main.querySelectorAll<HTMLElement>("*")]) {
+      if (element.closest(".sr-only") || element.matches("input, textarea, select, option")) continue;
+      const spills = element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 1;
+      if (spills) found.push(`${element.tagName} spills: ${element.textContent?.slice(0, 50)}`);
+    }
+    for (const control of main.querySelectorAll<HTMLElement>("a, button, input, textarea, select")) {
+      if (control.closest(".sr-only")) continue;
+      if (control.getBoundingClientRect().right > visible + 1) {
+        found.push(`${control.tagName} off screen: ${control.getAttribute("aria-label") ?? control.textContent?.slice(0, 50)}`);
+      }
+    }
+    return found;
+  });
+}
+
+async function expectToFit(page: Page, path: string, loaded: string) {
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await page.goto(path);
+    await expect(page.getByRole("main").getByText(loaded).first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect.soft(await overflows(page), `${path} at ${size.width}px`).toEqual([]);
+  }
+}
+
+test("long unbroken text never pushes a page sideways or a control off screen", async ({ page, baseURL }) => {
+  const headers = { origin: baseURL! };
+  const post = async (path: string, data: unknown) => {
+    const response = await page.request.post(path, { data, headers });
+    expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
+    return response.json();
+  };
+  const signIn = (email: string, name: string) => post("/api/auth/test/sign-in", { email, name });
+
+  await signIn(e2eFirstAdminEmail, "Ada Admin");
+  const ids: Record<string, number> = {};
+  for (const who of ["owner", "master", "dev", "spare"]) {
+    ids[who] = (await post("/api/people/invitations", { email: longEmail(who) })).id;
+  }
+  const projectId = (await post("/api/projects", { name: "Layout", key: "LAY", productOwnerId: ids.owner, scrumMasterId: ids.master })).id as number;
+  await signIn(longEmail("dev"), "Dara Sok");
+  await signIn(longEmail("spare"), "Vibol Viewer");
+
+  await signIn(longEmail("owner"), "Olga Owner");
+  const epic = { title: "Accounts", description: url };
+  await post(`/api/projects/${projectId}/epics`, epic);
+  const story = { title: `Story ${url}`.slice(0, 200), description: url, acceptanceCriteria: [url] };
+  await post(`/api/projects/${projectId}/stories`, { ...story, epicKey: "LAY-1" });
+  const bug = { title: `Bug ${url}`.slice(0, 200), description: url, stepsToReproduce: url, priority: "high" };
+  await post(`/api/projects/${projectId}/bugs`, bug);
+  await post(`/api/projects/${projectId}/stories`, { ...story, title: "A Ready Story whose title is long enough to widen a list of choices on a phone screen" });
+  await post(`/api/projects/${projectId}/stories`, { ...story, title: `Planned ${url}`.slice(0, 200) });
+  await post("/api/work-items/LAY-2/edit", { ...story, epicKey: "LAY-1", description: `${url}&again`, version: 1 });
+
+  await signIn(longEmail("master"), "Sam Master");
+  await post(`/api/projects/${projectId}/members`, { personId: ids.dev });
+  for (const key of ["LAY-2", "LAY-3", "LAY-4", "LAY-5"]) await post(`/api/work-items/${key}/story-points`, { storyPoints: 5 });
+  const active = (await post(`/api/projects/${projectId}/sprints`, { name: activeSprint, goal: url, startDate: "2026-03-02" })).id;
+  const planned = (await post(`/api/projects/${projectId}/sprints`, { name: plannedSprint, goal: url, startDate: "2026-03-16" })).id;
+  for (const key of ["LAY-2", "LAY-3"]) {
+    await post(`/api/sprints/${active}/items`, { key });
+    await post(`/api/work-items/${key}/assignee`, { assigneeId: ids.dev });
+    await post(`/api/work-items/${key}/timeline`, { startDate: "2026-03-02", dueDate: "2026-03-06" });
+  }
+  await post(`/api/sprints/${active}/start`, {});
+  await post(`/api/sprints/${planned}/items`, { key: "LAY-5" });
+
+  await signIn(longEmail("dev"), "Dara Sok");
+  await post("/api/work-items/LAY-2/tasks", { title: `Task ${url}`.slice(0, 200), description: url });
+  for (const key of ["LAY-1", "LAY-2", "LAY-3", "LAY-6"]) await post(`/api/work-items/${key}/comments`, { body: url, mentionIds: [] });
+
+  await signIn(longEmail("master"), "Sam Master");
+  for (const key of ["LAY-2", "LAY-3", "LAY-6"]) await post(`/api/work-items/${key}/blocked`, { reason: url });
+
+  for (const key of ["LAY-1", "LAY-2", "LAY-3", "LAY-6"]) await expectToFit(page, `/work-items/${key}`, "Times are in Phnom Penh time.");
+  await expectToFit(page, `/projects/${projectId}/members`, "Sam Master");
+  await expectToFit(page, `/projects/${projectId}/sprints`, "New Sprint");
+  await expectToFit(page, `/projects/${projectId}/backlog`, "Planned");
+
+  await signIn(e2eFirstAdminEmail, "Ada Admin");
+  await expectToFit(page, `/projects/${projectId}/members`, "Replace a role");
+});

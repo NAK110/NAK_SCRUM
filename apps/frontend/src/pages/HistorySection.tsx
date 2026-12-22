@@ -3,6 +3,8 @@ import { statusLabels } from "@/lib/labels";
 import { priorityLabels } from "@/pages/BugForm";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
+const cellClass = "whitespace-normal @max-xl:block @max-xl:py-0.5";
+
 export function ShownValue({ value, isPriority = false }: { value: unknown; isPriority?: boolean }) {
   if (value === null || value === undefined) return <span>None</span>;
   if (typeof value === "string") {
@@ -83,28 +85,31 @@ export function HistorySection({ history, itemName }: { history: HistoryEntry[];
   };
 
   return (
-    <section className="space-y-2">
+    <section className="@container space-y-2">
       <h2 className="font-semibold">History</h2>
-      <Table>
-        <TableHeader>
+      {/* * Five columns do not fit a narrow container, so each entry stacks there instead of hiding Old and New behind a sideways scroll. */}
+      <Table className="table-fixed @max-xl:block">
+        <TableHeader className="@max-xl:sr-only">
           <TableRow>
-            <TableHead>When</TableHead>
-            <TableHead>Who</TableHead>
-            <TableHead>Change</TableHead>
+            <TableHead className="w-[18%]">When</TableHead>
+            <TableHead className="w-[14%]">Who</TableHead>
+            <TableHead className="w-[22%]">Change</TableHead>
             <TableHead>Old</TableHead>
             <TableHead>New</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="@max-xl:block">
           {[...history].reverse().map((entry) => (
-            <TableRow key={entry.id}>
-              <TableCell>{new Date(entry.occurredAt).toLocaleString()}</TableCell>
-              <TableCell>{entry.actor.name}</TableCell>
-              <TableCell>{changeLabels[entry.kind]}</TableCell>
-              <TableCell>
+            <TableRow key={entry.id} className="@max-xl:block @max-xl:py-2">
+              <TableCell className={cellClass}>{new Date(entry.occurredAt).toLocaleString()}</TableCell>
+              <TableCell className={cellClass}>{entry.actor.name}</TableCell>
+              <TableCell className={cellClass}>{changeLabels[entry.kind]}</TableCell>
+              <TableCell className={cellClass}>
+                <span className="font-medium @xl:hidden">Old: </span>
                 <ShownValue value={shownFor(entry.kind, entry.oldValue)} isPriority={entry.kind === "priority_changed"} />
               </TableCell>
-              <TableCell>
+              <TableCell className={cellClass}>
+                <span className="font-medium @xl:hidden">New: </span>
                 <ShownValue value={shownFor(entry.kind, entry.newValue)} isPriority={entry.kind === "priority_changed"} />
               </TableCell>
             </TableRow>

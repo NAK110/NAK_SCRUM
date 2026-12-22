@@ -45,7 +45,7 @@ function TasksSection({ story, workItemKey }: { story: Story; workItemKey: strin
       ) : (
         <ol className="divide-y rounded-md border">
           {story.tasks.map((task) => (
-            <li key={task.key} className="flex justify-between p-2 text-sm">
+            <li key={task.key} className="flex flex-wrap justify-between gap-x-3 p-2 text-sm">
               <span>
                 <Link to="/work-items/$key" params={{ key: task.key }} className="underline">
                   {task.key}

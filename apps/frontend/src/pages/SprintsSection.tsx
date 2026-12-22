@@ -149,7 +149,7 @@ export function SprintsSection({ projectId }: { projectId: number }) {
   if (!data) return null;
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3 wrap-anywhere">
       <h2 className="font-semibold">Sprints</h2>
       {data.sprints.length === 0 ? (
         <p className="text-sm">The Project has no Sprints yet.</p>

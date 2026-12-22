@@ -34,8 +34,8 @@ function PersonPicker({
   }
 
   return (
-    <form onSubmit={submit} className="flex gap-2">
-      <Select required aria-label={label} value={personId} onChange={(e) => setPersonId(e.target.value)}>
+    <form onSubmit={submit} className="flex flex-wrap gap-2">
+      <Select className="max-w-full" required aria-label={label} value={personId} onChange={(e) => setPersonId(e.target.value)}>
         <option value="">{label}</option>
         {directory?.people
           .filter((person) => !excludeIds.includes(person.id))
@@ -85,8 +85,9 @@ export function MembersSection({ project, isAdministrator }: { project: Project;
         </p>
       )}
 
-      <Table>
-        <TableHeader>
+      {/* * A phone has no room for four columns, so each member stacks there and Remove stays on screen. */}
+      <Table className="max-sm:block">
+        <TableHeader className="max-sm:sr-only">
           <TableRow>
             <TableHead>Name</TableHead>
             <TableHead>Email</TableHead>
@@ -94,13 +95,13 @@ export function MembersSection({ project, isAdministrator }: { project: Project;
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="max-sm:block">
           {project.members.map((member) => (
-            <TableRow key={member.personId}>
-              <TableCell>{member.name}</TableCell>
-              <TableCell>{member.email}</TableCell>
-              <TableCell>{roleLabels[member.role]}</TableCell>
-              <TableCell className="text-right">
+            <TableRow key={member.personId} className="max-sm:block max-sm:py-2">
+              <TableCell className="whitespace-normal wrap-anywhere max-sm:block max-sm:py-0.5">{member.name}</TableCell>
+              <TableCell className="whitespace-normal wrap-anywhere max-sm:block max-sm:py-0.5">{member.email}</TableCell>
+              <TableCell className="max-sm:block max-sm:py-0.5">{roleLabels[member.role]}</TableCell>
+              <TableCell className="text-right max-sm:block max-sm:py-0.5 max-sm:text-left">
                 {isScrumMaster && member.role === "team_member" && (
                   <Button
                     size="sm"

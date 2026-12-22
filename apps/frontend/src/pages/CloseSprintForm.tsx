@@ -58,6 +58,7 @@ export function CloseSprintForm({ sprint, plannedSprints, projectId }: { sprint:
                 <span className="grow">{item.title}</span>
                 <span>{statusLabels[item.status]}</span>
                 <Select
+                  className="max-w-full"
                   aria-label={`Destination of ${item.key}`}
                   value={choices[item.key] ?? ""}
                   onChange={(event) => setChoices((current) => ({ ...current, [item.key]: event.target.value }))}
@@ -75,7 +76,7 @@ export function CloseSprintForm({ sprint, plannedSprints, projectId }: { sprint:
           </ul>
         </>
       )}
-      <Button type="submit" disabled={close.isPending}>
+      <Button type="submit" className="h-auto min-h-8 max-w-full py-1 whitespace-normal" disabled={close.isPending}>
         {`Close ${sprint.name}`}
       </Button>
     </form>
