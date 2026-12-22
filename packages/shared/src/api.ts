@@ -487,8 +487,11 @@ export type OrphanedItem = z.infer<typeof OrphanedItemSchema>;
 export const OrphanedWorkSchema = z.object({ items: z.array(OrphanedItemSchema) });
 export type OrphanedWork = z.infer<typeof OrphanedWorkSchema>;
 
+// * A Retrospective entry has the same length limit as a comment.
+export const commentMaxLength = 5000;
+
 export const CommentInputSchema = z.object({
-  body: z.string().max(5000),
+  body: z.string().max(commentMaxLength),
   mentionIds: z.array(z.number().int()).max(50),
 });
 export type CommentInput = z.infer<typeof CommentInputSchema>;
@@ -510,6 +513,44 @@ export const CommentsSchema = z.object({
   comments: z.array(CommentSchema),
 });
 export type Comments = z.infer<typeof CommentsSchema>;
+
+export const RetrospectiveHeadingSchema = z.enum(["went_well", "didnt_go_well", "actions"]);
+export type RetrospectiveHeading = z.infer<typeof RetrospectiveHeadingSchema>;
+
+export const RetrospectiveEntryTextSchema = z.object({ text: z.string().max(commentMaxLength) });
+export type RetrospectiveEntryText = z.infer<typeof RetrospectiveEntryTextSchema>;
+
+export const RetrospectiveEntryInputSchema = RetrospectiveEntryTextSchema.extend({ heading: RetrospectiveHeadingSchema });
+export type RetrospectiveEntryInput = z.infer<typeof RetrospectiveEntryInputSchema>;
+
+export const RetrospectiveEntrySchema = z.object({
+  id: z.number().int(),
+  heading: RetrospectiveHeadingSchema,
+  text: z.string(),
+  author: PersonRefSchema,
+  createdAt: z.iso.datetime(),
+  editedAt: z.iso.datetime().nullable(),
+  canChange: z.boolean(),
+});
+export type RetrospectiveEntry = z.infer<typeof RetrospectiveEntrySchema>;
+
+export const RetrospectiveSprintSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  state: z.enum(["active", "closed"]),
+});
+export type RetrospectiveSprint = z.infer<typeof RetrospectiveSprintSchema>;
+
+// * `sprint` is null, and `sprints` is empty, while the Project has no active or closed Sprint.
+export const RetrospectiveSchema = z.object({
+  sprints: z.array(RetrospectiveSprintSchema),
+  sprint: RetrospectiveSprintSchema.nullable(),
+  canAdd: z.boolean(),
+  entries: z.array(RetrospectiveEntrySchema),
+});
+export type Retrospective = z.infer<typeof RetrospectiveSchema>;
+
+export const RetrospectiveQuerySchema = z.object({ sprintId: z.coerce.number().int().positive().optional() });
 
 export const NotificationKindSchema = z.enum([
   "assigned",
@@ -582,6 +623,10 @@ export const apiContract = {
   showComments: get("/api/work-items/:id/comments", CommentsSchema),
   addComment: post("/api/work-items/:id/comments", CommentInputSchema, CommentSchema),
   editComment: post("/api/comments/:id/edit", CommentInputSchema, CommentSchema),
+  showRetrospective: get("/api/projects/:id/retrospective", RetrospectiveSchema),
+  addRetrospectiveEntry: post("/api/sprints/:id/retrospective", RetrospectiveEntryInputSchema, RetrospectiveEntrySchema),
+  editRetrospectiveEntry: post("/api/retrospective-entries/:id/edit", RetrospectiveEntryTextSchema, RetrospectiveEntrySchema),
+  deleteRetrospectiveEntry: post("/api/retrospective-entries/:id/delete", NothingSchema, NothingSchema),
   createEpic: post("/api/projects/:id/epics", EpicContentSchema, EpicSchema),
   createBug: post("/api/projects/:id/bugs", BugContentSchema, BugSchema),
   showWorkItem: get("/api/work-items/:id", WorkItemSchema),

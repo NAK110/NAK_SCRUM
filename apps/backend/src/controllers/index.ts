@@ -17,6 +17,7 @@ import { createMyWorkController } from "./my-work";
 import { createNotificationsController } from "./notifications";
 import { createPeopleController } from "./people";
 import { createProjectsController } from "./projects";
+import { createRetrospectivesController } from "./retrospectives";
 import { createSprintClosingController } from "./sprint-closing";
 import { createSprintsController } from "./sprints";
 import { createStoriesController } from "./stories";
@@ -44,6 +45,7 @@ export function createControllers({ config, services, auth }: ControllerDependen
     blocked: createBlockedController(services),
     myWork: createMyWorkController(services),
     notifications: createNotificationsController(services),
+    retrospectives: createRetrospectivesController(services),
   };
 }
 
@@ -64,3 +66,4 @@ export type SprintClosingController = Controllers["sprintClosing"];
 export type BlockedController = Controllers["blocked"];
 export type MyWorkController = Controllers["myWork"];
 export type NotificationsController = Controllers["notifications"];
+export type RetrospectivesController = Controllers["retrospectives"];

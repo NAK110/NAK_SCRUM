@@ -64,6 +64,9 @@ const messages: Record<RefusalName, string> = {
   BlockedReasonRequired: "Give a reason of 1 to 1000 characters.",
   ItemAlreadyBlocked: "This item is already Blocked. Remove the mark before giving a new reason.",
   ItemAlreadyDone: "A Done item can't be marked Blocked.",
+  SprintNotStarted: "A planned Sprint has no Retrospective yet. Start the Sprint first.",
+  InvalidRetrospectiveEntry: "An entry needs some text, and at most 5000 characters.",
+  NotEntryAuthor: "Only the author can edit or delete an entry.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };

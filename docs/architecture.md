@@ -189,6 +189,8 @@ erDiagram
     PROJECT ||--o{ WORK_ITEM : contains
     SPRINT |o--o{ WORK_ITEM : "currently holds"
     SPRINT ||--o{ SPRINT_RESULT : "ended with"
+    SPRINT ||--o{ RETROSPECTIVE_ENTRY : "is reviewed in"
+    PERSON ||--o{ RETROSPECTIVE_ENTRY : writes
     WORK_ITEM ||--o{ SPRINT_RESULT : "is recorded in"
 
     PERSON {
@@ -244,9 +246,20 @@ erDiagram
         enum destination "none, sprint, backlog"
         int destination_sprint_id FK "set only when destination is sprint"
     }
+    RETROSPECTIVE_ENTRY {
+        int id PK
+        int sprint_id FK
+        enum heading "went_well, didnt_go_well, actions"
+        text text
+        int author_id FK
+        timestamp created_at
+        timestamp edited_at
+    }
 ```
 
 `SPRINT_RESULT` is written once, when a Sprint closes. An unfinished item then moves to another Sprint or the Backlog, so the closed Sprint needs its own record of what it held.
+
+A Sprint has exactly one Retrospective, so `RETROSPECTIVE_ENTRY` hangs off the Sprint and there is no Retrospective table. Only active and closed Sprints take entries. Any member of the Project adds them, only the author edits or deletes one, and an Administrator who isn't a member can only read. A deleted entry is removed from the table. An entry's text has the same length limit as a comment. An action is plain text with no Assignee, because it isn't a Work Item.
 
 ### Work Items and what happens to them
 

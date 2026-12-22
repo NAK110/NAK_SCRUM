@@ -14,6 +14,7 @@ import { createMyWorkRouter } from "./my-work";
 import { createNotificationsRouter } from "./notifications";
 import { createPeopleRouter } from "./people";
 import { createProjectsRouter } from "./projects";
+import { createRetrospectivesRouter } from "./retrospectives";
 import { createSprintClosingRouter } from "./sprint-closing";
 import { createSprintsRouter } from "./sprints";
 import { createStoriesRouter } from "./stories";
@@ -43,6 +44,7 @@ export function createApiRouter(controllers: Controllers) {
   router.use(createBlockedRouter(controllers.blocked));
   router.use(createMyWorkRouter(controllers.myWork));
   router.use(createNotificationsRouter(controllers.notifications));
+  router.use(createRetrospectivesRouter(controllers.retrospectives));
 
   return router;
 }

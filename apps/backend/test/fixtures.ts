@@ -68,3 +68,16 @@ export async function givenStoryInSprint(people: People, sprintId: number, title
   if (!added.ok) throw new Error(`could not plan the Story: ${added.refusal}`);
   return story;
 }
+
+export async function givenActiveSprint(people: People, overrides: Partial<typeof sprintContent> = {}) {
+  const sprint = await givenPlannedSprint(people, overrides);
+  const story = await givenStoryInSprint(people, sprint.id);
+  const now = new Date("2026-03-01T01:00:00.000Z");
+  const assigned = await rules.assignWorkItem(people.master, story.key, people.dev.id, now);
+  if (!assigned.ok) throw new Error(`could not assign the Story: ${assigned.refusal}`);
+  const dated = await rules.setTimeline(people.master, story.key, { startDate: sprint.startDate, dueDate: sprint.startDate }, now);
+  if (!dated.ok) throw new Error(`could not set the Timeline: ${dated.refusal}`);
+  const started = await rules.startSprint(people.master, sprint.id, now);
+  if (!started.ok) throw new Error(`could not start the Sprint: ${started.refusal}`);
+  return started.value;
+}

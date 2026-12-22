@@ -86,6 +86,7 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   await signIn(longEmail("dev"), "Dara Sok");
   await post("/api/work-items/LAY-2/tasks", { title: `Task ${url}`.slice(0, 200), description: url });
   for (const key of ["LAY-1", "LAY-2", "LAY-3", "LAY-6"]) await post(`/api/work-items/${key}/comments`, { body: url, mentionIds: [] });
+  await post(`/api/sprints/${active}/retrospective`, { heading: "went_well", text: url });
 
   await signIn(longEmail("master"), "Sam Master");
   for (const key of ["LAY-2", "LAY-3", "LAY-6"]) await post(`/api/work-items/${key}/blocked`, { reason: url });
@@ -94,6 +95,7 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   await expectToFit(page, `/projects/${projectId}/members`, "Sam Master");
   await expectToFit(page, `/projects/${projectId}/sprints`, "New Sprint");
   await expectToFit(page, `/projects/${projectId}/backlog`, "Planned");
+  await expectToFit(page, `/projects/${projectId}/retrospective`, "Times are in Phnom Penh time.");
 
   await signIn(e2eFirstAdminEmail, "Ada Admin");
   await expectToFit(page, `/projects/${projectId}/members`, "Replace a role");
