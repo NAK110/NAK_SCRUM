@@ -19,7 +19,7 @@ import { workItemsRepository } from "./work-items";
 export type { Tx } from "../db";
 export type { AwaitingAcceptanceRow } from "./awaiting-acceptance";
 export type { BoardCardRow, BoardItemRow, BoardRow } from "./board";
-export type { BurndownItemRow, BurndownSprintRow } from "./burndown";
+export type { BurndownEventRow, BurndownItemRow, BurndownSprintRow } from "./burndown";
 export type { CommentRow } from "./comments";
 export type { MembershipRecord } from "./memberships";
 export type { MyWorkRow } from "./my-work";

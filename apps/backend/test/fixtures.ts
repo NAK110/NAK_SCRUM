@@ -1,6 +1,6 @@
 import { givenAdministrator, givenMember, rules } from "./helpers";
 
-export async function givenProject() {
+export async function givenProject(sprintLengthDays?: number) {
   const admin = await givenAdministrator();
   const owner = await givenMember(admin, "olga@nak.test", "Olga Owner");
   const master = await givenMember(admin, "sam@nak.test", "Sam Master");
@@ -12,6 +12,7 @@ export async function givenProject() {
     key: "NAK",
     productOwnerId: owner.id,
     scrumMasterId: master.id,
+    sprintLengthDays,
   });
   if (!created.ok) throw new Error(`could not create the Project: ${created.refusal}`);
   await rules.addTeamMember(master, created.value.id, dev.id);

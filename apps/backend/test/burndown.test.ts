@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { givenPlannedSprint, givenProject, givenReadyBug, givenReadyStory, type People, type PointValue } from "./fixtures";
+import { givenActiveSprint, givenPlannedSprint, givenProject, givenReadyBug, givenReadyStory, type People, type PointValue } from "./fixtures";
 import { db, resetDatabase, rules } from "./helpers";
 
 beforeEach(resetDatabase);
@@ -165,6 +165,15 @@ describe("the Burndown of a Sprint", () => {
     const { days } = await burndownOf(people, sprint.id, march(3));
 
     expect(days.map((day) => day.ideal)).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+  });
+
+  it("runs the ideal line of a one-day Sprint from the starting points to zero on that day", async () => {
+    const people = await givenProject(1);
+    const sprint = await givenActiveSprint(people, { startDate: "2026-03-01" });
+
+    const { days } = await burndownOf(people, sprint.id, march(1));
+
+    expect(days).toEqual([{ date: "2026-03-01", remaining: 5, ideal: 0, idealFrom: 5 }]);
   });
 
   it("is read by every member and by an Administrator, and refused to anyone outside the Project", async () => {

@@ -5,12 +5,7 @@ import { Button } from "@/components/ui/button";
 import { callApi, commentsQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
 import { CommentEditor } from "@/pages/CommentEditor";
-
-const phnomPenhTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Phnom_Penh",
-});
+import { phnomPenhTime } from "@/lib/phnom-penh-time";
 
 function CommentItem({
   comment,

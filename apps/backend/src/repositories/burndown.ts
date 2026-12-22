@@ -1,6 +1,6 @@
-import type { SprintState } from "@nak/shared";
+import type { SprintState, WorkItemStatus } from "@nak/shared";
 import type { Tx } from "../db";
-import type { JsonValue } from "./work-items";
+import { toDay } from "./to-day";
 
 export type BurndownSprintRow = {
   projectId: number;
@@ -11,14 +11,19 @@ export type BurndownSprintRow = {
   closedAt: Date | null;
 };
 
-export type BurndownItemRow = {
-  // * Whether the item is in the Sprint now, or was when the Sprint closed.
-  inSprintAtTheEnd: boolean;
-  storyPoints: number | null;
-  events: { kind: string; oldValue: JsonValue; newValue: JsonValue; occurredAt: Date }[];
-};
+export type BurndownEventRow = { occurredAt: Date } & (
+  | { kind: "scope_added" | "scope_removed" }
+  | { kind: "story_points_changed"; oldValue: number | null }
+  | { kind: "status_changed"; newValue: { status: WorkItemStatus } }
+);
 
-const toDay = (date: Date) => date.toISOString().slice(0, 10);
+export type BurndownItemRow = {
+  sprintId: number | null;
+  // * Whether closing the Sprint recorded a result for the item.
+  hasSprintResult: boolean;
+  storyPoints: number | null;
+  events: BurndownEventRow[];
+};
 
 const scopeKinds = ["scope_added" as const, "scope_removed" as const];
 
@@ -28,8 +33,8 @@ export const burndownRepository = {
     return row && { ...row, startDate: toDay(row.startDate), endDate: toDay(row.endDate) };
   },
 
-  // * Every Story and Bug that was in the Sprint at any time since it started. A closed Sprint's unfinished items have moved on, so its results say what it held.
-  async listItems(tx: Tx, sprintId: number, state: SprintState): Promise<BurndownItemRow[]> {
+  // * Every Story and Bug that was in the Sprint at any time since it started.
+  async listItems(tx: Tx, sprintId: number): Promise<BurndownItemRow[]> {
     const rows = await tx.workItem.findMany({
       where: {
         type: { in: ["story", "bug"] },
@@ -47,9 +52,10 @@ export const burndownRepository = {
       },
     });
     return rows.map((row) => ({
-      inSprintAtTheEnd: state === "closed" ? row.sprintResults.length > 0 : row.sprintId === sprintId,
+      sprintId: row.sprintId,
+      hasSprintResult: row.sprintResults.length > 0,
       storyPoints: row.storyPoints,
-      events: row.historyEvents as BurndownItemRow["events"],
+      events: row.historyEvents as BurndownEventRow[],
     }));
   },
 };

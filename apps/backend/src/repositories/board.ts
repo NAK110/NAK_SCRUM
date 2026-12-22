@@ -2,6 +2,7 @@ import type { WorkItemStatus } from "@nak/shared";
 import type { Tx } from "../db";
 import type { SprintRecord } from "./sprints";
 import type { PersonName } from "./work-items";
+import { toDay } from "./to-day";
 
 export type BoardCardRow = {
   number: number;
@@ -16,8 +17,6 @@ export type BoardCardRow = {
 export type BoardItemRow = BoardCardRow & { type: "story" | "bug"; tasks: BoardCardRow[] };
 
 export type BoardRow = { sprint: SprintRecord; projectKey: string; items: BoardItemRow[] };
-
-const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
 const assigneeSelect = { select: { id: true, name: true } };
 const cardSelect = { number: true, title: true, status: true, blockedReason: true, dueDate: true, storyPoints: true, assignee: assigneeSelect };

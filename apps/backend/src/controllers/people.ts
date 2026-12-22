@@ -2,14 +2,8 @@ import { apiContract } from "@nak/shared";
 import type { Request, Response } from "express";
 import type { Services } from "../services";
 import { actorOf } from "./actor";
-import { sendRefusal, sendResult } from "./send";
-
-function idParam(req: Request, res: Response): number | null {
-  const id = Number(req.params.id);
-  if (Number.isInteger(id) && id > 0) return id;
-  sendRefusal(res, "NotFound");
-  return null;
-}
+import { idParam } from "./params";
+import { sendResult } from "./send";
 
 export function createPeopleController(services: Services) {
   return {

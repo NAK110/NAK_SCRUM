@@ -1,4 +1,4 @@
-const dayInMilliseconds = 24 * 60 * 60 * 1000;
+export const dayInMilliseconds = 24 * 60 * 60 * 1000;
 
 // * A Sprint of N days covers N calendar days, counting its first and last day, so a 14-day Sprint that starts on a Monday ends on the Sunday after next.
 export function endDateFor(startDate: string, sprintLengthDays: number): string {

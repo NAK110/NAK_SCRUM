@@ -13,19 +13,21 @@ function tickStep(max: number) {
   return [1, 2, 5, 10].map((factor) => factor * unit).find((step) => step >= rough)!;
 }
 
+const idealText = (day: BurndownDay) => (day.idealFrom === undefined ? day.ideal : `${day.idealFrom} to ${day.ideal}`);
+
 function Plot({ days, label }: { days: BurndownDay[]; label: string }) {
   const [width, setWidth] = useState(0);
   const [hovered, setHovered] = useState<number | null>(null);
 
-  const highest = Math.max(1, ...days.flatMap((day) => [day.remaining ?? 0, day.ideal ?? 0]));
+  const highest = Math.max(1, ...days.flatMap((day) => [day.remaining ?? 0, day.ideal ?? 0, day.idealFrom ?? 0]));
   const step = tickStep(highest);
   const top = Math.ceil(highest / step) * step;
   const inner = Math.max(0, width - margin.left - margin.right);
   const x = (index: number) => margin.left + (days.length === 1 ? inner / 2 : (inner * index) / (days.length - 1));
   const y = (points: number) => margin.top + (height - margin.top - margin.bottom) * (1 - points / top);
-  const line = (value: (day: BurndownDay) => number | null) =>
+  const line = (values: (day: BurndownDay) => (number | null | undefined)[]) =>
     days
-      .flatMap((day, index) => (value(day) === null ? [] : [`${x(index)},${y(value(day)!)}`]))
+      .flatMap((day, index) => values(day).flatMap((value) => (value == null ? [] : [`${x(index)},${y(value)}`])))
       .join(" ");
   const lastMeasured = days.findLastIndex((day) => day.remaining !== null);
   const shown = hovered === null ? null : days[hovered];
@@ -67,8 +69,8 @@ function Plot({ days, label }: { days: BurndownDay[]; label: string }) {
           {days.at(-1)!.date.slice(5)}
         </text>
         {hovered !== null && <line x1={x(hovered)} x2={x(hovered)} y1={margin.top} y2={height - margin.bottom} className="stroke-muted-foreground" />}
-        <polyline points={line((day) => day.ideal)} fill="none" strokeWidth={2} strokeDasharray="6 4" className="stroke-muted-foreground" />
-        <polyline points={line((day) => day.remaining)} fill="none" strokeWidth={2} className="stroke-primary" />
+        <polyline points={line((day) => [day.idealFrom, day.ideal])} fill="none" strokeWidth={2} strokeDasharray="6 4" className="stroke-muted-foreground" />
+        <polyline points={line((day) => [day.remaining])} fill="none" strokeWidth={2} className="stroke-primary" />
         {days.map((day, index) =>
           day.remaining === null ? null : <circle key={day.date} cx={x(index)} cy={y(day.remaining)} r={4} strokeWidth={2} className="fill-primary stroke-card" />,
         )}
@@ -79,7 +81,7 @@ function Plot({ days, label }: { days: BurndownDay[]; label: string }) {
         )}
       </svg>
       <p className="min-h-5 text-muted-foreground">
-        {shown && `${shown.date}: remaining ${shown.remaining ?? "not measured"}, ideal ${shown.ideal ?? "none"}`}
+        {shown && `${shown.date}: remaining ${shown.remaining ?? "not measured"}, ideal ${idealText(shown) ?? "none"}`}
       </p>
     </div>
   );
@@ -127,7 +129,7 @@ export function BurndownChart({ sprint }: { sprint: Sprint }) {
               <tr key={day.date} className="border-b last:border-0">
                 <th scope="row" className="py-1 pr-2 font-normal whitespace-nowrap">{day.date}</th>
                 <td>{day.remaining}</td>
-                <td>{day.ideal}</td>
+                <td>{idealText(day)}</td>
               </tr>
             ))}
           </tbody>

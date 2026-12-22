@@ -2,13 +2,13 @@ import { apiContract, BoardQuerySchema } from "@nak/shared";
 import type { Request, Response } from "express";
 import type { Services } from "../services";
 import { actorOf } from "./actor";
-import { keyParam, projectIdParam } from "./params";
+import { idParam, keyParam } from "./params";
 import { sendResult } from "./send";
 
 export function createBoardController(services: Services) {
   return {
     async show(req: Request, res: Response) {
-      const projectId = projectIdParam(req, res);
+      const projectId = idParam(req, res);
       if (projectId === null) return;
       const filter = BoardQuerySchema.safeParse(req.query);
       if (!filter.success) return void res.status(400).json({ error: "invalid_request" });

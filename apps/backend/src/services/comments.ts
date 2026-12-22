@@ -1,10 +1,11 @@
-import { commentMaxLength, type Comment, type CommentInput, type Comments } from "@nak/shared";
+import type { Comment, CommentInput, Comments } from "@nak/shared";
 import type { CommentRow, Repositories, Tx } from "../repositories";
 import { createAdministratorAccess } from "./access";
 import { createNotifier } from "./notifier";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { parseKey } from "./work-item-views";
+import { trimmedText } from "./written-text";
 
 export type CommentServices = {
   showComments(actor: Actor, key: string): Promise<Result<Comments>>;
@@ -24,12 +25,6 @@ function toComment(row: CommentRow, actor: Actor): Comment {
   };
 }
 
-// * The trimmed text, or null when it is empty or longer than a comment may be.
-export const validText = (text: string) => {
-  const trimmed = text.trim();
-  return trimmed.length > 0 && trimmed.length <= commentMaxLength ? trimmed : null;
-};
-
 // * Writing a comment inside a transaction the caller already holds lets another change, such as sending an item back, save the comment and its own change together.
 export function createCommentWriter(repositories: Pick<Repositories, "comments" | "notifications">) {
   const { comments } = repositories;
@@ -44,7 +39,7 @@ export function createCommentWriter(repositories: Pick<Repositories, "comments" 
   return {
     // * Refuses before it writes anything, so a caller can run it ahead of its own writes and stop on a refusal.
     async writeComment(tx: Tx, actor: Actor, item: { id: number; project: { id: number } }, input: CommentInput, now: Date): Promise<Result<number>> {
-      const body = validText(input.body);
+      const body = trimmedText(input.body);
       if (!body) return refuse("InvalidComment");
       const mentions = await checkMentions(tx, item.project.id, input.mentionIds);
       if (!mentions.ok) return mentions;
@@ -112,7 +107,7 @@ export function createCommentServices(repositories: Repositories): CommentServic
         const projectId = row.workItem.project.id;
         if (row.authorId !== actor.id) return refuse("NotCommentAuthor");
         if (!(await isMember(tx, actor, projectId))) return refuse("NotProjectMember");
-        const body = validText(input.body);
+        const body = trimmedText(input.body);
         if (!body) return refuse("InvalidComment");
         const mentions = await checkMentions(tx, projectId, input.mentionIds);
         if (!mentions.ok) return mentions;

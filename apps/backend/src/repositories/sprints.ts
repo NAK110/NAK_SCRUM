@@ -1,6 +1,7 @@
 import type { SprintState, WorkItemStatus } from "@nak/shared";
 import type { Tx } from "../db";
 import type { PersonName, TimelineRecord } from "./work-items";
+import { toDay } from "./to-day";
 
 export type SprintItemRow = {
   id: number;
@@ -50,7 +51,6 @@ export type SprintPastEnd = { id: number; projectId: number; name: string; endDa
 
 // * A Sprint's dates are calendar dates with no time zone, so they travel as YYYY-MM-DD text and never as a Date.
 const toDate = (day: string) => new Date(`${day}T00:00:00.000Z`);
-const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
 const assigneeSelect = { select: { id: true, name: true } };
 

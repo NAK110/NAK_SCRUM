@@ -197,6 +197,16 @@ describe("changing an entry", () => {
     expect(await rules.deleteRetrospectiveEntry(people.dev, added.id)).toEqual(refused);
   });
 
+  it("offers no change to an author who left the Project and can still read it as an Administrator", async () => {
+    const people = await givenProject();
+    const sprint = await givenActiveSprint(people);
+    await rules.addTeamMember(people.master, people.project.id, people.admin.id);
+    await rules.addRetrospectiveEntry(people.admin, sprint.id, entry, clock.now());
+    await rules.removeTeamMember(people.master, people.project.id, people.admin.id, clock.now());
+
+    expect(await entriesSeenBy(people, people.admin)).toMatchObject([{ text: "Short reviews", canChange: false }]);
+  });
+
   it("refuses an empty or too long text, and an entry that does not exist", async () => {
     const people = await givenProject();
     const sprint = await givenActiveSprint(people);

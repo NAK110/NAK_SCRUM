@@ -13,7 +13,7 @@ test("a member opens the Retrospective from the sidebar, and adds, edits, and de
   await signIn(e2eFirstAdminEmail, "Ada Admin");
   const ids: Record<string, number> = {};
   for (const who of ["owner", "master", "dev"]) ids[who] = (await post("/api/people/invitations", { email: `ret.${who}@nak.test` })).id;
-  const projectId = (await post("/api/projects", { name: "Retro", key: "RET", productOwnerId: ids.owner, scrumMasterId: ids.master })).id as number;
+  const projectId = (await post("/api/projects", { name: "Returns", key: "RET", productOwnerId: ids.owner, scrumMasterId: ids.master })).id as number;
   await signIn("ret.dev@nak.test", "Dev Member");
   await signIn("ret.owner@nak.test", "Olga Owner");
   await post(`/api/projects/${projectId}/stories`, { title: "Reset my password", description: "d", acceptanceCriteria: ["A link arrives"] });

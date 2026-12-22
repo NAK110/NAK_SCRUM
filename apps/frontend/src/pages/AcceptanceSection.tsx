@@ -6,12 +6,7 @@ import { callApi, commentsQuery, workItemQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
 import { statusLabels } from "@/lib/labels";
 import { CommentEditor } from "@/pages/CommentEditor";
-
-const phnomPenhTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Phnom_Penh",
-});
+import { phnomPenhTime } from "@/lib/phnom-penh-time";
 
 export function AcceptanceSection({ item }: { item: Story | Bug }) {
   const queryClient = useQueryClient();

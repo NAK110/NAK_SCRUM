@@ -1,10 +1,10 @@
 import type { Retrospective, RetrospectiveEntry, RetrospectiveEntryInput, RetrospectiveEntryText } from "@nak/shared";
 import type { Repositories, RetrospectiveEntryRow, Tx } from "../repositories";
 import { createAdministratorAccess } from "./access";
-import { validText } from "./comments";
 import type { Actor } from "./person";
 import { ok, refuse, type Result } from "./result";
 import { roleIn } from "./work-item-views";
+import { trimmedText } from "./written-text";
 
 export type RetrospectiveServices = {
   showRetrospective(actor: Actor, projectId: number, sprintId?: number): Promise<Result<Retrospective>>;
@@ -13,7 +13,7 @@ export type RetrospectiveServices = {
   deleteRetrospectiveEntry(actor: Actor, entryId: number): Promise<Result<Record<string, never>>>;
 };
 
-function toEntry(row: RetrospectiveEntryRow, actor: Actor): RetrospectiveEntry {
+function toEntry(row: RetrospectiveEntryRow, actor: Actor, isMember: boolean): RetrospectiveEntry {
   return {
     id: row.id,
     heading: row.heading,
@@ -21,7 +21,7 @@ function toEntry(row: RetrospectiveEntryRow, actor: Actor): RetrospectiveEntry {
     author: row.author,
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt?.toISOString() ?? null,
-    canChange: row.authorId === actor.id,
+    canChange: isMember && row.authorId === actor.id,
   };
 }
 
@@ -57,7 +57,7 @@ export function createRetrospectiveServices(repositories: Repositories): Retrosp
           sprint = { id: asked.id, name: asked.name, state: asked.state };
         }
         const rows = sprint ? await retrospectives.list(tx, sprint.id) : [];
-        return ok({ sprints: listed, sprint, canAdd: member && sprint !== null, entries: rows.map((row) => toEntry(row, actor)) });
+        return ok({ sprints: listed, sprint, canAdd: member && sprint !== null, entries: rows.map((row) => toEntry(row, actor, member)) });
       }),
 
     addRetrospectiveEntry: (actor, sprintId, input, now) =>
@@ -66,21 +66,21 @@ export function createRetrospectiveServices(repositories: Repositories): Retrosp
         if (!sprint) return refuse("NotFound");
         if (!(await roleFor(tx, actor, sprint.projectId))) return refuse("NotProjectMember");
         if (sprint.state === "planned") return refuse("SprintNotStarted");
-        const text = validText(input.text);
+        const text = trimmedText(input.text);
         if (!text) return refuse("InvalidRetrospectiveEntry");
 
         const row = await retrospectives.create(tx, { sprintId, heading: input.heading, text, authorId: actor.id, createdAt: now });
-        return ok(toEntry(row, actor));
+        return ok(toEntry(row, actor, true));
       }),
 
     editRetrospectiveEntry: (actor, entryId, input, now) =>
       transaction(async (tx) => {
         const found = await findOwnEntry(tx, actor, entryId);
         if (!found.ok) return found;
-        const text = validText(input.text);
+        const text = trimmedText(input.text);
         if (!text) return refuse("InvalidRetrospectiveEntry");
 
-        return ok(toEntry(await retrospectives.update(tx, entryId, { text, editedAt: now }), actor));
+        return ok(toEntry(await retrospectives.update(tx, entryId, { text, editedAt: now }), actor, true));
       }),
 
     deleteRetrospectiveEntry: (actor, entryId) =>

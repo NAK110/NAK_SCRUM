@@ -1,23 +1,18 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiContract, commentMaxLength, RetrospectiveHeadingSchema, type RetrospectiveEntry, type RetrospectiveHeading } from "@nak/shared";
+import { apiContract, writtenTextMaxLength, RetrospectiveHeadingSchema, type RetrospectiveEntry, type RetrospectiveHeading } from "@nak/shared";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { callApi, retrospectiveQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
+import { phnomPenhTime } from "@/lib/phnom-penh-time";
 
 const headingLabels: Record<RetrospectiveHeading, string> = {
   went_well: "What went well",
   didnt_go_well: "What didn't",
   actions: "Actions",
 };
-
-const phnomPenhTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Phnom_Penh",
-});
 
 // * Every change on this page reloads the Project's Retrospectives, and shows why when it is refused.
 function useEntryChange<Input>(projectId: number, mutationFn: (input: Input) => Promise<unknown>, fallback: string, onDone: () => void) {
@@ -66,7 +61,7 @@ function EntryForm({
 
   return (
     <form onSubmit={submit} className="space-y-2">
-      <Textarea aria-label={label} required maxLength={commentMaxLength} value={text} onChange={(event) => setText(event.target.value)} />
+      <Textarea aria-label={label} required maxLength={writtenTextMaxLength} value={text} onChange={(event) => setText(event.target.value)} />
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>
           {submitLabel}

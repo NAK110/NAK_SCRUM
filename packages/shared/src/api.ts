@@ -397,11 +397,12 @@ export const SprintSchema = SprintContentSchema.extend({
 });
 export type Sprint = z.infer<typeof SprintSchema>;
 
-// * One calendar day in Phnom Penh. `remaining` is what is left at the end of that day, and null for a day the Sprint wasn't running or that hasn't come. `ideal` is null outside the Sprint's dates.
+// * One calendar day in Phnom Penh. `remaining` is what is left at the end of that day, and null for a day the Sprint wasn't running or that hasn't come. `ideal` is null outside the Sprint's dates. `idealFrom` is set only on the day of a one-day Sprint, where the ideal line starts and ends, and holds the starting points.
 export const BurndownDaySchema = z.object({
   date: z.string(),
   remaining: z.number().int().nullable(),
   ideal: z.number().nullable(),
+  idealFrom: z.number().int().optional(),
 });
 export type BurndownDay = z.infer<typeof BurndownDaySchema>;
 
@@ -500,11 +501,11 @@ export type OrphanedItem = z.infer<typeof OrphanedItemSchema>;
 export const OrphanedWorkSchema = z.object({ items: z.array(OrphanedItemSchema) });
 export type OrphanedWork = z.infer<typeof OrphanedWorkSchema>;
 
-// * A Retrospective entry has the same length limit as a comment.
-export const commentMaxLength = 5000;
+// * The longest a comment or a Retrospective entry may be.
+export const writtenTextMaxLength = 5000;
 
 export const CommentInputSchema = z.object({
-  body: z.string().max(commentMaxLength),
+  body: z.string().max(writtenTextMaxLength),
   mentionIds: z.array(z.number().int()).max(50),
 });
 export type CommentInput = z.infer<typeof CommentInputSchema>;
@@ -530,7 +531,7 @@ export type Comments = z.infer<typeof CommentsSchema>;
 export const RetrospectiveHeadingSchema = z.enum(["went_well", "didnt_go_well", "actions"]);
 export type RetrospectiveHeading = z.infer<typeof RetrospectiveHeadingSchema>;
 
-export const RetrospectiveEntryTextSchema = z.object({ text: z.string().max(commentMaxLength) });
+export const RetrospectiveEntryTextSchema = z.object({ text: z.string().max(writtenTextMaxLength) });
 export type RetrospectiveEntryText = z.infer<typeof RetrospectiveEntryTextSchema>;
 
 export const RetrospectiveEntryInputSchema = RetrospectiveEntryTextSchema.extend({ heading: RetrospectiveHeadingSchema });

@@ -2,16 +2,13 @@ import { apiContract, RetrospectiveQuerySchema } from "@nak/shared";
 import type { Request, Response } from "express";
 import type { Services } from "../services";
 import { actorOf } from "./actor";
-import { projectIdParam } from "./params";
+import { idParam } from "./params";
 import { sendResult } from "./send";
-
-// * Every route id is a positive whole number, so Sprint and entry ids are read the same way as a Project id.
-const idParam = projectIdParam;
 
 export function createRetrospectivesController(services: Services) {
   return {
     async show(req: Request, res: Response) {
-      const projectId = projectIdParam(req, res);
+      const projectId = idParam(req, res);
       if (projectId === null) return;
       const query = RetrospectiveQuerySchema.safeParse(req.query);
       if (!query.success) return void res.status(400).json({ error: "invalid_request" });
