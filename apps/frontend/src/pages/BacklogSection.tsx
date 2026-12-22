@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { backlogQuery, callApi, noBacklogFilter, sprintsQuery, type BacklogFilterChoice } from "@/lib/api";
-import { workItemTypeLabels } from "@/lib/labels";
+import { pointsLabel, workItemTypeLabels } from "@/lib/labels";
 import { failureMessage } from "@/lib/refusal-messages";
 import { NewWorkItem } from "@/pages/NewWorkItem";
 
@@ -37,7 +37,7 @@ function PlannedSprint({ projectId, sprint }: { projectId: number; sprint: Sprin
         <span>
           {sprint.startDate} to {sprint.endDate}
         </span>
-        <Badge>{sprint.totalStoryPoints} points</Badge>
+        <Badge>{pointsLabel(sprint.totalStoryPoints)}</Badge>
         <Link to="/projects/$projectId/sprints" params={{ projectId: String(projectId) }} className="ml-auto underline">
           Manage in Sprints
         </Link>
@@ -53,7 +53,7 @@ function PlannedSprint({ projectId, sprint }: { projectId: number; sprint: Sprin
                 {item.key}
               </Link>
               <span className="grow">{item.title}</span>
-              <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : `${item.storyPoints} points`}</Badge>
+              <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : pointsLabel(item.storyPoints)}</Badge>
             </li>
           ))}
         </ul>
@@ -128,7 +128,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
             <option value="bug">Bugs</option>
           </Select>
         </label>
-        <label className="flex flex-col gap-1">
+        <label className="flex max-w-full flex-col gap-1">
           <span className="font-medium">Within Epic</span>
           <Select value={filter.epic} onChange={(event) => setFilter({ ...filter, epic: event.target.value })}>
             <option value="">Any Epic</option>
@@ -185,7 +185,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
               </Link>
               <span className="grow">{item.title}</span>
               {item.epicKey && <span className="text-muted-foreground">{item.epicKey}</span>}
-              <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : `${item.storyPoints} points`}</Badge>
+              <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : pointsLabel(item.storyPoints)}</Badge>
               <ReadyMark item={item} />
               {plannedSprints.length > 0 && (
                 <Select
@@ -238,7 +238,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
       ) : (
         <ul className="divide-y rounded-md border">
           {backlog.epics.map((epic) => (
-            <li key={epic.key} className="p-2 text-sm">
+            <li key={epic.key} className="p-2 text-sm wrap-anywhere">
               <Link to="/work-items/$key" params={{ key: epic.key }} className="underline">
                 {epic.key}
               </Link>{" "}

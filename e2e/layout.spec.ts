@@ -60,7 +60,7 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   await signIn(longEmail("spare"), "Vibol Viewer");
 
   await signIn(longEmail("owner"), "Olga Owner");
-  const epic = { title: "Accounts", description: url };
+  const epic = { title: `Accounts ${url}`.slice(0, 200), description: url };
   await post(`/api/projects/${projectId}/epics`, epic);
   const story = { title: `Story ${url}`.slice(0, 200), description: url, acceptanceCriteria: [url] };
   await post(`/api/projects/${projectId}/stories`, { ...story, epicKey: "LAY-1" });
