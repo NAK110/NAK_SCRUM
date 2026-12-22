@@ -397,6 +397,17 @@ export const SprintSchema = SprintContentSchema.extend({
 });
 export type Sprint = z.infer<typeof SprintSchema>;
 
+// * One calendar day in Phnom Penh. `remaining` is what is left at the end of that day, and null for a day the Sprint wasn't running or that hasn't come. `ideal` is null outside the Sprint's dates.
+export const BurndownDaySchema = z.object({
+  date: z.string(),
+  remaining: z.number().int().nullable(),
+  ideal: z.number().nullable(),
+});
+export type BurndownDay = z.infer<typeof BurndownDaySchema>;
+
+export const BurndownSchema = z.object({ days: z.array(BurndownDaySchema) });
+export type Burndown = z.infer<typeof BurndownSchema>;
+
 export const SprintsSchema = z.object({ canPlan: z.boolean(), sprints: z.array(SprintSchema) });
 export type Sprints = z.infer<typeof SprintsSchema>;
 
@@ -641,6 +652,7 @@ export const apiContract = {
   addToSprint: post("/api/sprints/:id/items", AddToSprintBodySchema, SprintSchema),
   removeFromSprint: post("/api/sprints/:id/items/remove", SprintItemBodySchema, SprintSchema),
   startSprint: post("/api/sprints/:id/start", NothingSchema, SprintSchema),
+  showBurndown: get("/api/sprints/:id/burndown", BurndownSchema),
   closeSprint: post("/api/sprints/:id/close", CloseSprintBodySchema, SprintSchema),
   listOrphanedWork: get("/api/projects/:id/orphaned-work", OrphanedWorkSchema),
   showBoard: get("/api/projects/:id/board", BoardSchema),

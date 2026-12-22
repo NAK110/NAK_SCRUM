@@ -106,6 +106,11 @@ export const retrospectiveQuery = (projectId: number, sprintId?: number) => ({
   queryFn: () => callApi(apiContract.showRetrospective, { id: projectId, query: sprintId ? { sprintId: String(sprintId) } : {} }),
 });
 
+export const burndownQuery = (projectId: number, sprintId: number) => ({
+  queryKey: ["projects", projectId, "sprints", sprintId, "burndown"],
+  queryFn: () => callApi(apiContract.showBurndown, { id: sprintId }),
+});
+
 export const boardQuery = (projectId: number, assigneeId = "") => ({
   queryKey: ["projects", projectId, "board", assigneeId],
   queryFn: () => callApi(apiContract.showBoard, { id: projectId, query: assigneeId ? { assigneeId } : {} }),

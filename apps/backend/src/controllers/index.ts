@@ -9,6 +9,7 @@ import { createArchiveController } from "./archive";
 import { createBlockedController } from "./blocked";
 import { createBoardController } from "./board";
 import { createBugsController } from "./bugs";
+import { createBurndownController } from "./burndown";
 import { createCommentsController } from "./comments";
 import { createConfigController } from "./config";
 import { createEpicsController } from "./epics";
@@ -42,6 +43,7 @@ export function createControllers({ config, services, auth }: ControllerDependen
     board: createBoardController(services),
     acceptance: createAcceptanceController(services),
     sprintClosing: createSprintClosingController(services),
+    burndown: createBurndownController(services),
     blocked: createBlockedController(services),
     myWork: createMyWorkController(services),
     notifications: createNotificationsController(services),
@@ -63,6 +65,7 @@ export type AssignmentsController = Controllers["assignments"];
 export type BoardController = Controllers["board"];
 export type AcceptanceController = Controllers["acceptance"];
 export type SprintClosingController = Controllers["sprintClosing"];
+export type BurndownController = Controllers["burndown"];
 export type BlockedController = Controllers["blocked"];
 export type MyWorkController = Controllers["myWork"];
 export type NotificationsController = Controllers["notifications"];
