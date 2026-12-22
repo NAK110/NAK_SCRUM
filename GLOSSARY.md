@@ -109,6 +109,10 @@ _Avoid_: Deadline, schedule
 The addition or removal of a Work Item while its Sprint is active.
 _Avoid_: Scope creep
 
+**Burndown**:
+The Story Points still to be accepted in a Sprint, day by day. A Scope Change moves it up or down.
+_Avoid_: Burnup
+
 **Capacity**:
 The Story Points one person can take on in a Sprint.
 _Avoid_: Availability, bandwidth
