@@ -2,6 +2,7 @@ import type { Db, Tx } from "../db";
 import { awaitingAcceptanceRepository } from "./awaiting-acceptance";
 import { blockedRepository } from "./blocked";
 import { boardRepository } from "./board";
+import { burndownRepository } from "./burndown";
 import { commentsRepository } from "./comments";
 import { invitationsRepository } from "./invitations";
 import { membershipsRepository } from "./memberships";
@@ -17,6 +18,7 @@ import { workItemsRepository } from "./work-items";
 export type { Tx } from "../db";
 export type { AwaitingAcceptanceRow } from "./awaiting-acceptance";
 export type { BoardCardRow, BoardItemRow, BoardRow } from "./board";
+export type { BurndownItemRow, BurndownSprintRow } from "./burndown";
 export type { CommentRow } from "./comments";
 export type { MembershipRecord } from "./memberships";
 export type { MyWorkRow } from "./my-work";
@@ -49,6 +51,7 @@ export function createRepositories(db: Db) {
     workItems: workItemsRepository,
     comments: commentsRepository,
     board: boardRepository,
+    burndown: burndownRepository,
     blocked: blockedRepository,
     awaitingAcceptance: awaitingAcceptanceRepository,
     myWork: myWorkRepository,
