@@ -2,6 +2,7 @@ import type { Db, Tx } from "../db";
 import { awaitingAcceptanceRepository } from "./awaiting-acceptance";
 import { blockedRepository } from "./blocked";
 import { boardRepository } from "./board";
+import { burndownRepository } from "./burndown";
 import { commentsRepository } from "./comments";
 import { invitationsRepository } from "./invitations";
 import { membershipsRepository } from "./memberships";
@@ -10,6 +11,7 @@ import { notificationsRepository } from "./notifications";
 import { peopleRepository } from "./people";
 import { projectsRepository } from "./projects";
 import { remindersRepository } from "./reminders";
+import { retrospectivesRepository } from "./retrospectives";
 import { sessionsRepository } from "./sessions";
 import { sprintsRepository } from "./sprints";
 import { workItemsRepository } from "./work-items";
@@ -17,12 +19,14 @@ import { workItemsRepository } from "./work-items";
 export type { Tx } from "../db";
 export type { AwaitingAcceptanceRow } from "./awaiting-acceptance";
 export type { BoardCardRow, BoardItemRow, BoardRow } from "./board";
+export type { BurndownEventRow, BurndownItemRow, BurndownSprintRow } from "./burndown";
 export type { CommentRow } from "./comments";
 export type { MembershipRecord } from "./memberships";
 export type { MyWorkRow } from "./my-work";
 export type { NewNotificationRecord, NotificationRow } from "./notifications";
 export type { ProjectRow } from "./projects";
 export type { ReminderItemRow } from "./reminders";
+export type { RetrospectiveEntryRow } from "./retrospectives";
 export type { NewSprintResult, SprintItemRow, SprintPastEnd, SprintRecord, SprintResultRow, SprintRow } from "./sprints";
 export type { AssignedRow, HistoryEventRecord, JsonValue, NewHistoryEvent, PersonName, SprintWindow, TimelineRecord, WorkItemRow } from "./work-items";
 export type { InvitationRecord, PersonChanges, PersonRecord, PersonRow } from "./people";
@@ -49,11 +53,13 @@ export function createRepositories(db: Db) {
     workItems: workItemsRepository,
     comments: commentsRepository,
     board: boardRepository,
+    burndown: burndownRepository,
     blocked: blockedRepository,
     awaitingAcceptance: awaitingAcceptanceRepository,
     myWork: myWorkRepository,
     notifications: notificationsRepository,
     reminders: remindersRepository,
+    retrospectives: retrospectivesRepository,
 
     // * A single read or write that needs no transaction of its own.
     connection: db satisfies Tx,

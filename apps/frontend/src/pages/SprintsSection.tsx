@@ -4,6 +4,7 @@ import { apiContract, type Sprint, type SprintContent } from "@nak/shared";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { BurndownChart } from "@/pages/BurndownChart";
 import { callApi, sprintsQuery } from "@/lib/api";
 import { failureMessage, reportFailure } from "@/lib/refusal-messages";
 import { pointsLabel } from "@/lib/labels";
@@ -88,6 +89,7 @@ function SprintCard({ sprint, canPlan, projectId, plannedSprints }: { sprint: Sp
       ) : (
         <p>Goal: {sprint.goal}</p>
       )}
+      {sprint.state !== "planned" && <BurndownChart sprint={sprint} />}
       {sprint.state === "closed" ? (
         <ClosedSprintSummary sprint={sprint} />
       ) : sprint.items.length === 0 ? (

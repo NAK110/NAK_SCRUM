@@ -2,13 +2,13 @@ import { apiContract } from "@nak/shared";
 import type { Request, Response } from "express";
 import type { Services } from "../services";
 import { actorOf } from "./actor";
-import { normalizeKey, projectIdParam } from "./params";
+import { idParam, normalizeKey } from "./params";
 import { sendResult } from "./send";
 
 export function createSprintClosingController(services: Services) {
   return {
     async close(req: Request, res: Response) {
-      const sprintId = projectIdParam(req, res);
+      const sprintId = idParam(req, res);
       if (sprintId === null) return;
       const body = apiContract.closeSprint.body.safeParse(req.body);
       if (!body.success) return void res.status(400).json({ error: "invalid_request" });

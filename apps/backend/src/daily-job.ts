@@ -1,10 +1,9 @@
 import type { Services } from "./services";
-import { phnomPenhOffsetMilliseconds } from "./services/sprint-dates";
+import { dayInMilliseconds, phnomPenhOffsetMilliseconds } from "./services/sprint-dates";
 
 type Log = { info(message: string): void; error(message: string): void };
 
 const hourInMilliseconds = 60 * 60 * 1000;
-const dayInMilliseconds = 24 * hourInMilliseconds;
 
 // * The job runs at 07:00 in Phnom Penh, which is 00:00 UTC. A fixed offset avoids needing time zone data in the container.
 const runTimeUtc = (7 * hourInMilliseconds - phnomPenhOffsetMilliseconds + dayInMilliseconds) % dayInMilliseconds;

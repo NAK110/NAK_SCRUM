@@ -189,6 +189,8 @@ erDiagram
     PROJECT ||--o{ WORK_ITEM : contains
     SPRINT |o--o{ WORK_ITEM : "currently holds"
     SPRINT ||--o{ SPRINT_RESULT : "ended with"
+    SPRINT ||--o{ RETROSPECTIVE_ENTRY : "is reviewed in"
+    PERSON ||--o{ RETROSPECTIVE_ENTRY : writes
     WORK_ITEM ||--o{ SPRINT_RESULT : "is recorded in"
 
     PERSON {
@@ -244,9 +246,20 @@ erDiagram
         enum destination "none, sprint, backlog"
         int destination_sprint_id FK "set only when destination is sprint"
     }
+    RETROSPECTIVE_ENTRY {
+        int id PK
+        int sprint_id FK
+        enum heading "went_well, didnt_go_well, actions"
+        text text
+        int author_id FK
+        timestamp created_at
+        timestamp edited_at
+    }
 ```
 
 `SPRINT_RESULT` is written once, when a Sprint closes. An unfinished item then moves to another Sprint or the Backlog, so the closed Sprint needs its own record of what it held.
+
+A Sprint has exactly one Retrospective, so `RETROSPECTIVE_ENTRY` hangs off the Sprint and there is no Retrospective table. Only active and closed Sprints take entries. Any member of the Project adds them, only the author edits or deletes one, and an Administrator who isn't a member can only read. A deleted entry is removed from the table. An entry's text has the same length limit as a comment. An action is plain text with no Assignee, because it isn't a Work Item.
 
 ### Work Items and what happens to them
 
@@ -384,6 +397,8 @@ Starting a Sprint locks the Project row, like ranking the Backlog does. Adding a
 The Board shows the Stories, Bugs, and Tasks of the Project's active Sprint in four fixed columns. A move changes `WORK_ITEM.status` and writes a `status_changed` History Event. Its old and new values are each `{ "status": ..., "sprint": { "id": ..., "name": ... } }`, so the event names the Sprint without a separate column. A move takes the Project lock, like creating a Task does, so a Story can't enter In Review at the same moment as a Task is added to it. A Team Member may move only the cards assigned to them, the Scrum Master may move any card, a Story or Bug never moves to Done or out of In Review on the Board because that is Acceptance, and a Task needs no Acceptance.
 
 Closing a Sprint takes the Project lock and is one transaction. The Scrum Master sends one destination for every unfinished Story and Bug, each the id of a planned Sprint of the same Project or null for the Backlog. An item in In Review is unfinished. Without a destination for each, the close is refused with `DestinationsMissing` and the keys that lack one in `unplaced`, and nothing changes. For each unfinished item the same transaction clears its Timeline and its Tasks' Timelines (each a `timeline_changed` event), writes one `carried_over` event with the closed Sprint as `sprint_id`, `{ "sprint": { id, name } }` as the old value and `{ "sprint": { id, name } or null }` as the new value (null is the Backlog), and sets the new Sprint. Items sent to the Backlog go to the top, in the order they had in the Sprint. The item keeps its Assignee, Story Points, and Tasks with their Statuses, and keeps its Status, except an item in In Review, which goes back to In Progress with a `status_changed` event. Acceptance needs an active Sprint, so an item left in In Review could never be accepted after the close. A Blocked mark can be removed only in an active Sprint, so the close also removes the mark and writes an `unblocked` event with the Scrum Master as actor, the old reason, and the closed Sprint. Taking an item out of an active Sprint follows the same two rules. Closing writes no `scope_added` or `scope_removed` event, because those are Scope Changes only. It also writes one `SPRINT_RESULT` row for every Story and Bug in the Sprint, with `status_at_close`, `story_points`, and `assignee_id` as they were, and sets `closed_at`. A Done item has destination `none` and stays in the closed Sprint. The accepted Story Points of a closed Sprint add up the `SPRINT_RESULT` rows that are Done, so an unfinished Story counts zero there. Every member of the Project, and an Administrator, can read a closed Sprint with its finished and unfinished items. A Sprint never closes by itself. The services also answer which active Sprints have an end date before today in Phnom Penh, for the reminder job.
+
+The Burndown of an active or closed Sprint is worked out when asked and stores nothing. `GET /api/sprints/:id/burndown` returns one entry per Phnom Penh calendar day with `remaining`, the Story Points not yet accepted at the end of that day, and `ideal`. The items are the Stories and Bugs in the Sprint now (or in its `SPRINT_RESULT` rows once closed) plus any with a `scope_added` or `scope_removed` event for it. Planning before the start writes no event, so an item's presence on a day comes from its last Scope Change up to that day, or else from the first one after it. Its points on a day are the `old_value` of the first later `story_points_changed` event, or else its current points. An item stops counting at the `status_changed` event that makes it Done. Nothing after `closed_at` counts, and closing itself lowers nothing. `ideal` runs from the points at `started_at` on the start date to zero on the end date and is null outside those dates. A one-day Sprint has both ends on one day, so that day also carries `idealFrom`, the starting points. The days widen when a Sprint starts before its start date, or closes or is still running after its end date, and `remaining` is null before the start, after the close, and for days to come. A planned Sprint is refused with `SprintNotStarted`, and every member and an Administrator can read the others.
 
 A refusal can carry details for the screen, such as the pieces an item is missing when it isn't Ready. The API sends them next to the refusal name, as in `{ "refusal": "ItemNotReady", "missing": ["story_points"] }`.
 

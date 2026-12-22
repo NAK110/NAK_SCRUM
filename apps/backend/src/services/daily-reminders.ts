@@ -1,13 +1,11 @@
 import type { Repositories } from "../repositories";
 import { createNotifier, dailyOnceKey, type NotificationDraft } from "./notifier";
-import { phnomPenhDay } from "./sprint-dates";
+import { dayInMilliseconds, phnomPenhDay } from "./sprint-dates";
 
 export type DailyReminderServices = {
   // * Creates the "due tomorrow", "overdue", and "Sprint has passed its end date" notifications for the Phnom Penh day that `now` falls in. It acts for no one and needs no sign-in. Each reminder has a once key that includes the day, so a second run on the same day adds nothing.
   sendDailyReminders(now: Date): Promise<{ day: string; reminders: number }>;
 };
-
-const dayInMilliseconds = 24 * 60 * 60 * 1000;
 
 export function createDailyReminderServices(repositories: Repositories): DailyReminderServices {
   const { reminders, sprints, transaction } = repositories;

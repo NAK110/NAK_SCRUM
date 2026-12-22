@@ -12,6 +12,7 @@ const statusByRefusal: Partial<Record<RefusalName, number>> = {
   NotProductOwnerOrScrumMaster: 403,
   NotBugReporterProductOwnerOrScrumMaster: 403,
   NotCommentAuthor: 403,
+  NotEntryAuthor: 403,
   NotScrumMasterOrTeamMember: 403,
   NotAssigneeOrScrumMaster: 403,
   NotFound: 404,

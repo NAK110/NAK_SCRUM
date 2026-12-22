@@ -59,11 +59,14 @@ const messages: Record<RefusalName, string> = {
   ItemNotInReview: "Only an item in In Review can be accepted or sent back.",
   OnlyStoriesAndBugsAreAccepted: "Only a Story or a Bug is accepted. A Task is Done when its Assignee finishes it, and an Epic follows its Stories.",
   SprintNotActive: "Only the active Sprint can be closed.",
+  SprintNotStarted: "A planned Sprint has no Burndown or Retrospective yet. Start the Sprint first.",
   DestinationsMissing: "Every unfinished item needs a destination before the Sprint can close.",
   DestinationNotPlanned: "An unfinished item can only go to a planned Sprint of this Project or to the Backlog.",
   BlockedReasonRequired: "Give a reason of 1 to 1000 characters.",
   ItemAlreadyBlocked: "This item is already Blocked. Remove the mark before giving a new reason.",
   ItemAlreadyDone: "A Done item can't be marked Blocked.",
+  InvalidRetrospectiveEntry: "An entry needs some text, and at most 5000 characters.",
+  NotEntryAuthor: "Only the author can edit or delete an entry.",
   LastAdministrator:
     "The tool needs at least one active Administrator. Make someone else an Administrator first.",
 };

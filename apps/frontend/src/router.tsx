@@ -20,6 +20,7 @@ import { PeoplePage } from "@/pages/PeoplePage";
 import { BacklogSection } from "@/pages/BacklogSection";
 import { MembersSection } from "@/pages/MembersSection";
 import { ProjectFrame } from "@/pages/ProjectFrame";
+import { RetrospectiveSection } from "@/pages/RetrospectiveSection";
 import { SprintsSection } from "@/pages/SprintsSection";
 import { SignInPage } from "@/pages/SignInPage";
 import { WorkItemPage } from "@/pages/WorkItemPage";
@@ -107,6 +108,23 @@ const sprintsRoute = createRoute({
     return (
       <ProjectFrame key={projectId} projectId={Number(projectId)}>
         {(project) => <SprintsSection projectId={project.id} />}
+      </ProjectFrame>
+    );
+  },
+});
+
+const retrospectiveRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/projects/$projectId/retrospective",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (!me) throw redirect({ to: "/sign-in" });
+  },
+  component: function Retrospective() {
+    const { projectId } = retrospectiveRoute.useParams();
+    return (
+      <ProjectFrame key={projectId} projectId={Number(projectId)}>
+        {(project) => <RetrospectiveSection projectId={project.id} />}
       </ProjectFrame>
     );
   },
@@ -203,7 +221,7 @@ const signInRoute = createRoute({
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
-    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, backlogRoute, sprintsRoute, membersRoute, boardRoute, myWorkRoute, awaitingAcceptanceRoute, notificationsRoute, workItemRoute, signInRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, backlogRoute, sprintsRoute, retrospectiveRoute, membersRoute, boardRoute, myWorkRoute, awaitingAcceptanceRoute, notificationsRoute, workItemRoute, signInRoute]),
     context: { queryClient },
   });
 }

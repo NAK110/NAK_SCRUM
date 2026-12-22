@@ -83,6 +83,17 @@ describe("commenting on a Work Item", () => {
     ]);
   });
 
+  it("offers no edit to an author who left the Project and can still read it as an Administrator", async () => {
+    const people = await givenProject();
+    await rules.addTeamMember(people.master, people.project.id, people.admin.id);
+    await givenComment(people, people.admin, "On it");
+    await rules.removeTeamMember(people.master, people.project.id, people.admin.id, clock.now());
+
+    const shown = await rules.showComments(people.admin, people.key);
+
+    expect(shown.ok && shown.value.comments).toMatchObject([{ body: "On it", canEdit: false }]);
+  });
+
   it("stores the text as written, so HTML in it is kept for the screen to show as plain text", async () => {
     const people = await givenProject();
     const body = '<img src=x onerror="alert(1)"> <b>bold</b>';

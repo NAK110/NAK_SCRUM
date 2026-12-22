@@ -318,11 +318,13 @@ export const BacklogFilterSchema = z.object({
   type: z.enum(["story", "bug"]).optional(),
   epic: z.string().optional(),
   ready: z.boolean().optional(),
+  search: z.string().optional(),
 });
 export type BacklogFilter = z.infer<typeof BacklogFilterSchema>;
 
 export const BacklogQuerySchema = z.object({
   type: BacklogFilterSchema.shape.type,
+  search: z.string().trim().optional(),
   epic: z.string().optional(),
   ready: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
 });
@@ -394,6 +396,18 @@ export const SprintSchema = SprintContentSchema.extend({
   closing: SprintClosingSchema.nullable(),
 });
 export type Sprint = z.infer<typeof SprintSchema>;
+
+// * One calendar day in Phnom Penh. `remaining` is what is left at the end of that day, and null for a day the Sprint wasn't running or that hasn't come. `ideal` is null outside the Sprint's dates. `idealFrom` is set only on the day of a one-day Sprint, where the ideal line starts and ends, and holds the starting points.
+export const BurndownDaySchema = z.object({
+  date: z.string(),
+  remaining: z.number().int().nullable(),
+  ideal: z.number().nullable(),
+  idealFrom: z.number().int().optional(),
+});
+export type BurndownDay = z.infer<typeof BurndownDaySchema>;
+
+export const BurndownSchema = z.object({ days: z.array(BurndownDaySchema) });
+export type Burndown = z.infer<typeof BurndownSchema>;
 
 export const SprintsSchema = z.object({ canPlan: z.boolean(), sprints: z.array(SprintSchema) });
 export type Sprints = z.infer<typeof SprintsSchema>;
@@ -487,8 +501,11 @@ export type OrphanedItem = z.infer<typeof OrphanedItemSchema>;
 export const OrphanedWorkSchema = z.object({ items: z.array(OrphanedItemSchema) });
 export type OrphanedWork = z.infer<typeof OrphanedWorkSchema>;
 
+// * The longest a comment or a Retrospective entry may be.
+export const writtenTextMaxLength = 5000;
+
 export const CommentInputSchema = z.object({
-  body: z.string().max(5000),
+  body: z.string().max(writtenTextMaxLength),
   mentionIds: z.array(z.number().int()).max(50),
 });
 export type CommentInput = z.infer<typeof CommentInputSchema>;
@@ -510,6 +527,44 @@ export const CommentsSchema = z.object({
   comments: z.array(CommentSchema),
 });
 export type Comments = z.infer<typeof CommentsSchema>;
+
+export const RetrospectiveHeadingSchema = z.enum(["went_well", "didnt_go_well", "actions"]);
+export type RetrospectiveHeading = z.infer<typeof RetrospectiveHeadingSchema>;
+
+export const RetrospectiveEntryTextSchema = z.object({ text: z.string().max(writtenTextMaxLength) });
+export type RetrospectiveEntryText = z.infer<typeof RetrospectiveEntryTextSchema>;
+
+export const RetrospectiveEntryInputSchema = RetrospectiveEntryTextSchema.extend({ heading: RetrospectiveHeadingSchema });
+export type RetrospectiveEntryInput = z.infer<typeof RetrospectiveEntryInputSchema>;
+
+export const RetrospectiveEntrySchema = z.object({
+  id: z.number().int(),
+  heading: RetrospectiveHeadingSchema,
+  text: z.string(),
+  author: PersonRefSchema,
+  createdAt: z.iso.datetime(),
+  editedAt: z.iso.datetime().nullable(),
+  canChange: z.boolean(),
+});
+export type RetrospectiveEntry = z.infer<typeof RetrospectiveEntrySchema>;
+
+export const RetrospectiveSprintSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  state: z.enum(["active", "closed"]),
+});
+export type RetrospectiveSprint = z.infer<typeof RetrospectiveSprintSchema>;
+
+// * `sprint` is null, and `sprints` is empty, while the Project has no active or closed Sprint.
+export const RetrospectiveSchema = z.object({
+  sprints: z.array(RetrospectiveSprintSchema),
+  sprint: RetrospectiveSprintSchema.nullable(),
+  canAdd: z.boolean(),
+  entries: z.array(RetrospectiveEntrySchema),
+});
+export type Retrospective = z.infer<typeof RetrospectiveSchema>;
+
+export const RetrospectiveQuerySchema = z.object({ sprintId: z.coerce.number().int().positive().optional() });
 
 export const NotificationKindSchema = z.enum([
   "assigned",
@@ -582,6 +637,10 @@ export const apiContract = {
   showComments: get("/api/work-items/:id/comments", CommentsSchema),
   addComment: post("/api/work-items/:id/comments", CommentInputSchema, CommentSchema),
   editComment: post("/api/comments/:id/edit", CommentInputSchema, CommentSchema),
+  showRetrospective: get("/api/projects/:id/retrospective", RetrospectiveSchema),
+  addRetrospectiveEntry: post("/api/sprints/:id/retrospective", RetrospectiveEntryInputSchema, RetrospectiveEntrySchema),
+  editRetrospectiveEntry: post("/api/retrospective-entries/:id/edit", RetrospectiveEntryTextSchema, RetrospectiveEntrySchema),
+  deleteRetrospectiveEntry: post("/api/retrospective-entries/:id/delete", NothingSchema, NothingSchema),
   createEpic: post("/api/projects/:id/epics", EpicContentSchema, EpicSchema),
   createBug: post("/api/projects/:id/bugs", BugContentSchema, BugSchema),
   showWorkItem: get("/api/work-items/:id", WorkItemSchema),
@@ -594,6 +653,7 @@ export const apiContract = {
   addToSprint: post("/api/sprints/:id/items", AddToSprintBodySchema, SprintSchema),
   removeFromSprint: post("/api/sprints/:id/items/remove", SprintItemBodySchema, SprintSchema),
   startSprint: post("/api/sprints/:id/start", NothingSchema, SprintSchema),
+  showBurndown: get("/api/sprints/:id/burndown", BurndownSchema),
   closeSprint: post("/api/sprints/:id/close", CloseSprintBodySchema, SprintSchema),
   listOrphanedWork: get("/api/projects/:id/orphaned-work", OrphanedWorkSchema),
   showBoard: get("/api/projects/:id/board", BoardSchema),

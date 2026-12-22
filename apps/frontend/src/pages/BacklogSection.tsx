@@ -4,6 +4,7 @@ import { apiContract, type Backlog, type MissingPiece, type Sprint } from "@nak/
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { backlogQuery, callApi, noBacklogFilter, sprintsQuery, type BacklogFilterChoice } from "@/lib/api";
 import { pointsLabel, workItemTypeLabels } from "@/lib/labels";
@@ -101,7 +102,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
   const upcomingSprints = sprints?.sprints.filter((sprint) => sprint.state === "planned") ?? [];
   const plannedSprints = sprints?.canPlan ? upcomingSprints : [];
 
-  const isFiltered = Object.values(filter).some((value) => value !== "");
+  const isFiltered = Object.values(filter).some((value) => value.trim() !== "");
   const canReorder = backlog.canRank && !isFiltered;
   const items = backlog.items;
 
@@ -120,6 +121,15 @@ export function BacklogSection({ projectId }: { projectId: number }) {
       ))}
       <h2 className="font-semibold">Backlog</h2>
       <div className="flex flex-wrap gap-3 text-sm">
+        <label className="flex flex-col gap-1">
+          <span className="font-medium">Search</span>
+          <Input
+            type="search"
+            placeholder="Title or key"
+            value={filter.search}
+            onChange={(event) => setFilter({ ...filter, search: event.target.value })}
+          />
+        </label>
         <label className="flex flex-col gap-1">
           <span className="font-medium">Show</span>
           <Select value={filter.type} onChange={(event) => setFilter({ ...filter, type: event.target.value })}>
@@ -149,7 +159,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
         </label>
       </div>
       {backlog.canRank && isFiltered && (
-        <p className="text-sm">Clear the filters to change the order of the Backlog.</p>
+        <p className="text-sm">Clear the search and filters to change the order of the Backlog.</p>
       )}
       {rankError && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
@@ -162,7 +172,7 @@ export function BacklogSection({ projectId }: { projectId: number }) {
         </p>
       )}
       {items.length === 0 ? (
-        <p className="text-sm">{isFiltered ? "No Story or Bug matches these filters." : "The Backlog has no Stories or Bugs yet."}</p>
+        <p className="text-sm">{isFiltered ? "No Story or Bug matches the search and filters." : "The Backlog has no Stories or Bugs yet."}</p>
       ) : (
         <ol aria-label="Backlog" className="divide-y rounded-md border">
           {items.map((item, index) => (

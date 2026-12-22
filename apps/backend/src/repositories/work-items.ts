@@ -1,6 +1,7 @@
 import type { BugPriority, HistoryKind, SprintState, WorkItemStatus } from "@nak/shared";
 import { Prisma } from "../generated/prisma/client";
 import type { Tx } from "../db";
+import { toDay } from "./to-day";
 
 export type JsonValue = Prisma.JsonValue;
 
@@ -90,7 +91,6 @@ export type NewHistoryEvent = {
 const sprintSelect = { select: { id: true, name: true, state: true, startDate: true, endDate: true } };
 const assigneeSelect = { select: { id: true, name: true } };
 
-const toDay = (date: Date) => date.toISOString().slice(0, 10);
 const toDate = (day: string) => new Date(`${day}T00:00:00.000Z`);
 
 // * Timelines and Sprint dates are calendar dates with no time zone, so they travel as YYYY-MM-DD text and never as a Date.

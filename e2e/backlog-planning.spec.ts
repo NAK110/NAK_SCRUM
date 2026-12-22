@@ -61,6 +61,32 @@ test("the Scrum Master estimates a Story until it is Ready, and the Backlog filt
   await expect(rows.first()).toContainText("BKR-3");
 });
 
+test("a person searches the Backlog by title or key, and clearing the search restores the list", async ({ page, baseURL }) => {
+  const project = await givenBacklog(page, baseURL!, "BKS");
+  await project.signInAs("owner");
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "BKS Backlog planning" }).click();
+  const rows = page.getByRole("list", { name: "Backlog" }).getByRole("listitem");
+  const search = page.getByLabel("Search");
+  await search.pressSequentially("EMAIL");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("BKS-2");
+  await expect(page.getByRole("button", { name: /Move BKS-/ })).toHaveCount(0);
+  await expect(page.getByText("Clear the search and filters to change the order of the Backlog.")).toBeVisible();
+
+  await search.fill("bks-3");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Sign in does nothing");
+
+  await search.fill("zzz");
+  await expect(page.getByText("No Story or Bug matches the search and filters.")).toBeVisible();
+
+  await search.fill("");
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Move BKS-3 up" })).toBeVisible();
+});
+
 test("the Product Owner ranks the Backlog with the keyboard and a Team Member sees the same order", async ({ page, baseURL }) => {
   const project = await givenBacklog(page, baseURL!, "BKO");
   await project.signInAs("owner");

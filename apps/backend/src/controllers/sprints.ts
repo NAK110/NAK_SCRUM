@@ -2,23 +2,23 @@ import { apiContract } from "@nak/shared";
 import type { Request, Response } from "express";
 import type { Services } from "../services";
 import { actorOf } from "./actor";
-import { normalizeKey, projectIdParam } from "./params";
+import { idParam, normalizeKey } from "./params";
 import { sendResult } from "./send";
 
 function sprintIdParam(req: Request, res: Response): number | null {
-  return projectIdParam(req, res);
+  return idParam(req, res);
 }
 
 export function createSprintsController(services: Services) {
   return {
     async list(req: Request, res: Response) {
-      const projectId = projectIdParam(req, res);
+      const projectId = idParam(req, res);
       if (projectId === null) return;
       sendResult(res, apiContract.listSprints, await services.listSprints(actorOf(res), projectId));
     },
 
     async create(req: Request, res: Response) {
-      const projectId = projectIdParam(req, res);
+      const projectId = idParam(req, res);
       if (projectId === null) return;
       const body = apiContract.createSprint.body.safeParse(req.body);
       if (!body.success) return void res.status(400).json({ error: "invalid_request" });
@@ -51,7 +51,7 @@ export function createSprintsController(services: Services) {
     },
 
     async orphanedWork(req: Request, res: Response) {
-      const projectId = projectIdParam(req, res);
+      const projectId = idParam(req, res);
       if (projectId === null) return;
       sendResult(res, apiContract.listOrphanedWork, await services.listOrphanedWork(actorOf(res), projectId));
     },

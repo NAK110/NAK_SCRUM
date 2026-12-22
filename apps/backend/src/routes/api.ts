@@ -8,12 +8,14 @@ import { createArchiveRouter } from "./archive";
 import { createBlockedRouter } from "./blocked";
 import { createBoardRouter } from "./board";
 import { createBugsRouter } from "./bugs";
+import { createBurndownRouter } from "./burndown";
 import { createCommentsRouter } from "./comments";
 import { createEpicsRouter } from "./epics";
 import { createMyWorkRouter } from "./my-work";
 import { createNotificationsRouter } from "./notifications";
 import { createPeopleRouter } from "./people";
 import { createProjectsRouter } from "./projects";
+import { createRetrospectivesRouter } from "./retrospectives";
 import { createSprintClosingRouter } from "./sprint-closing";
 import { createSprintsRouter } from "./sprints";
 import { createStoriesRouter } from "./stories";
@@ -40,9 +42,11 @@ export function createApiRouter(controllers: Controllers) {
   router.use(createBoardRouter(controllers.board));
   router.use(createAcceptanceRouter(controllers.acceptance));
   router.use(createSprintClosingRouter(controllers.sprintClosing));
+  router.use(createBurndownRouter(controllers.burndown));
   router.use(createBlockedRouter(controllers.blocked));
   router.use(createMyWorkRouter(controllers.myWork));
   router.use(createNotificationsRouter(controllers.notifications));
+  router.use(createRetrospectivesRouter(controllers.retrospectives));
 
   return router;
 }

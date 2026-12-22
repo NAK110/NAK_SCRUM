@@ -2,13 +2,13 @@ import { apiContract, BacklogQuerySchema } from "@nak/shared";
 import type { Request, Response } from "express";
 import type { Services } from "../services";
 import { actorOf } from "./actor";
-import { keyParam, projectIdParam } from "./params";
+import { idParam, keyParam } from "./params";
 import { sendResult } from "./send";
 
 export function createStoriesController(services: Services) {
   return {
     async backlog(req: Request, res: Response) {
-      const projectId = projectIdParam(req, res);
+      const projectId = idParam(req, res);
       if (projectId === null) return;
       const filter = BacklogQuerySchema.safeParse(req.query);
       if (!filter.success) return void res.status(400).json({ error: "invalid_request" });
@@ -16,7 +16,7 @@ export function createStoriesController(services: Services) {
     },
 
     async create(req: Request, res: Response) {
-      const projectId = projectIdParam(req, res);
+      const projectId = idParam(req, res);
       if (projectId === null) return;
       const body = apiContract.createStory.body.safeParse(req.body);
       if (!body.success) return void res.status(400).json({ error: "invalid_request" });

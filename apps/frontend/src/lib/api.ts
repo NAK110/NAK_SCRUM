@@ -83,22 +83,32 @@ export const projectQuery = (id: number) => ({
   queryFn: () => callApi(apiContract.showProject, { id }),
 });
 
-export type BacklogFilterChoice = { type: string; epic: string; ready: string };
+export type BacklogFilterChoice = { type: string; epic: string; ready: string; search: string };
 
-export const noBacklogFilter: BacklogFilterChoice = { type: "", epic: "", ready: "" };
+export const noBacklogFilter: BacklogFilterChoice = { type: "", epic: "", ready: "", search: "" };
 
 export const backlogQuery = (projectId: number, filter: BacklogFilterChoice = noBacklogFilter) => ({
   queryKey: ["projects", projectId, "backlog", filter],
   queryFn: () =>
     callApi(apiContract.showBacklog, {
       id: projectId,
-      query: Object.fromEntries(Object.entries(filter).filter(([, value]) => value !== "")),
+      query: Object.fromEntries(Object.entries(filter).filter(([, value]) => value.trim() !== "")),
     }),
 });
 
 export const sprintsQuery = (projectId: number) => ({
   queryKey: ["projects", projectId, "sprints"],
   queryFn: () => callApi(apiContract.listSprints, { id: projectId }),
+});
+
+export const retrospectiveQuery = (projectId: number, sprintId?: number) => ({
+  queryKey: ["projects", projectId, "retrospective", sprintId ?? null],
+  queryFn: () => callApi(apiContract.showRetrospective, { id: projectId, query: sprintId ? { sprintId: String(sprintId) } : {} }),
+});
+
+export const burndownQuery = (projectId: number, sprintId: number) => ({
+  queryKey: ["projects", projectId, "sprints", sprintId, "burndown"],
+  queryFn: () => callApi(apiContract.showBurndown, { id: sprintId }),
 });
 
 export const boardQuery = (projectId: number, assigneeId = "") => ({

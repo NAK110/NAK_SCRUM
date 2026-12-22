@@ -9,6 +9,7 @@ import { createArchiveController } from "./archive";
 import { createBlockedController } from "./blocked";
 import { createBoardController } from "./board";
 import { createBugsController } from "./bugs";
+import { createBurndownController } from "./burndown";
 import { createCommentsController } from "./comments";
 import { createConfigController } from "./config";
 import { createEpicsController } from "./epics";
@@ -17,6 +18,7 @@ import { createMyWorkController } from "./my-work";
 import { createNotificationsController } from "./notifications";
 import { createPeopleController } from "./people";
 import { createProjectsController } from "./projects";
+import { createRetrospectivesController } from "./retrospectives";
 import { createSprintClosingController } from "./sprint-closing";
 import { createSprintsController } from "./sprints";
 import { createStoriesController } from "./stories";
@@ -41,9 +43,11 @@ export function createControllers({ config, services, auth }: ControllerDependen
     board: createBoardController(services),
     acceptance: createAcceptanceController(services),
     sprintClosing: createSprintClosingController(services),
+    burndown: createBurndownController(services),
     blocked: createBlockedController(services),
     myWork: createMyWorkController(services),
     notifications: createNotificationsController(services),
+    retrospectives: createRetrospectivesController(services),
   };
 }
 
@@ -61,6 +65,8 @@ export type AssignmentsController = Controllers["assignments"];
 export type BoardController = Controllers["board"];
 export type AcceptanceController = Controllers["acceptance"];
 export type SprintClosingController = Controllers["sprintClosing"];
+export type BurndownController = Controllers["burndown"];
 export type BlockedController = Controllers["blocked"];
 export type MyWorkController = Controllers["myWork"];
 export type NotificationsController = Controllers["notifications"];
+export type RetrospectivesController = Controllers["retrospectives"];
