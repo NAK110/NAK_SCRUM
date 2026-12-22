@@ -1,5 +1,5 @@
 import type { HistoryEntry } from "@nak/shared";
-import { statusLabels } from "@/lib/labels";
+import { pointsLabel, statusLabels } from "@/lib/labels";
 import { priorityLabels } from "@/pages/BugForm";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -49,7 +49,7 @@ function shownFor(kind: HistoryEntry["kind"], value: unknown): unknown {
   }
   if (kind === "scope_added" || kind === "scope_removed") {
     const change = value as { sprintName: string; storyPoints: number | null } | null;
-    return change && `${change.sprintName}, ${change.storyPoints ?? "no"} points`;
+    return change && `${change.sprintName}, ${change.storyPoints === null ? "no points" : pointsLabel(change.storyPoints)}`;
   }
   if (kind === "status_changed") {
     const change = value as { status: string; sprint: { name: string } | null } | null;

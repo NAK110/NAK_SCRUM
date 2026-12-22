@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { WorkItemDrawer } from "@/components/WorkItemDrawer";
 import { boardQuery, callApi } from "@/lib/api";
-import { statusLabels, workItemTypeLabels } from "@/lib/labels";
+import { pointsLabel, statusLabels, workItemTypeLabels } from "@/lib/labels";
 import { failureMessage } from "@/lib/refusal-messages";
 import { BlockedMark } from "@/pages/WorkMarks";
 
@@ -58,7 +58,7 @@ function WorkItemView({ item, onOpen, onMove, onDragStart }: { item: BoardCard; 
           {item.assignee ? item.assignee.name : "Not assigned"}
         </span>
         <span className="tabular-nums">{item.dueDate ? `Due ${item.dueDate}` : "No due date"}</span>
-        {item.storyPoints !== null && <Badge variant="outline">{item.storyPoints} points</Badge>}
+        {item.storyPoints !== null && <Badge variant="outline">{pointsLabel(item.storyPoints)}</Badge>}
       </div>
       {item.canMove && (
         <Select aria-label={`Move ${item.key}`} className="h-8 w-full text-xs" value={item.status} onChange={(event) => onMove(event.target.value as WorkItemStatus)}>

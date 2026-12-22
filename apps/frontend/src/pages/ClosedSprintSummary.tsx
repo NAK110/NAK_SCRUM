@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ClosedSprintItem, Sprint } from "@nak/shared";
 import { Badge } from "@/components/ui/badge";
-import { statusLabels } from "@/lib/labels";
+import { pointsLabel, statusLabels } from "@/lib/labels";
 
 function destinationText(item: ClosedSprintItem) {
   if (item.destination === "backlog") return "Sent to the Backlog";
@@ -20,7 +20,7 @@ function ClosedItemList({ label, items }: { label: string; items: ClosedSprintIt
           </Link>
           <span className="grow">{item.title}</span>
           <span>{statusLabels[item.statusAtClose]} at closing</span>
-          <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : `${item.storyPoints} points`}</Badge>
+          <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : pointsLabel(item.storyPoints)}</Badge>
           <span>{item.assignee ? item.assignee.name : "Not assigned"}</span>
           <span>{destinationText(item)}</span>
         </li>

@@ -35,7 +35,7 @@ async function givenBacklog(page: Page, baseURL: string, projectKey: string) {
 
   await signIn(emailOf("master"), "Sam Master");
   await page.request.post(`/api/work-items/${projectKey}-1/story-points`, { data: { storyPoints: 5 }, headers });
-  await page.request.post(`/api/work-items/${projectKey}-3/story-points`, { data: { storyPoints: 3 }, headers });
+  await page.request.post(`/api/work-items/${projectKey}-3/story-points`, { data: { storyPoints: 1 }, headers });
 }
 
 test("the Scrum Master plans a Sprint, fills it with Ready items, and takes one out again", async ({ page, baseURL }) => {
@@ -64,11 +64,12 @@ test("the Scrum Master plans a Sprint, fills it with Ready items, and takes one 
   await expect(backlog).toHaveCount(1);
   await expect(backlog.first()).toContainText("SPN-2");
   const planned = page.getByRole("region", { name: "Sprint 1" });
-  await expect(planned).toContainText("8 points");
+  await expect(planned).toContainText("6 points");
+  await expect(planned.getByText("1 point", { exact: true })).toBeVisible();
   await expect(planned.getByRole("listitem")).toContainText(["SPN-1", "SPN-3"]);
 
   await page.getByRole("link", { name: "SPN Sprints" }).click();
-  await expect(page.getByText("8 points", { exact: true })).toBeVisible();
+  await expect(page.getByText("6 points", { exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("SPN-1");
   await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("SPN-3");
 

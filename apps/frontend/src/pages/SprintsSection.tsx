@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { callApi, sprintsQuery } from "@/lib/api";
 import { failureMessage, reportFailure } from "@/lib/refusal-messages";
+import { pointsLabel } from "@/lib/labels";
 import { timelineText } from "@/pages/AssignmentSection";
 import { CloseSprintForm } from "@/pages/CloseSprintForm";
 import { ClosedSprintSummary } from "@/pages/ClosedSprintSummary";
@@ -59,7 +60,7 @@ function SprintCard({ sprint, canPlan, projectId, plannedSprints }: { sprint: Sp
         <span>
           {sprint.startDate} to {sprint.endDate}
         </span>
-        <Badge>{sprint.totalStoryPoints} points</Badge>
+        <Badge>{pointsLabel(sprint.totalStoryPoints)}</Badge>
         {canChange && !editing && (
           <Button size="xs" variant="outline" aria-label={`Edit ${sprint.name}`} onClick={() => setEditing(true)}>
             Edit
@@ -105,7 +106,7 @@ function SprintCard({ sprint, canPlan, projectId, plannedSprints }: { sprint: Sp
                   {item.tasks.length} {item.tasks.length === 1 ? "Task" : "Tasks"}
                 </span>
               )}
-              <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : `${item.storyPoints} points`}</Badge>
+              <Badge variant="outline">{item.storyPoints === null ? "Not estimated" : pointsLabel(item.storyPoints)}</Badge>
               <span>{item.assignee ? item.assignee.name : "Not assigned"}</span>
               <span>{timelineText(item.timeline)}</span>
               {(canChange || (canChangeScope && item.status !== "done")) && (
