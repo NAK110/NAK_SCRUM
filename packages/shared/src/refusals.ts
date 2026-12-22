@@ -57,6 +57,7 @@ export const RefusalNameSchema = z.enum([
   "ItemNotInReview",
   "OnlyStoriesAndBugsAreAccepted",
   "SprintNotActive",
+  "SprintNotStarted",
   "DestinationsMissing",
   "DestinationNotPlanned",
   "BlockedReasonRequired",

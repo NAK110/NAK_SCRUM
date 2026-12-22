@@ -8,6 +8,7 @@ import { createArchiveRouter } from "./archive";
 import { createBlockedRouter } from "./blocked";
 import { createBoardRouter } from "./board";
 import { createBugsRouter } from "./bugs";
+import { createBurndownRouter } from "./burndown";
 import { createCommentsRouter } from "./comments";
 import { createEpicsRouter } from "./epics";
 import { createMyWorkRouter } from "./my-work";
@@ -40,6 +41,7 @@ export function createApiRouter(controllers: Controllers) {
   router.use(createBoardRouter(controllers.board));
   router.use(createAcceptanceRouter(controllers.acceptance));
   router.use(createSprintClosingRouter(controllers.sprintClosing));
+  router.use(createBurndownRouter(controllers.burndown));
   router.use(createBlockedRouter(controllers.blocked));
   router.use(createMyWorkRouter(controllers.myWork));
   router.use(createNotificationsRouter(controllers.notifications));
