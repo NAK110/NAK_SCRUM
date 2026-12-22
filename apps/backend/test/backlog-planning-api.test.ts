@@ -119,6 +119,18 @@ describe("Backlog filter", () => {
     expect(await keys("?type=story&ready=false")).toEqual(["NAK-3"]);
   });
 
+  it("searches titles and keys from the query string, ignoring spaces around the text", async () => {
+    const { dev, projectId } = await givenBacklog();
+    const keys = async (query: string) => {
+      const response = await app.request(`/api/projects/${projectId}/backlog${query}`, { cookie: dev.cookie });
+      return response.body.items.map((item: { key: string }) => item.key);
+    };
+
+    expect(await keys("?search=%20SIGN%20IN%20")).toEqual(["NAK-4"]);
+    expect(await keys("?search=nak-3")).toEqual(["NAK-3"]);
+    expect(await keys("?search=&type=bug")).toEqual(["NAK-4"]);
+  });
+
   it("answers 400 to a type or Ready value it does not know", async () => {
     const { owner, projectId } = await givenBacklog();
 
