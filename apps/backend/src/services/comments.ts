@@ -1,4 +1,4 @@
-import type { Comment, CommentInput, Comments } from "@nak/shared";
+import { commentMaxLength, type Comment, type CommentInput, type Comments } from "@nak/shared";
 import type { CommentRow, Repositories, Tx } from "../repositories";
 import { createAdministratorAccess } from "./access";
 import { createNotifier } from "./notifier";
@@ -12,8 +12,6 @@ export type CommentServices = {
   editComment(actor: Actor, commentId: number, input: CommentInput, now: Date): Promise<Result<Comment>>;
 };
 
-const maxBodyLength = 5000;
-
 function toComment(row: CommentRow, actor: Actor): Comment {
   return {
     id: row.id,
@@ -26,6 +24,12 @@ function toComment(row: CommentRow, actor: Actor): Comment {
   };
 }
 
+// * The trimmed text, or null when it is empty or longer than a comment may be.
+export const validText = (text: string) => {
+  const trimmed = text.trim();
+  return trimmed.length > 0 && trimmed.length <= commentMaxLength ? trimmed : null;
+};
+
 // * Writing a comment inside a transaction the caller already holds lets another change, such as sending an item back, save the comment and its own change together.
 export function createCommentWriter(repositories: Pick<Repositories, "comments" | "notifications">) {
   const { comments } = repositories;
@@ -37,15 +41,10 @@ export function createCommentWriter(repositories: Pick<Repositories, "comments" 
     return unique.every((id) => mentionable.has(id)) ? ok(unique) : refuse("MentionNotProjectMember");
   }
 
-  const validBody = (body: string) => {
-    const trimmed = body.trim();
-    return trimmed.length > 0 && trimmed.length <= maxBodyLength ? trimmed : null;
-  };
-
   return {
     // * Refuses before it writes anything, so a caller can run it ahead of its own writes and stop on a refusal.
     async writeComment(tx: Tx, actor: Actor, item: { id: number; project: { id: number } }, input: CommentInput, now: Date): Promise<Result<number>> {
-      const body = validBody(input.body);
+      const body = validText(input.body);
       if (!body) return refuse("InvalidComment");
       const mentions = await checkMentions(tx, item.project.id, input.mentionIds);
       if (!mentions.ok) return mentions;
@@ -57,14 +56,13 @@ export function createCommentWriter(repositories: Pick<Repositories, "comments" 
     },
 
     checkMentions,
-    validBody,
   };
 }
 
 export function createCommentServices(repositories: Repositories): CommentServices {
   const { workItems, comments, projects, transaction } = repositories;
   const { isAdministrator } = createAdministratorAccess(repositories);
-  const { writeComment, checkMentions, validBody } = createCommentWriter(repositories);
+  const { writeComment, checkMentions } = createCommentWriter(repositories);
   const { notify } = createNotifier(repositories);
 
   const isMember = async (tx: Tx, actor: Actor, projectId: number) => {
@@ -114,7 +112,7 @@ export function createCommentServices(repositories: Repositories): CommentServic
         const projectId = row.workItem.project.id;
         if (row.authorId !== actor.id) return refuse("NotCommentAuthor");
         if (!(await isMember(tx, actor, projectId))) return refuse("NotProjectMember");
-        const body = validBody(input.body);
+        const body = validText(input.body);
         if (!body) return refuse("InvalidComment");
         const mentions = await checkMentions(tx, projectId, input.mentionIds);
         if (!mentions.ok) return mentions;

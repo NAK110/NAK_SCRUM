@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { CircleCheck, FolderKanban, IterationCw, Kanban, ListOrdered, LogOut, PanelLeft, User, Users, UsersRound, Bell } from "lucide-react";
+import { CircleCheck, FolderKanban, IterationCw, Kanban, ListOrdered, LogOut, MessagesSquare, PanelLeft, User, Users, UsersRound, Bell } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CreateWorkItem } from "@/components/CreateWorkItem";
@@ -93,6 +93,10 @@ function SignedInShell({ name, isAdministrator, children }: { name: string; isAd
               <Link to="/projects/$projectId/sprints" params={{ projectId: String(project.id) }} aria-label={`${project.key} Sprints`} title={`${project.key} Sprints`} {...linkProps}>
                 <IterationCw className="size-5 shrink-0" />
                 <span className={label}>Sprints</span>
+              </Link>
+              <Link to="/projects/$projectId/retrospective" params={{ projectId: String(project.id) }} aria-label={`${project.key} Retrospective`} title={`${project.key} Retrospective`} {...linkProps}>
+                <MessagesSquare className="size-5 shrink-0" />
+                <span className={label}>Retrospective</span>
               </Link>
               <Link to="/projects/$projectId/members" params={{ projectId: String(project.id) }} aria-label={`${project.key} Members`} title={`${project.key} Members`} {...linkProps}>
                 <UsersRound className="size-5 shrink-0" />

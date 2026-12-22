@@ -26,6 +26,7 @@ model Person {
   notificationsReceived Notification[] @relation("recipient")
   notificationsCaused   Notification[] @relation("notificationActor")
   sprintResults         SprintResult[]
+  retrospectiveEntries  RetrospectiveEntry[]
 
   @@map("person")
 }
@@ -103,6 +104,7 @@ model Sprint {
   results       SprintResult[] @relation("closed")
   carriedIn     SprintResult[] @relation("destination")
   notifications Notification[]
+  retrospectiveEntries RetrospectiveEntry[]
 
   @@index([projectId])
   @@map("sprint")
@@ -274,6 +276,30 @@ model Comment {
 
   @@index([workItemId])
   @@map("comment")
+}
+
+enum RetrospectiveHeading {
+  went_well
+  didnt_go_well
+  actions
+
+  @@map("retrospective_heading")
+}
+
+// * A Sprint has exactly one Retrospective, so the entries hang off the Sprint and there is no Retrospective table.
+model RetrospectiveEntry {
+  id        Int                  @id @default(autoincrement())
+  sprintId  Int                  @map("sprint_id")
+  sprint    Sprint               @relation(fields: [sprintId], references: [id])
+  heading   RetrospectiveHeading
+  text      String
+  authorId  Int                  @map("author_id")
+  author    Person               @relation(fields: [authorId], references: [id])
+  createdAt DateTime             @map("created_at")
+  editedAt  DateTime?            @map("edited_at")
+
+  @@index([sprintId])
+  @@map("retrospective_entry")
 }
 
 model Mention {
