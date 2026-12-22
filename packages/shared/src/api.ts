@@ -318,11 +318,13 @@ export const BacklogFilterSchema = z.object({
   type: z.enum(["story", "bug"]).optional(),
   epic: z.string().optional(),
   ready: z.boolean().optional(),
+  search: z.string().optional(),
 });
 export type BacklogFilter = z.infer<typeof BacklogFilterSchema>;
 
 export const BacklogQuerySchema = z.object({
   type: BacklogFilterSchema.shape.type,
+  search: z.string().trim().optional(),
   epic: z.string().optional(),
   ready: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
 });
