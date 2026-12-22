@@ -84,7 +84,7 @@ test("a Task is marked Done by its Assignee, then the Story enters In Review and
   await page.getByRole("combobox", { name: "Move BRE-1" }).selectOption({ label: "In Review" });
   await expect(page.getByRole("region", { name: "In Review" })).toContainText("BRE-1");
 
-  await page.getByRole("combobox", { name: "Filter by person" }).selectOption({ label: "Tess Tester" });
+  await page.getByRole("group", { name: "Filter by person" }).getByRole("button", { name: "Tess Tester" }).click();
   await expect(page.getByRole("region", { name: "Done" })).toContainText("BRE-2");
   await expect(page.getByRole("region", { name: "In Review" })).not.toContainText("BRE-1");
 
@@ -101,4 +101,19 @@ test("a Team Member drags a Work Item to another Status", async ({ page, baseURL
   await page.getByRole("listitem").filter({ hasText: "Reset my password" }).dragTo(page.getByRole("region", { name: "In Progress" }));
   await expect(page.getByRole("region", { name: "In Progress" })).toContainText("BRF-1");
   await expect(page.getByRole("region", { name: "To Do" })).not.toContainText("Reset my password");
+});
+
+test("a Work Item opens in a drawer over the Board and closes back to it", async ({ page, baseURL }) => {
+  const { projectId, signIn, emailOf } = await givenActiveSprint(page, baseURL!, "BRG");
+  await signIn(emailOf("dev"), "Dev Member");
+
+  await page.goto(`/projects/${projectId}/board`);
+  await page.getByRole("link", { name: "BRG-1", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "BRG-1" });
+  await expect(drawer.getByRole("heading", { name: "BRG-1 Reset my password" })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Back to home" })).toHaveCount(0);
+  await expect(page).toHaveURL(`/projects/${projectId}/board`);
+
+  await drawer.getByRole("button", { name: "Close" }).click();
+  await expect(drawer).toHaveCount(0);
 });
