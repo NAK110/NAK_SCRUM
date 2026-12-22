@@ -13,7 +13,7 @@ export type CommentServices = {
   editComment(actor: Actor, commentId: number, input: CommentInput, now: Date): Promise<Result<Comment>>;
 };
 
-function toComment(row: CommentRow, actor: Actor): Comment {
+function toComment(row: CommentRow, actor: Actor, isMember: boolean): Comment {
   return {
     id: row.id,
     body: row.body,
@@ -21,7 +21,7 @@ function toComment(row: CommentRow, actor: Actor): Comment {
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt?.toISOString() ?? null,
     mentions: row.mentions.map((mention) => mention.person),
-    canEdit: row.authorId === actor.id,
+    canEdit: isMember && row.authorId === actor.id,
   };
 }
 
@@ -72,7 +72,7 @@ export function createCommentServices(repositories: Repositories): CommentServic
 
   async function reload(tx: Tx, id: number, actor: Actor): Promise<Result<Comment>> {
     const row = await comments.findById(tx, id);
-    return row ? ok(toComment(row, actor)) : refuse("NotFound");
+    return row ? ok(toComment(row, actor, true)) : refuse("NotFound");
   }
 
   return {
@@ -87,7 +87,7 @@ export function createCommentServices(repositories: Repositories): CommentServic
         return ok({
           canComment: member,
           mentionable: await comments.listMentionable(tx, item.project.id),
-          comments: rows.map((row) => toComment(row, actor)),
+          comments: rows.map((row) => toComment(row, actor, member)),
         });
       }),
 
