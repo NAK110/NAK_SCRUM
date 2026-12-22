@@ -5,10 +5,10 @@ import { useState } from "react";
 import { callApi, workItemQuery } from "@/lib/api";
 import { keepDraftWhenOutdated } from "@/lib/edit-refusal";
 import { failureMessage } from "@/lib/refusal-messages";
-import { BackToHome } from "@/pages/BackToHome";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { EpicForm } from "@/pages/EpicForm";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
+import { WorkItemLayout } from "@/pages/WorkItemLayout";
 
 export function EpicPage({ workItemKey, epic }: { workItemKey: string; epic: Epic }) {
   const queryClient = useQueryClient();
@@ -31,14 +31,9 @@ export function EpicPage({ workItemKey, epic }: { workItemKey: string; epic: Epi
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">
-          {epic.key} {epic.title}
-        </h1>
-        <BackToHome />
-      </header>
-
+    <WorkItemLayout
+      heading={`${epic.key} ${epic.title}`}
+    >
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
           {error}
@@ -93,6 +88,6 @@ export function EpicPage({ workItemKey, epic }: { workItemKey: string; epic: Epi
       <CommentsSection workItemKey={workItemKey} />
 
       <HistorySection history={epic.history} itemName="Epic" />
-    </div>
+    </WorkItemLayout>
   );
 }

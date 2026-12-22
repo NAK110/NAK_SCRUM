@@ -6,13 +6,13 @@ import { keepDraftWhenOutdated } from "@/lib/edit-refusal";
 import { failureMessage } from "@/lib/refusal-messages";
 import { AcceptanceSection } from "@/pages/AcceptanceSection";
 import { AssignmentSection } from "@/pages/AssignmentSection";
-import { BackToHome } from "@/pages/BackToHome";
 import { BlockedSection } from "@/pages/BlockedSection";
 import { BugForm, priorityLabels } from "@/pages/BugForm";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
 import { StoryPointsSection } from "@/pages/StoryPointsSection";
 import { SprintMark } from "@/pages/SprintMark";
+import { WorkItemLayout } from "@/pages/WorkItemLayout";
 
 export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug }) {
   const queryClient = useQueryClient();
@@ -35,46 +35,40 @@ export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug })
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">
-          {bug.key} {bug.title}
-        </h1>
-        <BackToHome />
-      </header>
-
-      <SprintMark sprint={bug.sprint} />
-
+    <WorkItemLayout
+      heading={`${bug.key} ${bug.title}`}
+      details={
+        <>
+          <SprintMark sprint={bug.sprint} />
+          <AcceptanceSection item={bug} />
+          <StoryPointsSection
+            workItemKey={workItemKey}
+            storyPoints={bug.storyPoints}
+            missing={bug.missing}
+            canSet={bug.canSetStoryPoints}
+          />
+          <AssignmentSection
+            workItemKey={workItemKey}
+            projectId={bug.projectId}
+            assignee={bug.assignee}
+            timeline={bug.timeline}
+            sprint={bug.sprint}
+            canAssign={bug.canAssign}
+          />
+          <BlockedSection
+            workItemKey={workItemKey}
+            projectId={bug.projectId}
+            blockedReason={bug.blockedReason}
+            canSetBlocked={bug.canSetBlocked}
+          />
+        </>
+      }
+    >
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
           {error}
         </p>
       )}
-
-      <AcceptanceSection item={bug} />
-
-      <StoryPointsSection
-        workItemKey={workItemKey}
-        storyPoints={bug.storyPoints}
-        missing={bug.missing}
-        canSet={bug.canSetStoryPoints}
-      />
-
-      <AssignmentSection
-        workItemKey={workItemKey}
-        projectId={bug.projectId}
-        assignee={bug.assignee}
-        timeline={bug.timeline}
-        sprint={bug.sprint}
-        canAssign={bug.canAssign}
-      />
-
-      <BlockedSection
-        workItemKey={workItemKey}
-        projectId={bug.projectId}
-        blockedReason={bug.blockedReason}
-        canSetBlocked={bug.canSetBlocked}
-      />
 
       {bug.canEdit ? (
         <BugForm
@@ -108,6 +102,6 @@ export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug })
       <CommentsSection workItemKey={workItemKey} />
 
       <HistorySection history={bug.history} itemName="Bug" />
-    </div>
+    </WorkItemLayout>
   );
 }

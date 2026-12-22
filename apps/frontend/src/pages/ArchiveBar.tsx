@@ -30,7 +30,7 @@ export function ArchiveBar({ item }: { item: WorkItem }) {
   if (!item.archived && !item.canArchive) return null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-3 px-6 pt-6">
+    <div className="mx-auto max-w-6xl space-y-3 px-6 pt-6">
       {item.archived && (
         <p className="flex items-center gap-2 rounded-md border bg-muted p-3 text-sm">
           <Badge variant="secondary">Archived</Badge>

@@ -8,7 +8,6 @@ import { failureMessage } from "@/lib/refusal-messages";
 import { statusLabels } from "@/lib/labels";
 import { AcceptanceSection } from "@/pages/AcceptanceSection";
 import { AssignmentSection } from "@/pages/AssignmentSection";
-import { BackToHome } from "@/pages/BackToHome";
 import { BlockedSection } from "@/pages/BlockedSection";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
@@ -16,6 +15,7 @@ import { StoryForm } from "@/pages/StoryForm";
 import { StoryPointsSection } from "@/pages/StoryPointsSection";
 import { TaskForm } from "@/pages/TaskForm";
 import { SprintMark } from "@/pages/SprintMark";
+import { WorkItemLayout } from "@/pages/WorkItemLayout";
 
 function TasksSection({ story, workItemKey }: { story: Story; workItemKey: string }) {
   const queryClient = useQueryClient();
@@ -104,46 +104,40 @@ export function StoryPage({ workItemKey, story }: { workItemKey: string; story: 
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">
-          {story.key} {story.title}
-        </h1>
-        <BackToHome />
-      </header>
-
-      <SprintMark sprint={story.sprint} />
-
+    <WorkItemLayout
+      heading={`${story.key} ${story.title}`}
+      details={
+        <>
+          <SprintMark sprint={story.sprint} />
+          <AcceptanceSection item={story} />
+          <StoryPointsSection
+            workItemKey={workItemKey}
+            storyPoints={story.storyPoints}
+            missing={story.missing}
+            canSet={story.canSetStoryPoints}
+          />
+          <AssignmentSection
+            workItemKey={workItemKey}
+            projectId={story.projectId}
+            assignee={story.assignee}
+            timeline={story.timeline}
+            sprint={story.sprint}
+            canAssign={story.canAssign}
+          />
+          <BlockedSection
+            workItemKey={workItemKey}
+            projectId={story.projectId}
+            blockedReason={story.blockedReason}
+            canSetBlocked={story.canSetBlocked}
+          />
+        </>
+      }
+    >
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
           {error}
         </p>
       )}
-
-      <AcceptanceSection item={story} />
-
-      <StoryPointsSection
-        workItemKey={workItemKey}
-        storyPoints={story.storyPoints}
-        missing={story.missing}
-        canSet={story.canSetStoryPoints}
-      />
-
-      <AssignmentSection
-        workItemKey={workItemKey}
-        projectId={story.projectId}
-        assignee={story.assignee}
-        timeline={story.timeline}
-        sprint={story.sprint}
-        canAssign={story.canAssign}
-      />
-
-      <BlockedSection
-        workItemKey={workItemKey}
-        projectId={story.projectId}
-        blockedReason={story.blockedReason}
-        canSetBlocked={story.canSetBlocked}
-      />
 
       {story.canEdit ? (
         backlog && (
@@ -193,6 +187,6 @@ export function StoryPage({ workItemKey, story }: { workItemKey: string; story: 
       <CommentsSection workItemKey={workItemKey} />
 
       <HistorySection history={story.history} itemName="Story" />
-    </div>
+    </WorkItemLayout>
   );
 }

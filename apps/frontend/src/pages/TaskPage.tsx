@@ -6,12 +6,12 @@ import { callApi, workItemQuery } from "@/lib/api";
 import { keepDraftWhenOutdated } from "@/lib/edit-refusal";
 import { failureMessage } from "@/lib/refusal-messages";
 import { AssignmentSection } from "@/pages/AssignmentSection";
-import { BackToHome } from "@/pages/BackToHome";
 import { BlockedSection } from "@/pages/BlockedSection";
 import { CommentsSection } from "@/pages/CommentsSection";
 import { HistorySection, ShownValue } from "@/pages/HistorySection";
 import { TaskForm } from "@/pages/TaskForm";
 import { SprintMark } from "@/pages/SprintMark";
+import { WorkItemLayout } from "@/pages/WorkItemLayout";
 
 export function TaskPage({ workItemKey, task }: { workItemKey: string; task: Task }) {
   const queryClient = useQueryClient();
@@ -34,14 +34,28 @@ export function TaskPage({ workItemKey, task }: { workItemKey: string; task: Tas
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">
-          {task.key} {task.title}
-        </h1>
-        <BackToHome />
-      </header>
-
+    <WorkItemLayout
+      heading={`${task.key} ${task.title}`}
+      details={
+        <>
+          <SprintMark sprint={task.sprint} />
+          <AssignmentSection
+            workItemKey={workItemKey}
+            projectId={task.projectId}
+            assignee={task.assignee}
+            timeline={task.timeline}
+            sprint={task.sprint}
+            canAssign={task.canAssign}
+          />
+          <BlockedSection
+            workItemKey={workItemKey}
+            projectId={task.projectId}
+            blockedReason={task.blockedReason}
+            canSetBlocked={task.canSetBlocked}
+          />
+        </>
+      }
+    >
       <p className="text-sm">
         Task of{" "}
         <Link to="/work-items/$key" params={{ key: task.story.key }} className="underline">
@@ -50,29 +64,11 @@ export function TaskPage({ workItemKey, task }: { workItemKey: string; task: Tas
         {task.story.title}
       </p>
 
-      <SprintMark sprint={task.sprint} />
-
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
           {error}
         </p>
       )}
-
-      <AssignmentSection
-        workItemKey={workItemKey}
-        projectId={task.projectId}
-        assignee={task.assignee}
-        timeline={task.timeline}
-        sprint={task.sprint}
-        canAssign={task.canAssign}
-      />
-
-      <BlockedSection
-        workItemKey={workItemKey}
-        projectId={task.projectId}
-        blockedReason={task.blockedReason}
-        canSetBlocked={task.canSetBlocked}
-      />
 
       {task.canEdit ? (
         <TaskForm
@@ -98,6 +94,6 @@ export function TaskPage({ workItemKey, task }: { workItemKey: string; task: Tas
       <CommentsSection workItemKey={workItemKey} />
 
       <HistorySection history={task.history} itemName="Task" />
-    </div>
+    </WorkItemLayout>
   );
 }
