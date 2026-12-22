@@ -100,3 +100,30 @@ test("coming back to the window keeps what the person typed, even when someone e
   await expect(page.getByRole("alert")).toContainText("Someone else changed this item first");
   await expect(page.getByLabel("Title")).toHaveValue("Their title");
 });
+
+test("the details of a Work Item come after its main column, both on screen and in Tab order", async ({ page, baseURL }) => {
+  const { projectId, headers } = await givenProjectOwnedBy(page, baseURL!, "NRW");
+  await page.request.post(`/api/projects/${projectId}/stories`, {
+    data: { title: "Original", description: "", acceptanceCriteria: [] },
+    headers,
+  });
+  // * Only the Scrum Master gets a control in the details, so Tab has somewhere to land there.
+  await page.request.post("/api/auth/test/sign-in", { data: { email: "nrw.master@nak.test", name: "Sam Master" }, headers });
+  await page.goto("/work-items/NRW-1");
+
+  const comment = page.getByLabel("New comment");
+  const storyPoints = page.getByRole("combobox", { name: "Story Points" });
+  for (const width of [500, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await comment.focus();
+    for (let presses = 0; presses < 20 && (await storyPoints.and(page.locator(":focus")).count()) === 0; presses++) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(storyPoints).toBeFocused();
+
+    const main = (await comment.boundingBox())!;
+    const details = (await page.getByRole("complementary", { name: "Details" }).boundingBox())!;
+    if (width === 500) expect(details.y).toBeGreaterThan(main.y + main.height);
+    else expect(details.x).toBeGreaterThan(main.x + main.width);
+  }
+});

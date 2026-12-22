@@ -12,7 +12,7 @@ export function WorkItemLayout({ heading, details, children }: { heading: string
       {details ? (
         <div className="grid items-start gap-6 @2xl:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="min-w-0 space-y-6">{children}</div>
-          <aside aria-label="Details" className="order-first space-y-5 rounded-xl border bg-card p-4 @2xl:order-none">
+          <aside aria-label="Details" className="space-y-5 rounded-xl border bg-card p-4">
             {details}
           </aside>
         </div>
