@@ -125,7 +125,7 @@ export function ProjectsSection({ isAdministrator }: { isAdministrator: boolean 
       <ul className="space-y-2">
         {data?.projects.map((project) => (
           <li key={project.id}>
-            <Link to="/projects/$projectId" params={{ projectId: String(project.id) }} className="underline">
+            <Link to="/projects/$projectId/backlog" params={{ projectId: String(project.id) }} className="underline">
               {project.key} {project.name}
             </Link>
           </li>

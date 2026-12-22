@@ -46,7 +46,7 @@ function Destination({ notification, onOpen }: { notification: Notification; onO
   }
   if (notification.sprint) {
     return (
-      <Link to="/projects/$projectId" params={{ projectId: String(notification.sprint.projectId) }} className="underline" onClick={onOpen}>
+      <Link to="/projects/$projectId/sprints" params={{ projectId: String(notification.sprint.projectId) }} className="underline" onClick={onOpen}>
         {text}
       </Link>
     );

@@ -17,7 +17,10 @@ import { HomePage } from "@/pages/HomePage";
 import { MyWorkPage } from "@/pages/MyWorkPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { PeoplePage } from "@/pages/PeoplePage";
-import { ProjectPage } from "@/pages/ProjectPage";
+import { BacklogSection } from "@/pages/BacklogSection";
+import { MembersSection } from "@/pages/MembersSection";
+import { ProjectFrame } from "@/pages/ProjectFrame";
+import { SprintsSection } from "@/pages/SprintsSection";
 import { SignInPage } from "@/pages/SignInPage";
 import { WorkItemPage } from "@/pages/WorkItemPage";
 
@@ -70,15 +73,61 @@ const peopleRoute = createRoute({
 const projectRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/projects/$projectId",
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/projects/$projectId/backlog", params, replace: true });
+  },
+});
+
+const backlogRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/projects/$projectId/backlog",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (!me) throw redirect({ to: "/sign-in" });
+  },
+  component: function Backlog() {
+    const { projectId } = backlogRoute.useParams();
+    return (
+      <ProjectFrame key={projectId} projectId={Number(projectId)}>
+        {(project) => <BacklogSection projectId={project.id} />}
+      </ProjectFrame>
+    );
+  },
+});
+
+const sprintsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/projects/$projectId/sprints",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    if (!me) throw redirect({ to: "/sign-in" });
+  },
+  component: function Sprints() {
+    const { projectId } = sprintsRoute.useParams();
+    return (
+      <ProjectFrame key={projectId} projectId={Number(projectId)}>
+        {(project) => <SprintsSection projectId={project.id} />}
+      </ProjectFrame>
+    );
+  },
+});
+
+const membersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/projects/$projectId/members",
   beforeLoad: async ({ context }) => {
     const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
     if (!me) throw redirect({ to: "/sign-in" });
     return { person: me.person };
   },
-  component: function Project() {
-    const { person } = projectRoute.useRouteContext();
-    const { projectId } = projectRoute.useParams();
-    return <ProjectPage projectId={Number(projectId)} isAdministrator={person.isAdministrator} />;
+  component: function Members() {
+    const { person } = membersRoute.useRouteContext();
+    const { projectId } = membersRoute.useParams();
+    return (
+      <ProjectFrame key={projectId} projectId={Number(projectId)}>
+        {(project) => <MembersSection project={project} isAdministrator={person.isAdministrator} />}
+      </ProjectFrame>
+    );
   },
 });
 
@@ -154,7 +203,7 @@ const signInRoute = createRoute({
 
 export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
-    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, boardRoute, myWorkRoute, awaitingAcceptanceRoute, notificationsRoute, workItemRoute, signInRoute]),
+    routeTree: rootRoute.addChildren([homeRoute, peopleRoute, projectRoute, backlogRoute, sprintsRoute, membersRoute, boardRoute, myWorkRoute, awaitingAcceptanceRoute, notificationsRoute, workItemRoute, signInRoute]),
     context: { queryClient },
   });
 }

@@ -38,7 +38,7 @@ async function givenActiveSprint(page: Page, baseURL: string, projectKey: string
 test("the Scrum Master adds a Ready item to the running Sprint and takes it out again", async ({ page, baseURL }) => {
   const { projectId } = await givenActiveSprint(page, baseURL!, "CHA");
 
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/sprints`);
   const items = page.getByRole("list", { name: "Items in Sprint 1", exact: true });
   await expect(items).not.toContainText("CHA-2");
 
@@ -56,6 +56,7 @@ test("the Scrum Master adds a Ready item to the running Sprint and takes it out 
 
   await page.getByRole("button", { name: "Take CHA-2 out of Sprint 1" }).click();
   await expect(items).not.toContainText("CHA-2");
+  await page.getByRole("link", { name: "CHA Backlog" }).click();
   await expect(page.getByRole("list", { name: "Backlog" })).toContainText("CHA-2");
 
   await page.goto("/work-items/CHA-2");
@@ -69,7 +70,7 @@ test("the Scrum Master reassigns open work whose Assignee was deactivated", asyn
   await page.request.post(`/api/people/${ids.dev}/deactivate`, { data: {}, headers: { origin: baseURL! } });
   await signIn("chb.master@nak.test", "Sam Master");
 
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/sprints`);
   const orphaned = page.getByRole("list", { name: "Open work without an active Assignee" });
   await expect(orphaned).toContainText("CHB-1");
   await expect(orphaned).toContainText("Dev Member was deactivated");

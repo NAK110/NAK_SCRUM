@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { CircleCheck, FolderKanban, Kanban, ListOrdered, LogOut, PanelLeft, User, Users, Bell } from "lucide-react";
+import { CircleCheck, FolderKanban, IterationCw, Kanban, ListOrdered, LogOut, PanelLeft, User, Users, UsersRound, Bell } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { authClient, configQuery, meQuery, notificationsQuery, projectsQuery } from "@/lib/api";
@@ -83,9 +83,17 @@ function SignedInShell({ name, isAdministrator, children }: { name: string; isAd
                 <Kanban className="size-5 shrink-0" />
                 <span className={label}>Board</span>
               </Link>
-              <Link to="/projects/$projectId" params={{ projectId: String(project.id) }} aria-label={`${project.key} Backlog and Sprints`} title={`${project.key} Backlog and Sprints`} {...linkProps}>
+              <Link to="/projects/$projectId/backlog" params={{ projectId: String(project.id) }} aria-label={`${project.key} Backlog`} title={`${project.key} Backlog`} {...linkProps}>
                 <ListOrdered className="size-5 shrink-0" />
-                <span className={label}>Backlog &amp; Sprints</span>
+                <span className={label}>Backlog</span>
+              </Link>
+              <Link to="/projects/$projectId/sprints" params={{ projectId: String(project.id) }} aria-label={`${project.key} Sprints`} title={`${project.key} Sprints`} {...linkProps}>
+                <IterationCw className="size-5 shrink-0" />
+                <span className={label}>Sprints</span>
+              </Link>
+              <Link to="/projects/$projectId/members" params={{ projectId: String(project.id) }} aria-label={`${project.key} Members`} title={`${project.key} Members`} {...linkProps}>
+                <UsersRound className="size-5 shrink-0" />
+                <span className={label}>Members</span>
               </Link>
             </div>
           ))}

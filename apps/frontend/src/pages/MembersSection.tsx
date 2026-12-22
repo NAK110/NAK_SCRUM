@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { apiContract, type MembershipRole, type Project } from "@nak/shared";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -7,8 +6,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { callApi, directoryQuery, projectQuery, projectsQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
 import { Select } from "@/components/ui/select";
-import { BacklogSection } from "@/pages/BacklogSection";
-import { SprintsSection } from "@/pages/SprintsSection";
 
 const roleLabels: Record<MembershipRole, string> = {
   product_owner: "Product Owner",
@@ -55,9 +52,9 @@ function PersonPicker({
   );
 }
 
-export function ProjectPage({ projectId, isAdministrator }: { projectId: number; isAdministrator: boolean }) {
+export function MembersSection({ project, isAdministrator }: { project: Project; isAdministrator: boolean }) {
+  const projectId = project.id;
   const queryClient = useQueryClient();
-  const { data: project, error: loadError } = useQuery({ ...projectQuery(projectId), retry: false });
   const [error, setError] = useState<string | null>(null);
 
   const run = useMutation({
@@ -71,36 +68,12 @@ export function ProjectPage({ projectId, isAdministrator }: { projectId: number;
       setError(failureMessage(failure, "Something went wrong. Try again.")),
   });
 
-  const back = (
-    <Link to="/" className="text-sm underline">
-      Back to home
-    </Link>
-  );
-
-  if (loadError) {
-    return (
-      <div className="mx-auto max-w-4xl space-y-4 p-6">
-        {back}
-        <p role="alert">
-          {failureMessage(loadError, "The Project could not be loaded.")}
-        </p>
-      </div>
-    );
-  }
-  if (!project) return null;
-
   const isScrumMaster = project.myRole === "scrum_master";
   const memberIds = project.members.map((member) => member.personId);
   const leaderIds = project.members.filter((member) => member.role !== "team_member").map((member) => member.personId);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">
-          {project.key} {project.name}
-        </h1>
-        {back}
-      </header>
+    <>
       <p className="text-sm">
         Sprints last {project.sprintLengthDays} days.{" "}
         {project.myRole ? `You are the ${roleLabels[project.myRole]}.` : "You can read this Project as an Administrator."}
@@ -158,16 +131,6 @@ export function ProjectPage({ projectId, isAdministrator }: { projectId: number;
         />
       )}
 
-      <p>
-        <Link to="/projects/$projectId/board" params={{ projectId: String(projectId) }} className="text-sm underline">
-          Open the Board
-        </Link>
-      </p>
-
-      <SprintsSection projectId={projectId} />
-
-      <BacklogSection projectId={projectId} />
-
       {isAdministrator && (
         <section className="space-y-2">
           <h2 className="font-semibold">Replace a role</h2>
@@ -190,6 +153,6 @@ export function ProjectPage({ projectId, isAdministrator }: { projectId: number;
           />
         </section>
       )}
-    </div>
+    </>
   );
 }

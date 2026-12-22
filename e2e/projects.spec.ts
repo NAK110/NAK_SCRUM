@@ -19,6 +19,7 @@ test("an Administrator creates a Project and sees its members", async ({ page, b
   await page.getByRole("button", { name: "Create Project" }).click();
 
   await page.getByRole("link", { name: "E2E Nak Scrum" }).click();
+  await page.getByRole("link", { name: "E2E Members" }).click();
   await expect(page.getByText("Sprints last 14 days.")).toBeVisible();
   await expect(page.getByRole("row", { name: /olga@nak.test Product Owner/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /sam@nak.test Scrum Master/ })).toBeVisible();

@@ -94,7 +94,7 @@ export function BoardPage({ projectId }: { projectId: number }) {
   });
 
   const back = (
-    <Link to="/projects/$projectId" params={{ projectId: String(projectId) }} className="text-sm underline">
+    <Link to="/projects/$projectId/backlog" params={{ projectId: String(projectId) }} className="text-sm underline">
       Back to the Project
     </Link>
   );

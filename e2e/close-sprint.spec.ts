@@ -24,7 +24,7 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await page.request.post(`/api/projects/${projectId}/members`, { data: { personId: ids.dev }, headers });
 
   await signIn(emailOf("owner"), "Olga Owner");
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/backlog`);
   await page.getByLabel("Title").fill("Reset my password");
   await page.getByLabel("Description").fill("As a user I want to reset my password.");
   await page.getByRole("button", { name: "Add criterion" }).click();
@@ -42,15 +42,19 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await expect(page.getByText("Ready", { exact: true })).toBeVisible();
   await page.request.post("/api/work-items/FUL-2/story-points", { data: { storyPoints: 3 }, headers });
 
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/sprints`);
   await page.getByLabel("Sprint name").fill("Sprint 1");
   await page.getByLabel("Sprint goal").fill("Let people recover accounts");
   await page.getByLabel("Start date").fill("2026-03-02");
   await page.getByRole("button", { name: "Create Sprint" }).click();
   await expect(page.getByText("2026-03-02 to 2026-03-15")).toBeVisible();
+  await page.getByRole("link", { name: "FUL Backlog" }).click();
   await page.getByLabel("Move FUL-1 into a Sprint").selectOption({ label: "Sprint 1" });
+  await page.getByRole("link", { name: "FUL Sprints" }).click();
   await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("FUL-1");
+  await page.getByRole("link", { name: "FUL Backlog" }).click();
   await page.getByLabel("Move FUL-2 into a Sprint").selectOption({ label: "Sprint 1" });
+  await page.getByRole("link", { name: "FUL Sprints" }).click();
   await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("FUL-2");
 
   await page.goto("/work-items/FUL-1");
@@ -63,7 +67,7 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await page.request.post("/api/work-items/FUL-2/assignee", { data: { assigneeId: ids.dev }, headers });
   await page.request.post("/api/work-items/FUL-2/timeline", { data: { startDate: "2026-03-02", dueDate: "2026-03-06" }, headers });
 
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/sprints`);
   await page.getByRole("button", { name: "Start Sprint 1" }).click();
   await expect(page.getByRole("button", { name: "Close Sprint 1" })).toBeVisible();
 
@@ -84,7 +88,7 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await expect(page.getByText("Accepted by Olga Owner on")).toBeVisible();
 
   await signIn(emailOf("master"), "Sam Master");
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/sprints`);
   await page.getByRole("button", { name: "Close Sprint 1" }).click();
   await expect(page.getByRole("alert")).toContainText("Every unfinished item needs a destination before the Sprint can close. Still needed: FUL-2.");
 
@@ -96,6 +100,7 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1", exact: true })).toContainText("FUL-2");
   await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1", exact: true })).toContainText("In Review at closing");
   await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1", exact: true })).toContainText("Sent to the Backlog");
+  await page.getByRole("link", { name: "FUL Backlog" }).click();
   await expect(page.getByRole("list", { name: "Backlog" }).getByRole("listitem").first()).toContainText("FUL-2");
 
   await page.goto("/work-items/FUL-2");

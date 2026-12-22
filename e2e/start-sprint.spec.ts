@@ -40,7 +40,7 @@ async function givenPlannedSprint(page: Page, baseURL: string, projectKey: strin
 test("the Scrum Master assigns a Story, sets its Timeline, and starts the Sprint", async ({ page, baseURL }) => {
   const projectId = await givenPlannedSprint(page, baseURL!, "STR");
 
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/sprints`);
   await page.getByRole("button", { name: "Start Sprint 1" }).click();
   await expect(page.getByRole("alert")).toContainText("STR-1 (no Assignee and no Timeline)");
 
@@ -58,7 +58,7 @@ test("the Scrum Master assigns a Story, sets its Timeline, and starts the Sprint
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("cell", { name: "2026-03-02 to 2026-03-06" })).toBeVisible();
 
-  await page.goto(`/projects/${projectId}`);
+  await page.goto(`/projects/${projectId}/sprints`);
   await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("Dev Member");
   await page.getByRole("button", { name: "Start Sprint 1" }).click();
   await expect(page.getByText("Active", { exact: true })).toBeVisible();
