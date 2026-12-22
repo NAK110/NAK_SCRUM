@@ -274,6 +274,50 @@ describe("filtering the Backlog", () => {
   });
 });
 
+describe("searching the Backlog", () => {
+  async function givenSearchableBacklog(people: People) {
+    const accounts = await givenEpic(people);
+    await givenStory(people, { title: "Reset my Password", epicKey: accounts.key }, 5);
+    await givenStory(people, { title: "Change my email", description: "Then ask for the password" });
+    await givenBug(people, { title: "Password field loses focus" });
+    return accounts.key;
+  }
+
+  const found = async (people: People, filter: Parameters<typeof rules.showBacklog>[2]) => {
+    const backlog = await rules.showBacklog(people.dev, people.project.id, filter);
+    if (!backlog.ok) throw new Error(`could not read the Backlog: ${backlog.refusal}`);
+    return backlog.value.items.map((item) => item.key);
+  };
+
+  it("matches any part of a title, ignoring case, and not the description", async () => {
+    const people = await givenProject();
+    await givenSearchableBacklog(people);
+
+    expect(await found(people, { search: "PASSW" })).toEqual(["NAK-2", "NAK-4"]);
+    expect(await found(people, { search: "my e" })).toEqual(["NAK-3"]);
+    expect(await found(people, { search: "nothing like this" })).toEqual([]);
+  });
+
+  it("matches any part of a key, ignoring case", async () => {
+    const people = await givenProject();
+    await givenSearchableBacklog(people);
+
+    expect(await found(people, { search: "nak-3" })).toEqual(["NAK-3"]);
+    expect(await found(people, { search: "K-4" })).toEqual(["NAK-4"]);
+  });
+
+  it("combines with the other filters and still lists every Epic", async () => {
+    const people = await givenProject();
+    const epic = await givenSearchableBacklog(people);
+
+    expect(await found(people, { search: "password", type: "bug" })).toEqual(["NAK-4"]);
+    expect(await found(people, { search: "password", epic })).toEqual(["NAK-2"]);
+    expect(await found(people, { search: "password", ready: false })).toEqual(["NAK-4"]);
+    const none = await rules.showBacklog(people.dev, people.project.id, { search: "zzz" });
+    expect(none).toMatchObject({ ok: true, value: { items: [], epics: [{ key: epic }] } });
+  });
+});
+
 describe("who may rank", () => {
   it("tells only the Product Owner that the Backlog can be ranked", async () => {
     const people = await givenProject();

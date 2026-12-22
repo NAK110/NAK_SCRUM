@@ -21,10 +21,12 @@ function checkCanWrite(role: MembershipRole | undefined): Result<null> {
 const epicKeyOf = (row: WorkItemRow) => (row.epic ? keyOf({ number: row.epic.number, project: row.project }) : null);
 
 function matchesFilter(
-  item: { type: "story" | "bug"; epicKey: string | null; ready: boolean },
+  item: { key: string; title: string; type: "story" | "bug"; epicKey: string | null; ready: boolean },
   filter: BacklogFilter,
 ): boolean {
+  const search = filter.search?.toLowerCase() ?? "";
   return (
+    (item.key.toLowerCase().includes(search) || item.title.toLowerCase().includes(search)) &&
     (filter.type === undefined || item.type === filter.type) &&
     (filter.epic === undefined || item.epicKey === filter.epic.toUpperCase()) &&
     (filter.ready === undefined || item.ready === filter.ready)
