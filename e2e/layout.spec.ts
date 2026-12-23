@@ -42,6 +42,8 @@ async function expectToFit(page: Page, path: string, loaded: string) {
 }
 
 test("long unbroken text never pushes a page sideways or a control off screen", async ({ page, baseURL }) => {
+  // * One test loads every page at two widths, which no longer fits in the default time.
+  test.slow();
   const headers = { origin: baseURL! };
   const post = async (path: string, data: unknown) => {
     const response = await page.request.post(path, { data, headers });
