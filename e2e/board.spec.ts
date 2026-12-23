@@ -104,8 +104,8 @@ test("a Task is marked Done by its Assignee, then the Story enters In Review and
   await expect(page.getByRole("dialog", { name: "BRE-1" }).getByRole("heading", { name: "BRE-1 Reset my password" })).toBeVisible();
 
   await page.goto("/work-items/BRE-1");
-  await expect(page.getByRole("cell", { name: "Changed the Status" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "In Review in Sprint 1" })).toBeVisible();
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: /Changed the Status.*In Review in Sprint 1/ })).toBeVisible();
 });
 
 test("a Team Member drags a Work Item to another Status", async ({ page, baseURL }) => {
@@ -127,6 +127,10 @@ test("a Work Item opens in a drawer over the Board and closes back to it", async
   const drawer = page.getByRole("dialog", { name: "BRG-1" });
   await expect(drawer.getByRole("heading", { name: "BRG-1 Reset my password" })).toBeVisible();
   await expect(page).toHaveURL(`/projects/${projectId}/board`);
+  await expect(drawer.getByRole("textbox", { name: "Title" })).toHaveCount(0);
+  await expect(drawer.getByRole("complementary", { name: "Details" })).toContainText("Dev Member");
+  await drawer.getByRole("tab", { name: "History" }).click();
+  await expect(drawer.getByRole("listitem").filter({ hasText: "Created the Story" })).toBeVisible();
 
   await drawer.getByRole("button", { name: "Close" }).click();
   await expect(drawer).toHaveCount(0);

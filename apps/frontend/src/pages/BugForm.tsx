@@ -12,10 +12,11 @@ type BugFormProps = {
   canSetPriority: boolean;
   submitLabel: string;
   pending: boolean;
+  onCancel?: () => void;
   onSubmit: (content: BugContent) => void;
 };
 
-export function BugForm({ initial, canSetPriority, submitLabel, pending, onSubmit }: BugFormProps) {
+export function BugForm({ initial, canSetPriority, submitLabel, pending, onSubmit, onCancel }: BugFormProps) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [stepsToReproduce, setStepsToReproduce] = useState(initial?.stepsToReproduce ?? "");
@@ -67,9 +68,16 @@ export function BugForm({ initial, canSetPriority, submitLabel, pending, onSubmi
         </label>
       )}
 
-      <Button type="submit" disabled={pending}>
-        {submitLabel}
-      </Button>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending}>
+          {submitLabel}
+        </Button>
+        {onCancel && (
+          <Button type="button" variant="outline" data-cancel onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

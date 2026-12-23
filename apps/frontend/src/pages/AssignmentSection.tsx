@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { callApi, projectQuery, workItemQuery } from "@/lib/api";
 import { reportFailure } from "@/lib/refusal-messages";
+import { Property } from "@/pages/DetailsColumn";
 
 type Props = {
   workItemKey: string;
@@ -29,16 +30,10 @@ function TimelineForm({ timeline, pending, onSubmit }: { timeline: Timeline | nu
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Timeline start date</span>
-        <Input required type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Timeline due date</span>
-        <Input required type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
-      </label>
-      <Button type="submit" disabled={pending}>
+    <form onSubmit={submit} className="flex flex-col items-start gap-1">
+      <Input required type="date" aria-label="Timeline start date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+      <Input required type="date" aria-label="Timeline due date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+      <Button type="submit" variant="outline" size="sm" disabled={pending}>
         Save Timeline
       </Button>
     </form>
@@ -70,19 +65,12 @@ export function AssignmentSection({ workItemKey, projectId, assignee, timeline, 
   });
 
   return (
-    <section aria-labelledby="assignment-heading" className="space-y-2 text-sm">
-      <h2 id="assignment-heading" className="font-semibold">
-        Assignee and Timeline
-      </h2>
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-          {error}
-        </p>
-      )}
-      {canAssign ? (
-        <label className="flex max-w-xs flex-col gap-1">
-          <span className="font-medium">Assignee</span>
+    <>
+      <Property label="Assignee">
+        {canAssign ? (
           <Select
+            aria-label="Assignee"
+            className="w-full"
             value={assignee ? String(assignee.id) : ""}
             disabled={assign.isPending || !project}
             onChange={(event) => assign.mutate(Number(event.target.value))}
@@ -103,16 +91,23 @@ export function AssignmentSection({ workItemKey, projectId, assignee, timeline, 
               </option>
             ))}
           </Select>
-        </label>
-      ) : (
-        <p>Assignee: {assignee ? assignee.name : "Not assigned"}</p>
-      )}
-      {canAssign && sprint ? (
-        <TimelineForm key={timelineText(timeline)} timeline={timeline} pending={setTimeline.isPending} onSubmit={(dates) => setTimeline.mutate(dates)} />
-      ) : (
-        <p>Timeline: {timelineText(timeline)}</p>
-      )}
-      {canAssign && !sprint && <p>Put this item in a Sprint to set its Timeline.</p>}
-    </section>
+        ) : (
+          (assignee?.name ?? "Not assigned")
+        )}
+      </Property>
+      <Property label="Timeline">
+        {canAssign && sprint ? (
+          <TimelineForm key={timelineText(timeline)} timeline={timeline} pending={setTimeline.isPending} onSubmit={(dates) => setTimeline.mutate(dates)} />
+        ) : (
+          timelineText(timeline)
+        )}
+        {canAssign && !sprint && <p className="text-muted-foreground">Put this item in a Sprint to set its Timeline.</p>}
+        {error && (
+          <p role="alert" className="mt-2 rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
+            {error}
+          </p>
+        )}
+      </Property>
+    </>
   );
 }

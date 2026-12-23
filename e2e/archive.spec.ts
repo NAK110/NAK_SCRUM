@@ -43,7 +43,9 @@ test("a Product Owner archives a Story by mistake, and it leaves the Backlog but
   await expect(page.getByText("This item was archived.")).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Archive Story" })).toHaveCount(0);
-  await expect(page.getByRole("row", { name: /Olga Owner Archived the Story/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Olga Owner Archived the Story" })).toBeVisible();
 
   await page.goto("/");
   await page.getByRole("link", { name: "ARC Archiving" }).click();
@@ -68,6 +70,7 @@ test("a Team Member sees no Archive button", async ({ page, baseURL }) => {
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toHaveCount(0);
   await page.getByRole("link", { name: "ARD-1" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
 
   await expect(page.getByLabel("Title")).toHaveValue("Login button does nothing");
   await expect(page.getByRole("button", { name: /^Archive/ })).toHaveCount(0);

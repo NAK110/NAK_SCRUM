@@ -1,107 +1,43 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiContract, type Bug, type BugContent } from "@nak/shared";
-import { useState } from "react";
-import { callApi, workItemQuery } from "@/lib/api";
-import { keepDraftWhenOutdated } from "@/lib/edit-refusal";
-import { failureMessage } from "@/lib/refusal-messages";
-import { AcceptanceSection } from "@/pages/AcceptanceSection";
-import { AssignmentSection } from "@/pages/AssignmentSection";
-import { BlockedSection } from "@/pages/BlockedSection";
+import { callApi } from "@/lib/api";
+import { useContentEdit } from "@/lib/use-content-edit";
+import { ActivityTabs } from "@/pages/ActivityTabs";
 import { BugForm, priorityLabels } from "@/pages/BugForm";
-import { CommentsSection } from "@/pages/CommentsSection";
-import { HistorySection, ShownValue } from "@/pages/HistorySection";
-import { StoryPointsSection } from "@/pages/StoryPointsSection";
-import { SprintMark } from "@/pages/SprintMark";
+import { DetailsColumn, Property } from "@/pages/DetailsColumn";
 import { WorkItemLayout } from "@/pages/WorkItemLayout";
 
 export function BugPage({ workItemKey, bug }: { workItemKey: string; bug: Bug }) {
-  const queryClient = useQueryClient();
-  const [error, setError] = useState<string | null>(null);
-  const [refusedDraft, setRefusedDraft] = useState<BugContent | null>(null);
-
-  const save = useMutation({
-    mutationFn: (content: BugContent) =>
-      callApi(apiContract.editBug, { id: workItemKey, body: { ...content, version: bug.version } }),
-    onSuccess: (updated) => {
-      setError(null);
-      setRefusedDraft(null);
-      queryClient.setQueryData(workItemQuery(workItemKey).queryKey, updated);
-      return queryClient.invalidateQueries({ queryKey: ["projects"] });
-    },
-    onError: async (failure, draft) => {
-      setError(failureMessage(failure, "The Bug could not be saved."));
-      await keepDraftWhenOutdated(failure, queryClient, workItemKey, () => setRefusedDraft(draft));
-    },
+  const edit = useContentEdit<BugContent>({
+    workItemKey,
+    save: (content) => callApi(apiContract.editBug, { id: workItemKey, body: { ...content, version: bug.version } }),
+    failure: "The Bug could not be saved.",
+    alsoRefresh: ["projects"],
   });
 
   return (
     <WorkItemLayout
-      heading={`${bug.key} ${bug.title}`}
+      item={bug}
+      edit={edit}
+      reading={
+        <div className="space-y-4">
+          <section className="space-y-1">
+            <h2 className="font-semibold">Description</h2>
+            <p className="whitespace-pre-wrap">{bug.description || "No description yet."}</p>
+          </section>
+          <section className="space-y-1">
+            <h2 className="font-semibold">Steps to reproduce</h2>
+            <p className="whitespace-pre-wrap">{bug.stepsToReproduce || "No steps to reproduce yet."}</p>
+          </section>
+        </div>
+      }
+      form={(cancel) => <BugForm key={bug.version} initial={bug} canSetPriority={bug.canSetPriority} submitLabel="Save changes" pending={edit.pending} onSubmit={edit.save} onCancel={cancel} />}
       details={
-        <>
-          <SprintMark sprint={bug.sprint} />
-          <AcceptanceSection item={bug} />
-          <StoryPointsSection
-            workItemKey={workItemKey}
-            storyPoints={bug.storyPoints}
-            missing={bug.missing}
-            canSet={bug.canSetStoryPoints}
-          />
-          <AssignmentSection
-            workItemKey={workItemKey}
-            projectId={bug.projectId}
-            assignee={bug.assignee}
-            timeline={bug.timeline}
-            sprint={bug.sprint}
-            canAssign={bug.canAssign}
-          />
-          <BlockedSection
-            workItemKey={workItemKey}
-            projectId={bug.projectId}
-            blockedReason={bug.blockedReason}
-            canSetBlocked={bug.canSetBlocked}
-          />
-        </>
+        <DetailsColumn item={bug}>
+          <Property label="Priority">{bug.priority ? priorityLabels[bug.priority] : "Not set"}</Property>
+        </DetailsColumn>
       }
     >
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
-
-      {bug.canEdit ? (
-        <BugForm
-          key={bug.version}
-          initial={bug}
-          canSetPriority={bug.canSetPriority}
-          submitLabel="Save changes"
-          pending={save.isPending}
-          onSubmit={(content) => save.mutate(content)}
-        />
-      ) : (
-        <section className="space-y-3 text-sm">
-          <p>Priority: {bug.priority ? priorityLabels[bug.priority] : "Not set"}</p>
-          <p className="whitespace-pre-wrap">{bug.description}</p>
-          <div>
-            <h2 className="font-semibold">Steps to reproduce</h2>
-            <p className="whitespace-pre-wrap">{bug.stepsToReproduce}</p>
-          </div>
-        </section>
-      )}
-
-      {refusedDraft && (
-        <section aria-labelledby="refused-draft" className="space-y-2 rounded-md border p-3 text-sm">
-          <h2 id="refused-draft" className="font-semibold">
-            Your changes that were not saved
-          </h2>
-          <ShownValue value={refusedDraft} />
-        </section>
-      )}
-
-      <CommentsSection workItemKey={workItemKey} />
-
-      <HistorySection history={bug.history} itemName="Bug" />
+      <ActivityTabs workItemKey={workItemKey} history={bug.history} itemName="Bug" />
     </WorkItemLayout>
   );
 }

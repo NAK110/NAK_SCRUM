@@ -56,7 +56,8 @@ test("the Scrum Master assigns a Story, sets its Timeline, and starts the Sprint
   await page.getByLabel("Timeline start date").fill("2026-03-02");
   await page.getByRole("button", { name: "Save Timeline" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByRole("cell", { name: "2026-03-02 to 2026-03-06" })).toBeVisible();
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Changed the Timeline" })).toContainText("2026-03-02 to 2026-03-06");
 
   await page.request.post(`/api/projects/${projectId}/sprints`, {
     data: { name: "Sprint 0", goal: "Tidy up first", startDate: "2026-02-02" },
@@ -89,7 +90,8 @@ test("a Team Member sees the Assignee and Timeline but can't change them", async
 
   await page.goto("/work-items/STT-1");
 
-  await expect(page.getByText("Assignee: Not assigned")).toBeVisible();
-  await expect(page.getByText("Timeline: Not set")).toBeVisible();
+  const details = page.getByRole("complementary", { name: "Details" });
+  await expect(details.getByText("Not assigned")).toBeVisible();
+  await expect(details.getByText("Not set")).toBeVisible();
   await expect(page.getByRole("button", { name: "Save Timeline" })).toHaveCount(0);
 });

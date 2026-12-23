@@ -60,7 +60,12 @@ test("an Assignee marks an item Blocked with a reason, it shows on My Work and t
   await page.getByRole("textbox", { name: "Reason for Blocked" }).fill("Waiting for the staging server");
   await page.getByRole("button", { name: "Mark as Blocked" }).click();
   await expect(page.getByText("Reason: Waiting for the staging server")).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Marked as Blocked" })).toBeVisible();
+  const details = page.getByRole("complementary", { name: "Details" });
+  const blockedMark = details.getByRole("region", { name: "Blocked" });
+  await expect(blockedMark).toContainText("Reason: Waiting for the staging server");
+  expect((await blockedMark.boundingBox())!.y).toBeLessThan((await details.getByText("Status", { exact: true }).boundingBox())!.y);
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Marked as Blocked" })).toBeVisible();
 
   await page.goto("/my-work");
   await expect(row).toContainText("Blocked");
@@ -76,7 +81,8 @@ test("an Assignee marks an item Blocked with a reason, it shows on My Work and t
   await page.goto("/work-items/MYW-1");
   await page.getByRole("button", { name: "Remove Blocked mark" }).click();
   await expect(page.getByRole("button", { name: "Mark as Blocked" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Removed the Blocked mark" })).toBeVisible();
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Removed the Blocked mark" })).toBeVisible();
   await page.goto(`/projects/${projectId}/board`);
   await expect(page.getByRole("region", { name: "To Do" })).not.toContainText("Blocked");
 });
