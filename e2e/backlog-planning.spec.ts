@@ -44,7 +44,8 @@ test("the Scrum Master estimates a Story until it is Ready, and the Backlog filt
   await expect(page.getByText("Needs Story Points.")).toBeVisible();
   await page.getByLabel("Story Points").selectOption("5");
   await expect(page.getByText("Ready", { exact: true })).toBeVisible();
-  await expect(page.getByRole("row", { name: /Sam Master Changed the Story Points None 5/ })).toBeVisible();
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: /Sam Master Changed the Story Points.*None.*5/ })).toBeVisible();
 
   await page.goto("/");
   await page.getByRole("link", { name: "BKR Backlog planning" }).click();

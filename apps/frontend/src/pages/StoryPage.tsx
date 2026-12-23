@@ -2,25 +2,25 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { apiContract, type Story, type StoryContent, type TaskContent } from "@nak/shared";
 import { useState } from "react";
+import { Avatar } from "@/components/Avatar";
+import { TypeIcon } from "@/components/TypeIcon";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { backlogQuery, callApi, workItemQuery } from "@/lib/api";
-import { keepDraftWhenOutdated } from "@/lib/edit-refusal";
 import { failureMessage } from "@/lib/refusal-messages";
 import { statusLabels } from "@/lib/labels";
-import { AcceptanceSection } from "@/pages/AcceptanceSection";
-import { AssignmentSection } from "@/pages/AssignmentSection";
-import { BlockedSection } from "@/pages/BlockedSection";
-import { CommentsSection } from "@/pages/CommentsSection";
-import { HistorySection, ShownValue } from "@/pages/HistorySection";
+import { useContentEdit } from "@/lib/use-content-edit";
+import { ActivityTabs } from "@/pages/ActivityTabs";
+import { DetailsColumn, Property } from "@/pages/DetailsColumn";
 import { StoryForm } from "@/pages/StoryForm";
-import { StoryPointsSection } from "@/pages/StoryPointsSection";
 import { TaskForm } from "@/pages/TaskForm";
-import { SprintMark } from "@/pages/SprintMark";
 import { WorkItemLayout } from "@/pages/WorkItemLayout";
 
 function TasksSection({ story, workItemKey }: { story: Story; workItemKey: string }) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [formVersion, setFormVersion] = useState(0);
+  const done = story.tasks.filter((task) => task.status === "done").length;
 
   const create = useMutation({
     mutationFn: (content: TaskContent) => callApi(apiContract.createTask, { id: workItemKey, body: content }),
@@ -35,158 +35,113 @@ function TasksSection({ story, workItemKey }: { story: Story; workItemKey: strin
     },
   });
 
-  return (
-    <section aria-labelledby="tasks-heading" className="space-y-3">
-      <h2 id="tasks-heading" className="font-semibold">
-        Tasks
-      </h2>
-      {story.tasks.length === 0 ? (
-        <p className="text-sm">This Story has no Tasks yet.</p>
-      ) : (
-        <ol className="divide-y rounded-md border">
-          {story.tasks.map((task) => (
-            <li key={task.key} className="flex flex-wrap justify-between gap-x-3 p-2 text-sm">
-              <span>
-                <Link to="/work-items/$key" params={{ key: task.key }} className="underline">
-                  {task.key}
-                </Link>{" "}
-                {task.title}
-              </span>
-              <span>
-                {task.assignee ? task.assignee.name : "Not assigned"}, {task.timeline ? `${task.timeline.startDate} to ${task.timeline.dueDate}` : "no Timeline"},{" "}
-                {statusLabels[task.status]}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+  const closed = story.status === "in_review" || story.status === "done";
 
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
-      {story.canAddTask ? (
-        <TaskForm
-          key={formVersion}
-          submitLabel="Add Task"
-          pending={create.isPending}
-          onSubmit={(content) => create.mutate(content)}
-        />
-      ) : (
-        (story.status === "in_review" || story.status === "done") && (
-          <p className="text-sm">Tasks can't be added while a Story is In Review or Done.</p>
-        )
-      )}
+  return (
+    <section aria-labelledby="tasks-heading" className="space-y-2">
+      <h2 id="tasks-heading" className="font-semibold">
+        Tasks{" "}
+        {story.tasks.length > 0 && (
+          <span className="font-normal text-muted-foreground">
+            {done} of {story.tasks.length} done
+          </span>
+        )}
+      </h2>
+      <Card className="gap-0 py-0">
+        {story.tasks.length === 0 ? (
+          <p className="px-4 py-3">This Story has no Tasks yet.</p>
+        ) : (
+          <ol className="divide-y">
+            {story.tasks.map((task) => (
+              <li key={task.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
+                <TypeIcon type="task" />
+                <span className="min-w-40 flex-1">
+                  <Link to="/work-items/$key" params={{ key: task.key }} className="mr-2 text-muted-foreground underline">
+                    {task.key}
+                  </Link>{" "}
+                  {task.title}
+                </span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <Avatar name={task.assignee?.name ?? null} />
+                  {task.assignee?.name ?? "Not assigned"}
+                </span>
+                <span className="text-muted-foreground">{task.timeline ? `${task.timeline.startDate} to ${task.timeline.dueDate}` : "no Timeline"}</span>
+                <Badge variant="secondary">{statusLabels[task.status]}</Badge>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {(story.canAddTask || closed || error) && (
+          <div className="space-y-3 border-t bg-muted/50 p-4">
+            {error && (
+              <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
+                {error}
+              </p>
+            )}
+            {story.canAddTask ? (
+              <TaskForm key={formVersion} submitLabel="Add Task" pending={create.isPending} onSubmit={(content) => create.mutate(content)} />
+            ) : (
+              closed && <p>Tasks can't be added while a Story is In Review or Done.</p>
+            )}
+          </div>
+        )}
+      </Card>
     </section>
   );
 }
 
 export function StoryPage({ workItemKey, story }: { workItemKey: string; story: Story }) {
-  const queryClient = useQueryClient();
-  const [error, setError] = useState<string | null>(null);
-  const [refusedDraft, setRefusedDraft] = useState<StoryContent | null>(null);
   const { data: backlog } = useQuery({ ...backlogQuery(story.projectId), enabled: story.canEdit });
-
-  const save = useMutation({
-    mutationFn: (content: StoryContent) =>
-      callApi(apiContract.editStory, { id: workItemKey, body: { ...content, version: story.version } }),
-    onSuccess: (updated) => {
-      setError(null);
-      setRefusedDraft(null);
-      queryClient.setQueryData(workItemQuery(workItemKey).queryKey, updated);
-      return queryClient.invalidateQueries({ queryKey: ["projects"] });
-    },
-    onError: async (failure, draft) => {
-      setError(failureMessage(failure, "The Story could not be saved."));
-      await keepDraftWhenOutdated(failure, queryClient, workItemKey, () => setRefusedDraft(draft));
-    },
+  const edit = useContentEdit<StoryContent>({
+    workItemKey,
+    save: (content) => callApi(apiContract.editStory, { id: workItemKey, body: { ...content, version: story.version } }),
+    failure: "The Story could not be saved.",
+    alsoRefresh: ["projects"],
   });
 
   return (
     <WorkItemLayout
-      heading={`${story.key} ${story.title}`}
-      details={
-        <>
-          <SprintMark sprint={story.sprint} />
-          <AcceptanceSection item={story} />
-          <StoryPointsSection
-            workItemKey={workItemKey}
-            storyPoints={story.storyPoints}
-            missing={story.missing}
-            canSet={story.canSetStoryPoints}
-          />
-          <AssignmentSection
-            workItemKey={workItemKey}
-            projectId={story.projectId}
-            assignee={story.assignee}
-            timeline={story.timeline}
-            sprint={story.sprint}
-            canAssign={story.canAssign}
-          />
-          <BlockedSection
-            workItemKey={workItemKey}
-            projectId={story.projectId}
-            blockedReason={story.blockedReason}
-            canSetBlocked={story.canSetBlocked}
-          />
-        </>
+      item={story}
+      parent={story.epic}
+      edit={edit}
+      reading={
+        <div className="space-y-4">
+          <section className="space-y-1">
+            <h2 className="font-semibold">Description</h2>
+            <p className="whitespace-pre-wrap">{story.description || "No description yet."}</p>
+          </section>
+          <section className="space-y-1">
+            <h2 className="font-semibold">Acceptance criteria</h2>
+            {story.acceptanceCriteria.length === 0 ? (
+              <p>No acceptance criteria yet.</p>
+            ) : (
+              <ul className="list-disc pl-5">
+                {story.acceptanceCriteria.map((criterion, index) => (
+                  <li key={index}>{criterion}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       }
-    >
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
-
-      {story.canEdit ? (
+      form={(cancel) =>
         backlog && (
           <StoryForm
             key={story.version}
             initial={{ ...story, epicKey: story.epic?.key ?? null }}
             epics={backlog.epics}
             submitLabel="Save changes"
-            pending={save.isPending}
-            onSubmit={(content) => save.mutate(content)}
+            pending={edit.pending}
+            onSubmit={edit.save}
+            onCancel={cancel}
           />
         )
-      ) : (
-        <section className="space-y-3 text-sm">
-          <p>
-            {story.epic ? (
-              <>
-                In Epic{" "}
-                <Link to="/work-items/$key" params={{ key: story.epic.key }} className="underline">
-                  {story.epic.key}
-                </Link>{" "}
-                {story.epic.title}
-              </>
-            ) : (
-              "Not in an Epic"
-            )}
-          </p>
-          <p className="whitespace-pre-wrap">{story.description}</p>
-          <div>
-            <h2 className="font-semibold">Acceptance criteria</h2>
-            <ShownValue value={story.acceptanceCriteria} />
-          </div>
-        </section>
-      )}
-
-      {refusedDraft && (
-        <section aria-labelledby="refused-draft" className="space-y-2 rounded-md border p-3 text-sm">
-          <h2 id="refused-draft" className="font-semibold">
-            Your changes that were not saved
-          </h2>
-          <ShownValue value={refusedDraft} />
-        </section>
-      )}
-
+      }
+      details={<DetailsColumn item={story}>{!story.epic && <Property label="Epic">Not in an Epic</Property>}</DetailsColumn>}
+    >
       <TasksSection story={story} workItemKey={workItemKey} />
-
-      <CommentsSection workItemKey={workItemKey} />
-
-      <HistorySection history={story.history} itemName="Story" />
+      <ActivityTabs workItemKey={workItemKey} history={story.history} itemName="Story" />
     </WorkItemLayout>
   );
 }

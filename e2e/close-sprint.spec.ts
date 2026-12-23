@@ -70,7 +70,8 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await page.getByLabel("Timeline start date").fill("2026-03-02");
   await page.getByLabel("Timeline due date").fill("2026-03-06");
   await page.getByRole("button", { name: "Save Timeline" }).click();
-  await expect(page.getByRole("cell", { name: "2026-03-02 to 2026-03-06" })).toBeVisible();
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Changed the Timeline" })).toContainText("2026-03-02 to 2026-03-06");
   await page.request.post("/api/work-items/FUL-2/assignee", { data: { assigneeId: ids.dev }, headers });
   await page.request.post("/api/work-items/FUL-2/timeline", { data: { startDate: "2026-03-02", dueDate: "2026-03-06" }, headers });
 
@@ -111,5 +112,5 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await expect(page.getByRole("list", { name: "Backlog" }).getByRole("listitem").first()).toContainText("FUL-2");
 
   await page.goto("/work-items/FUL-2");
-  await expect(page.getByRole("region", { name: "Status" }).getByText("In Progress", { exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Details" }).getByText("In Progress", { exact: true })).toBeVisible();
 });

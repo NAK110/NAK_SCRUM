@@ -92,6 +92,23 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   for (const key of ["LAY-2", "LAY-3", "LAY-6"]) await post(`/api/work-items/${key}/blocked`, { reason: url });
 
   for (const key of ["LAY-1", "LAY-2", "LAY-3", "LAY-6"]) await expectToFit(page, `/work-items/${key}`, "Times are in Phnom Penh time.");
+  // * The edit form and the History only show after a click, so they are checked apart from the pages as they load.
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await page.goto("/work-items/LAY-2");
+    await page.getByRole("tab", { name: "History" }).click();
+    await page.getByRole("button", { name: "Archive Story" }).click();
+    expect.soft(await overflows(page), `History and Archive at ${size.width}px`).toEqual([]);
+  }
+  await signIn(longEmail("owner"), "Olga Owner");
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await page.goto("/work-items/LAY-2");
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(page.getByLabel("Title")).toBeVisible();
+    expect.soft(await overflows(page), `the edit form at ${size.width}px`).toEqual([]);
+  }
+  await signIn(longEmail("master"), "Sam Master");
   await expectToFit(page, `/projects/${projectId}/members`, "Sam Master");
   await expectToFit(page, `/projects/${projectId}/sprints`, "New Sprint");
   await expectToFit(page, `/projects/${projectId}/backlog`, "Planned");

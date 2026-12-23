@@ -51,7 +51,7 @@ test("the Product Owner accepts a Story in review, and the Epic becomes Done", a
 
   await signIn(emailOf("master"), "Sam Master");
   await page.goto("/work-items/ACA-2");
-  await expect(page.getByRole("heading", { name: "Status" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Details" })).toContainText("In Review");
   await expect(page.getByRole("button", { name: "Accept" })).toHaveCount(0);
 
   await signIn(emailOf("owner"), "Olga Owner");
@@ -78,5 +78,5 @@ test("the Product Owner sends a Story back with a comment", async ({ page, baseU
 
   await expect(page.getByRole("button", { name: "Accept" })).toHaveCount(0);
   await expect(page.getByText("The link must expire")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Status" }).getByText("In Progress", { exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Details" }).getByText("In Progress", { exact: true })).toBeVisible();
 });

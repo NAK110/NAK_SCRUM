@@ -57,9 +57,13 @@ test("a Product Owner groups a Story in an Epic and reports a Bug with a Priorit
   await expect(page.getByRole("link", { name: "EPB-2" })).toBeVisible();
 
   await page.goto("/work-items/EPB-3");
+  const details = page.getByRole("complementary", { name: "Details" });
+  await expect(details).toContainText("High");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Priority")).toHaveValue("high");
-  await expect(page.getByRole("row", { name: /Olga Owner Reported the Bug/ })).toBeVisible();
-  await expect(page.getByRole("row", { name: /Olga Owner Changed the Priority None High/ })).toBeVisible();
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Olga Owner Reported the Bug" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: /Olga Owner Changed the Priority.*None.*High/ })).toBeVisible();
 });
 
 test("a Team Member reports a Bug but can't set its Priority", async ({ page, baseURL }) => {
@@ -81,6 +85,7 @@ test("a Team Member reports a Bug but can't set its Priority", async ({ page, ba
   await expect(dialog).toHaveCount(0);
 
   await page.getByRole("link", { name: "TMB-1" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Title")).toHaveValue("Login button does nothing");
   await expect(page.getByLabel("Priority")).toHaveCount(0);
 });

@@ -45,14 +45,17 @@ test("a Product Owner writes a Story, finds it by its key, and edits it", async 
   await page.getByRole("button", { name: "Find" }).click();
   await expect(page.getByRole("heading", { name: "STY-1 Reset my password" })).toBeVisible();
 
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByRole("button", { name: "Move criterion 2 up" }).click();
   await page.getByLabel("Title").fill("Reset a forgotten password");
   await page.getByRole("button", { name: "Save changes" }).click();
 
   await expect(page.getByRole("heading", { name: "STY-1 Reset a forgotten password" })).toBeVisible();
-  await expect(page.getByLabel("Acceptance criterion 1")).toHaveValue("The link works once");
-  await expect(page.getByRole("row", { name: /Olga Owner Changed the title Reset my password/ })).toBeVisible();
-  await expect(page.getByRole("row", { name: /Olga Owner Created the Story/ })).toBeVisible();
+  await expect(page.getByLabel("Title")).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("listitem").first()).toContainText("The link works once");
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: /Olga Owner Changed the title.*Reset my password/ })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Olga Owner Created the Story" })).toBeVisible();
 });
 
 test("typing a key that no Work Item has says so in the find box", async ({ page, baseURL }) => {
@@ -72,6 +75,7 @@ test("a refused save shows the newer version and keeps what the person typed", a
   await page.request.post(`/api/projects/${projectId}/stories`, { data: content, headers });
 
   await page.goto("/work-items/CLH-1");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Title")).toHaveValue("Original");
   await page.getByLabel("Title").fill("My title");
   await page.request.post("/api/work-items/CLH-1/edit", {
@@ -92,6 +96,7 @@ test("coming back to the window keeps what the person typed, even when someone e
   await page.request.post(`/api/projects/${projectId}/stories`, { data: content, headers });
 
   await page.goto("/work-items/FCS-1");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Title")).toHaveValue("Original");
   await page.getByLabel("Title").fill("My title");
   await page.request.post("/api/work-items/FCS-1/edit", {
@@ -130,4 +135,30 @@ test("the details of a Work Item come after its main column, both on screen and 
     if (width === 500) expect(details.y).toBeGreaterThan(main.y + main.height);
     else expect(details.x).toBeGreaterThan(main.x + main.width);
   }
+});
+
+test("a Work Item opens for reading under its breadcrumb, and Cancel leaves it unchanged", async ({ page, baseURL }) => {
+  const { projectId, headers } = await givenProjectOwnedBy(page, baseURL!, "RDG");
+  await page.request.post(`/api/projects/${projectId}/epics`, { data: { title: "Accounts", description: "" }, headers });
+  await page.request.post(`/api/projects/${projectId}/stories`, {
+    data: { title: "Reset my password", description: "I forgot it.", acceptanceCriteria: ["A reset link arrives"], epicKey: "RDG-1" },
+    headers,
+  });
+
+  await page.goto("/work-items/RDG-2");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1, name: "RDG-2 Reset my password" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "RDG-1 Accounts" })).toBeVisible();
+  await expect(main.getByText("RDG Stories")).toBeVisible();
+  await expect(main.getByRole("paragraph").filter({ hasText: "I forgot it." })).toBeVisible();
+  await expect(main.getByRole("listitem").filter({ hasText: "A reset link arrives" })).toBeVisible();
+  await expect(page.getByLabel("Title")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByLabel("Title").fill("Something else");
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  await expect(page.getByLabel("Title")).toHaveCount(0);
+  await expect(main.getByRole("heading", { level: 1, name: "RDG-2 Reset my password" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
 });

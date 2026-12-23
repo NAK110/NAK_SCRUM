@@ -60,8 +60,9 @@ test("the Scrum Master adds a Ready item to the running Sprint and takes it out 
   await expect(page.getByRole("list", { name: "Backlog" })).toContainText("CHA-2");
 
   await page.goto("/work-items/CHA-2");
-  await expect(page.getByRole("cell", { name: "Added to the Sprint after it started" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Removed from the Sprint after it started" })).toBeVisible();
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Added to the Sprint after it started" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Removed from the Sprint after it started" })).toBeVisible();
 });
 
 test("the Scrum Master reassigns open work whose Assignee was deactivated", async ({ page, baseURL }) => {
