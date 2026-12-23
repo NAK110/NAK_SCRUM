@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { e2eFirstAdminEmail } from "../playwright.config";
-import { moveTo } from "./helpers";
+import { createSprint, moveTo } from "./helpers";
 
 test("a full Sprint: write, estimate, plan, assign, start, review, accept, and close with one unfinished item", async ({ page, baseURL }) => {
   const headers = { origin: baseURL! };
@@ -48,11 +48,8 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await page.request.post("/api/work-items/FUL-2/story-points", { data: { storyPoints: 3 }, headers });
 
   await page.goto(`/projects/${projectId}/sprints`);
-  await page.getByLabel("Sprint name").fill("Sprint 1");
-  await page.getByLabel("Sprint goal").fill("Let people recover accounts");
-  await page.getByLabel("Start date").fill("2026-03-02");
-  await page.getByRole("button", { name: "Create Sprint" }).click();
-  await expect(page.getByText("2026-03-02 to 2026-03-15")).toBeVisible();
+  await createSprint(page, "Sprint 1", "Let people recover accounts", "2026-03-02");
+  await expect(page.getByRole("region", { name: "Sprint 1" })).toContainText("2 Mar to 15 Mar");
   await page.getByRole("link", { name: "FUL Backlog" }).click();
   await page.getByRole("button", { name: "Actions for FUL-1" }).click();
   await page.getByRole("menuitem", { name: "Move to Sprint 1" }).click();
@@ -98,12 +95,18 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await signIn(emailOf("master"), "Sam Master");
   await page.goto(`/projects/${projectId}/sprints`);
   await page.getByRole("button", { name: "Close Sprint 1" }).click();
-  await expect(page.getByRole("alert")).toContainText("Every unfinished item needs a destination before the Sprint can close. Still needed: FUL-2.");
+  const panel = page.getByRole("dialog", { name: "Close Sprint 1" });
+  await panel.getByRole("button", { name: "Close Sprint 1" }).click();
+  await expect(panel.getByRole("alert")).toContainText("Every unfinished item needs a destination before the Sprint can close. Still needed: FUL-2.");
 
   await page.getByRole("combobox", { name: "Destination of FUL-2" }).selectOption({ label: "Top of the Backlog" });
-  await page.getByRole("button", { name: "Close Sprint 1" }).click();
+  await panel.getByRole("button", { name: "Close Sprint 1" }).click();
 
-  await expect(page.getByText("Accepted Story Points: 5.")).toBeVisible();
+  const closed = page.getByRole("region", { name: "Sprint 1" });
+  await expect(closed).toContainText("2 Mar to 15 Mar · 5 points accepted");
+  await expect(page.getByRole("list", { name: "Finished items in Sprint 1" })).toHaveCount(0);
+  await closed.getByText("5 points accepted").click();
+  await expect(closed.getByRole("img", { name: "Burndown chart of Sprint 1" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Finished items in Sprint 1", exact: true })).toContainText("FUL-1");
   await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1", exact: true })).toContainText("FUL-2");
   await expect(page.getByRole("list", { name: "Unfinished items in Sprint 1", exact: true })).toContainText("In Review at closing");

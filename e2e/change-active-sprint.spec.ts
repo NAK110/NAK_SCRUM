@@ -42,15 +42,18 @@ test("the Scrum Master adds a Ready item to the running Sprint and takes it out 
   const items = page.getByRole("list", { name: "Items in Sprint 1", exact: true });
   await expect(items).not.toContainText("CHA-2");
 
+  await page.getByRole("button", { name: "Add item to Sprint 1" }).click();
+  const panel = page.getByRole("dialog", { name: "Add a Ready item to Sprint 1" });
   await page.getByLabel("Item to add").selectOption({ label: "CHA-2 Change my email" });
   await page.getByLabel("Assignee of the new item").selectOption({ label: "Second Member" });
   await page.getByLabel("New item start date").fill("2026-03-09");
   await page.getByLabel("New item due date").fill("2026-03-20");
   await page.getByRole("button", { name: "Add to Sprint 1", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("A Timeline must start and end inside the Sprint's dates.");
+  await expect(panel.getByRole("alert")).toContainText("A Timeline must start and end inside the Sprint's dates.");
 
   await page.getByLabel("New item due date").fill("2026-03-13");
   await page.getByRole("button", { name: "Add to Sprint 1", exact: true }).click();
+  await expect(panel).toHaveCount(0);
   await expect(items).toContainText("CHA-2");
   await expect(items).toContainText("Second Member");
 

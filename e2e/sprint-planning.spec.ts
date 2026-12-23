@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { e2eFirstAdminEmail } from "../playwright.config";
+import { createSprint } from "./helpers";
 
 async function givenBacklog(page: Page, baseURL: string, projectKey: string) {
   const headers = { origin: baseURL };
@@ -44,12 +45,16 @@ test("the Scrum Master plans a Sprint, fills it with Ready items, and takes one 
   await page.goto("/");
   await page.getByRole("link", { name: "SPN Sprint planning" }).click();
   await page.getByRole("link", { name: "SPN Sprints" }).click();
-  await page.getByLabel("Sprint name").fill("Sprint 1");
-  await page.getByLabel("Sprint goal").fill("Let people recover accounts");
-  await page.getByLabel("Start date").fill("2026-03-02");
-  await page.getByRole("button", { name: "Create Sprint" }).click();
-  await expect(page.getByText("2026-03-02 to 2026-03-15")).toBeVisible();
-  await expect(page.getByText("0 points", { exact: true })).toBeVisible();
+  await createSprint(page, "Sprint 1", "Let people recover accounts", "2026-03-02");
+  const card = page.getByRole("region", { name: "Sprint 1" });
+  await expect(card).toContainText("2 Mar to 15 Mar · 0 points");
+
+  await page.getByRole("button", { name: "Edit Sprint 1" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit Sprint 1" });
+  await edit.getByLabel("Sprint goal").fill("Let people get back in");
+  await edit.getByRole("button", { name: "Save Sprint" }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(card).toContainText("Let people get back in");
 
   await page.getByRole("link", { name: "SPN Backlog" }).click();
   const backlog = page.getByRole("list", { name: "Backlog" }).getByRole("listitem");
@@ -73,12 +78,12 @@ test("the Scrum Master plans a Sprint, fills it with Ready items, and takes one 
   await expect(planned.getByRole("listitem")).toContainText(["SPN-1", "SPN-3"]);
 
   await page.getByRole("link", { name: "SPN Sprints" }).click();
-  await expect(page.getByText("6 points", { exact: true })).toBeVisible();
+  await expect(card).toContainText("6 points");
   await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("SPN-1");
   await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("SPN-3");
 
   await page.getByRole("button", { name: "Take SPN-3 out of Sprint 1" }).click();
-  await expect(page.getByText("5 points", { exact: true }).first()).toBeVisible();
+  await expect(card).toContainText("· 5 points");
 
   await page.getByRole("link", { name: "SPN Backlog" }).click();
   await expect(backlog).toHaveCount(2);
