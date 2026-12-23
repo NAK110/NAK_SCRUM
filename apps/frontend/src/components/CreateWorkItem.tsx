@@ -47,15 +47,15 @@ function CreateForm({ projects, onLeave }: { projects: Project[]; onLeave: () =>
   );
 }
 
-export function CreateWorkItem({ projects, className, labelClassName }: { projects: Project[]; className: string; labelClassName: string }) {
+export function CreateWorkItem({ projects, className, labelClassName, label = "Create" }: { projects: Project[]; className?: string; labelClassName?: string; label?: string }) {
   const [open, setOpen] = useState(false);
 
   return (
     // * A click outside does not close the dialog, because that would throw away a half-written Work Item.
     <Dialog.Root open={open} onOpenChange={setOpen} disablePointerDismissal>
-      <Dialog.Trigger render={<Button className={className} title="Create" />}>
+      <Dialog.Trigger render={<Button className={className} title={label} />}>
         <Plus className="size-5 shrink-0" />
-        <span className={labelClassName}>Create</span>
+        <span className={labelClassName}>{label}</span>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="drawer-backdrop fixed inset-0 bg-black/20" />

@@ -25,12 +25,16 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
 
   await signIn(emailOf("owner"), "Olga Owner");
   await page.goto(`/projects/${projectId}/backlog`);
+  await page.getByRole("button", { name: "Create Work Item" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Work Item" });
   await page.getByLabel("Title").fill("Reset my password");
   await page.getByLabel("Description").fill("As a user I want to reset my password.");
   await page.getByRole("button", { name: "Add criterion" }).click();
   await page.getByLabel("Acceptance criterion 1").fill("A reset link arrives");
   await page.getByRole("button", { name: "Create Story" }).click();
-  await expect(page.getByRole("link", { name: "FUL-1" })).toBeVisible();
+  await expect(dialog.getByRole("status")).toContainText("Created FUL-1");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
   await page.request.post(`/api/projects/${projectId}/stories`, {
     data: { title: "Change my email", description: "As a user...", acceptanceCriteria: ["A mail arrives"] },
     headers,
@@ -49,11 +53,13 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await page.getByRole("button", { name: "Create Sprint" }).click();
   await expect(page.getByText("2026-03-02 to 2026-03-15")).toBeVisible();
   await page.getByRole("link", { name: "FUL Backlog" }).click();
-  await page.getByLabel("Move FUL-1 into a Sprint").selectOption({ label: "Sprint 1" });
+  await page.getByRole("button", { name: "Actions for FUL-1" }).click();
+  await page.getByRole("menuitem", { name: "Move to Sprint 1" }).click();
   await page.getByRole("link", { name: "FUL Sprints" }).click();
   await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("FUL-1");
   await page.getByRole("link", { name: "FUL Backlog" }).click();
-  await page.getByLabel("Move FUL-2 into a Sprint").selectOption({ label: "Sprint 1" });
+  await page.getByRole("button", { name: "Actions for FUL-2" }).click();
+  await page.getByRole("menuitem", { name: "Move to Sprint 1" }).click();
   await page.getByRole("link", { name: "FUL Sprints" }).click();
   await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("FUL-2");
 

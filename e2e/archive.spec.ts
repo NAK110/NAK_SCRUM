@@ -29,9 +29,13 @@ test("a Product Owner archives a Story by mistake, and it leaves the Backlog but
 
   await page.goto("/");
   await page.getByRole("link", { name: "ARC Archiving" }).click();
+  await page.getByRole("button", { name: "Create Work Item" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Work Item" });
   await page.getByLabel("Type").selectOption("Story");
   await page.getByLabel("Title").fill("Created by mistake");
   await page.getByRole("button", { name: "Create Story" }).click();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
   await page.getByRole("link", { name: "ARC-1" }).click();
 
   await page.getByRole("button", { name: "Archive Story" }).click();
@@ -55,9 +59,14 @@ test("a Team Member sees no Archive button", async ({ page, baseURL }) => {
 
   await page.goto("/");
   await page.getByRole("link", { name: "ARD Archiving" }).click();
+  await page.getByRole("button", { name: "Create Work Item" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Work Item" });
   await page.getByLabel("Title").fill("Login button does nothing");
   await page.getByLabel("Steps to reproduce").fill("Click Sign in");
   await page.getByRole("button", { name: "Report Bug" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Created ARD-1");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
   await page.getByRole("link", { name: "ARD-1" }).click();
 
   await expect(page.getByLabel("Title")).toHaveValue("Login button does nothing");

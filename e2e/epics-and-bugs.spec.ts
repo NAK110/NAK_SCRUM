@@ -30,23 +30,27 @@ test("a Product Owner groups a Story in an Epic and reports a Bug with a Priorit
   await page.goto("/");
   await page.getByRole("link", { name: "EPB Epics and Bugs" }).click();
 
+  await page.getByRole("button", { name: "Create Work Item" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Work Item" });
   await page.getByLabel("Type").selectOption("Epic");
   await page.getByLabel("Title").fill("Account recovery");
   await page.getByRole("button", { name: "Create Epic" }).click();
-  await expect(page.getByRole("link", { name: "EPB-1" })).toBeVisible();
+  await expect(dialog.getByRole("status")).toContainText("Created EPB-1");
 
   await page.getByLabel("Type").selectOption("Story");
   await page.getByLabel("Title").fill("Reset my password");
   await page.getByRole("combobox", { name: "Epic", exact: true }).selectOption({ label: "EPB-1 Account recovery" });
   await page.getByRole("button", { name: "Create Story" }).click();
-  await expect(page.getByRole("link", { name: "EPB-2" })).toBeVisible();
+  await expect(dialog.getByRole("status")).toContainText("Created EPB-2");
 
   await page.getByLabel("Type").selectOption("Bug");
   await page.getByLabel("Title").fill("Sign in does nothing");
   await page.getByLabel("Steps to reproduce").fill("Click Sign in on Safari");
   await page.getByLabel("Priority").selectOption("High");
   await page.getByRole("button", { name: "Report Bug" }).click();
-  await expect(page.getByRole("link", { name: "EPB-3" })).toBeVisible();
+  await expect(dialog.getByRole("status")).toContainText("Created EPB-3");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
 
   await page.getByRole("link", { name: "EPB-1" }).click();
   await expect(page.getByRole("heading", { name: "EPB-1 Account recovery" })).toBeVisible();
@@ -65,12 +69,16 @@ test("a Team Member reports a Bug but can't set its Priority", async ({ page, ba
   await page.goto("/");
   await page.getByRole("link", { name: "TMB Epics and Bugs" }).click();
 
+  await page.getByRole("button", { name: "Create Work Item" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Work Item" });
   await expect(page.getByLabel("Type")).toHaveCount(0);
   await expect(page.getByLabel("Priority")).toHaveCount(0);
   await page.getByLabel("Title").fill("Login button does nothing");
   await page.getByLabel("Steps to reproduce").fill("Click Sign in");
   await page.getByRole("button", { name: "Report Bug" }).click();
-  await expect(page.getByRole("link", { name: "TMB-1" })).toBeVisible();
+  await expect(dialog.getByRole("status")).toContainText("Created TMB-1");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
 
   await page.getByRole("link", { name: "TMB-1" }).click();
   await expect(page.getByLabel("Title")).toHaveValue("Login button does nothing");

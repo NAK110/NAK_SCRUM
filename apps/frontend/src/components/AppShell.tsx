@@ -12,7 +12,7 @@ const linkProps = {
   className: itemClass,
   activeProps: { className: "bg-primary text-primary-foreground" },
   inactiveProps: { className: "text-foreground/70 hover:bg-muted" },
-  activeOptions: { exact: true },
+  activeOptions: { exact: true, includeSearch: false },
 };
 
 export function AppShell({ children }: { children: ReactNode }) {

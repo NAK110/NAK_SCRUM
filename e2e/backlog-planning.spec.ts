@@ -72,7 +72,7 @@ test("a person searches the Backlog by title or key, and clearing the search res
   await search.pressSequentially("EMAIL");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText("BKS-2");
-  await expect(page.getByRole("button", { name: /Move BKS-/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Actions for BKS-/ })).toHaveCount(0);
   await expect(page.getByText("Clear the search and filters to change the order of the Backlog.")).toBeVisible();
 
   await search.fill("bks-3");
@@ -84,7 +84,8 @@ test("a person searches the Backlog by title or key, and clearing the search res
 
   await search.fill("");
   await expect(rows).toHaveCount(3);
-  await expect(page.getByRole("button", { name: "Move BKS-3 up" })).toBeVisible();
+  await page.getByRole("button", { name: "Actions for BKS-3" }).click();
+  await expect(page.getByRole("menuitem", { name: "Move up" })).toBeVisible();
 });
 
 test("the Product Owner ranks the Backlog with the keyboard and a Team Member sees the same order", async ({ page, baseURL }) => {
@@ -94,14 +95,60 @@ test("the Product Owner ranks the Backlog with the keyboard and a Team Member se
   await page.goto("/");
   await page.getByRole("link", { name: "BKO Backlog planning" }).click();
   const rows = page.getByRole("list", { name: "Backlog" }).getByRole("listitem");
-  await page.getByRole("button", { name: "Move BKO-3 up" }).focus();
-  await page.keyboard.press("Enter");
+  const moveUp = async () => {
+    await page.getByRole("button", { name: "Actions for BKO-3" }).press("Enter");
+    await page.getByRole("menuitem", { name: "Move up" }).press("Enter");
+  };
+  await moveUp();
   await expect(rows.nth(1)).toContainText("BKO-3");
-  await page.getByRole("button", { name: "Move BKO-3 up" }).press("Enter");
+  await moveUp();
   await expect(rows.first()).toContainText("BKO-3");
 
   await project.signInAs("master");
   await page.reload();
   await expect(rows.first()).toContainText("BKO-3");
-  await expect(page.getByRole("button", { name: /Move BKO-/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Actions for BKO-/ })).toHaveCount(0);
+});
+
+test("the Plan view stays open after a reload and keeps the Backlog marked in the sidebar", async ({ page, baseURL }) => {
+  const project = await givenBacklog(page, baseURL!, "BKP");
+  await project.signInAs("owner");
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "BKP Backlog planning" }).click();
+  await page.getByRole("link", { name: "Plan", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Plan", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "List", exact: true })).not.toHaveAttribute("aria-current");
+  await expect(page.getByRole("link", { name: "BKP Backlog", exact: true })).toHaveAttribute("aria-current", "page");
+
+  await page.getByLabel("New Story title").fill("Export my data");
+  await page.getByLabel("New Story title").press("Enter");
+  await expect(page.getByRole("list", { name: "Backlog" }).getByRole("listitem")).toHaveCount(4);
+});
+
+test("the Scrum Master drags a Story into a Sprint and back out in the Plan view", async ({ page, baseURL }) => {
+  const project = await givenBacklog(page, baseURL!, "BKD");
+  await project.signInAs("master");
+  await page.request.post("/api/work-items/BKD-1/story-points", { data: { storyPoints: 5 }, headers: { origin: baseURL! } });
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "BKD Backlog planning" }).click();
+  await page.getByRole("link", { name: "BKD Sprints" }).click();
+  await page.getByLabel("Sprint name").fill("Sprint 1");
+  await page.getByLabel("Sprint goal").fill("Recover accounts");
+  await page.getByLabel("Start date").fill("2026-03-02");
+  await page.getByRole("button", { name: "Create Sprint" }).click();
+  await page.getByRole("link", { name: "BKD Backlog" }).click();
+  await page.getByRole("link", { name: "Plan", exact: true }).click();
+
+  const backlog = page.getByRole("list", { name: "Backlog" }).getByRole("listitem");
+  const sprint = page.getByRole("region", { name: "Sprint 1" });
+  await backlog.filter({ hasText: "BKD-1" }).dragTo(sprint);
+  await expect(sprint.getByRole("listitem")).toContainText(["BKD-1"]);
+  await expect(backlog).toHaveCount(2);
+
+  await sprint.getByRole("listitem").dragTo(backlog.first());
+  await expect(sprint.getByRole("listitem")).toHaveCount(0);
+  await expect(backlog).toHaveCount(3);
 });

@@ -27,6 +27,8 @@ test("a Product Owner writes a Story, finds it by its key, and edits it", async 
 
   await page.goto("/");
   await page.getByRole("link", { name: "STY Stories" }).click();
+  await page.getByRole("button", { name: "Create Work Item" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Work Item" });
   await page.getByLabel("Title").fill("Reset my password");
   await page.getByLabel("Description").fill("As a user I want to reset my password.");
   await page.getByRole("button", { name: "Add criterion" }).click();
@@ -34,6 +36,8 @@ test("a Product Owner writes a Story, finds it by its key, and edits it", async 
   await page.getByRole("button", { name: "Add criterion" }).click();
   await page.getByLabel("Acceptance criterion 2").fill("The link works once");
   await page.getByRole("button", { name: "Create Story" }).click();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("link", { name: "STY-1" })).toBeVisible();
 
   await page.goto("/");

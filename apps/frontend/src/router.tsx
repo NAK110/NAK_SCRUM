@@ -82,15 +82,17 @@ const projectRoute = createRoute({
 const backlogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/projects/$projectId/backlog",
+  validateSearch: (search): { view?: "plan" } => (search.view === "plan" ? { view: "plan" } : {}),
   beforeLoad: async ({ context }) => {
     const me = await context.queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
     if (!me) throw redirect({ to: "/sign-in" });
   },
   component: function Backlog() {
     const { projectId } = backlogRoute.useParams();
+    const { view = "list" } = backlogRoute.useSearch();
     return (
-      <ProjectFrame key={projectId} projectId={Number(projectId)}>
-        {(project) => <BacklogSection projectId={project.id} />}
+      <ProjectFrame key={projectId} projectId={Number(projectId)} bare>
+        {(project) => <BacklogSection project={project} view={view} />}
       </ProjectFrame>
     );
   },

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { projectQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
 
-export function ProjectFrame({ projectId, children }: { projectId: number; children: (project: Project) => ReactNode }) {
+export function ProjectFrame({ projectId, bare, children }: { projectId: number; bare?: boolean; children: (project: Project) => ReactNode }) {
   const { data: project, error: loadError } = useQuery({ ...projectQuery(projectId), retry: false });
 
   if (loadError) {
@@ -15,6 +15,7 @@ export function ProjectFrame({ projectId, children }: { projectId: number; child
     );
   }
   if (!project) return null;
+  if (bare) return children(project);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">

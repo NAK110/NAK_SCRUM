@@ -53,14 +53,18 @@ test("the Scrum Master plans a Sprint, fills it with Ready items, and takes one 
 
   await page.getByRole("link", { name: "SPN Backlog" }).click();
   const backlog = page.getByRole("list", { name: "Backlog" }).getByRole("listitem");
-  await page.getByLabel("Move SPN-2 into a Sprint").selectOption({ label: "Sprint 1" });
+  const moveIntoSprint = async (key: string) => {
+    await page.getByRole("button", { name: `Actions for ${key}` }).click();
+    await page.getByRole("menuitem", { name: "Move to Sprint 1" }).click();
+  };
+  await moveIntoSprint("SPN-2");
   await expect(page.getByRole("alert")).toContainText(
     "SPN-2 did not move into the Sprint. This item is not Ready, so it can't enter a Sprint. It needs a description, an acceptance criterion, Story Points.",
   );
   await expect(backlog).toHaveCount(3);
 
-  await page.getByLabel("Move SPN-1 into a Sprint").selectOption({ label: "Sprint 1" });
-  await page.getByLabel("Move SPN-3 into a Sprint").selectOption({ label: "Sprint 1" });
+  await moveIntoSprint("SPN-1");
+  await moveIntoSprint("SPN-3");
   await expect(backlog).toHaveCount(1);
   await expect(backlog.first()).toContainText("SPN-2");
   const planned = page.getByRole("region", { name: "Sprint 1" });
