@@ -125,8 +125,8 @@ const retrospectiveRoute = createRoute({
   component: function Retrospective() {
     const { projectId } = retrospectiveRoute.useParams();
     return (
-      <ProjectFrame key={projectId} projectId={Number(projectId)}>
-        {(project) => <RetrospectiveSection projectId={project.id} />}
+      <ProjectFrame key={projectId} projectId={Number(projectId)} bare>
+        {(project) => <RetrospectiveSection project={project} />}
       </ProjectFrame>
     );
   },
