@@ -83,34 +83,37 @@ export function HistorySection({ history, itemName }: { history: HistoryEntry[];
   };
 
   return (
-    <ol className="space-y-4 border-l pl-4 text-sm">
-      {[...history].reverse().map((entry) => {
-        const isPriority = entry.kind === "priority_changed";
-        const before = shownFor(entry.kind, entry.oldValue);
-        const after = shownFor(entry.kind, entry.newValue);
-        return (
-          <li key={entry.id} className="space-y-1">
-            <p>
-              <span className="font-medium">{entry.actor.name}</span> {changeLabels[entry.kind]}{" "}
-              <time dateTime={entry.occurredAt} className="text-muted-foreground">
-                {phnomPenhTime.format(new Date(entry.occurredAt))}
-              </time>
-            </p>
-            {(before ?? after) != null && (
-              <dl className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2">
-                <dt className="text-muted-foreground">Old</dt>
-                <dd>
-                  <ShownValue value={before} isPriority={isPriority} />
-                </dd>
-                <dt className="text-muted-foreground">New</dt>
-                <dd>
-                  <ShownValue value={after} isPriority={isPriority} />
-                </dd>
-              </dl>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">Times are in Phnom Penh time.</p>
+      <ol className="space-y-4 border-l pl-4 text-sm">
+        {[...history].reverse().map((entry) => {
+          const isPriority = entry.kind === "priority_changed";
+          const before = shownFor(entry.kind, entry.oldValue);
+          const after = shownFor(entry.kind, entry.newValue);
+          return (
+            <li key={entry.id} className="space-y-1">
+              <p>
+                <span className="font-medium">{entry.actor.name}</span> {changeLabels[entry.kind]}{" "}
+                <time dateTime={entry.occurredAt} className="text-muted-foreground">
+                  {phnomPenhTime.format(new Date(entry.occurredAt))}
+                </time>
+              </p>
+              {(before ?? after) != null && (
+                <dl className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2">
+                  <dt className="text-muted-foreground">Old</dt>
+                  <dd>
+                    <ShownValue value={before} isPriority={isPriority} />
+                  </dd>
+                  <dt className="text-muted-foreground">New</dt>
+                  <dd>
+                    <ShownValue value={after} isPriority={isPriority} />
+                  </dd>
+                </dl>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

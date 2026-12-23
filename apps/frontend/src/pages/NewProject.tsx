@@ -5,9 +5,10 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { callApi, directoryQuery, projectsQuery, RefusalError } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+import { FormSheet } from "@/components/FormSheet";
+import { Refusal } from "@/components/Refusal";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -71,7 +72,7 @@ function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   );
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 px-4 pb-4">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <Field label="Project name">
         <Input required value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
@@ -94,31 +95,25 @@ function NewProjectForm({ onCreated }: { onCreated: () => void }) {
       <Button type="submit" size="lg" disabled={create.isPending}>
         Create Project
       </Button>
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
+      <Refusal className="text-sm">{error}</Refusal>
     </form>
   );
 }
 
 // * The panel unmounts its content when closed, so each opening starts with an empty form.
 export function NewProject() {
-  const [open, setOpen] = useState(false);
-
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger render={<Button size="lg" />}>
-        <Plus />
-        New Project
-      </SheetTrigger>
-      <SheetContent className="overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle>New Project</SheetTitle>
-        </SheetHeader>
-        <NewProjectForm onCreated={() => setOpen(false)} />
-      </SheetContent>
-    </Sheet>
+    <FormSheet
+      title="New Project"
+      trigger={
+        <>
+          <Plus />
+          New Project
+        </>
+      }
+      triggerProps={{ size: "lg" }}
+    >
+      {(close) => <NewProjectForm onCreated={close} />}
+    </FormSheet>
   );
 }

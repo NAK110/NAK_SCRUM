@@ -12,5 +12,5 @@ const icons = {
 
 export function TypeIcon({ type }: { type: BoardCard["type"] | "epic" }) {
   const [Icon, tone] = icons[type];
-  return <Icon role="img" aria-label={type === "epic" ? "Epic" : workItemTypeLabels[type]} className={cn("size-4 shrink-0", tone)} />;
+  return <Icon role="img" aria-label={workItemTypeLabels[type]} className={cn("size-4 shrink-0", tone)} />;
 }

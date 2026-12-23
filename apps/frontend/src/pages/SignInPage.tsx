@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { authClient, configQuery } from "@/lib/api";
 import { signInErrorMessage } from "@/lib/refusal-messages";
+import { Refusal } from "@/components/Refusal";
 
 export function SignInPage({ error }: { error: string | undefined }) {
   const { data: config } = useQuery(configQuery);
@@ -20,11 +21,7 @@ export function SignInPage({ error }: { error: string | undefined }) {
           <h1 className="text-2xl font-semibold tracking-tight">{config?.appName}</h1>
           <p className="text-muted-foreground">Sign in with the Google account you were invited with.</p>
         </div>
-        {message && (
-          <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-            {message}
-          </p>
-        )}
+        <Refusal>{message}</Refusal>
         <Button
           size="lg"
           onClick={() =>

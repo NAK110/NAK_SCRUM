@@ -6,7 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { TypeIcon } from "@/components/TypeIcon";
 import { Badge } from "@/components/ui/badge";
 import { pointsLabel } from "@/lib/labels";
-import { shortDate } from "@/lib/phnom-penh-time";
+import { dateRange } from "@/lib/phnom-penh-time";
 import { cn } from "@/lib/utils";
 import { DragRow, DropGroup, EpicTag, groupTotal, KeyLink, missingText, Points, RowMenu, type BacklogActions, type Group, type Row } from "@/pages/BacklogParts";
 
@@ -43,7 +43,7 @@ function GroupSection({ group, actions, emptyText }: { group: Group; actions: Ba
           <>
             <Badge variant="outline">Planned</Badge>
             <span className="text-muted-foreground">
-              {shortDate(sprint.startDate)} to {shortDate(sprint.endDate)}
+              {dateRange(sprint.startDate, sprint.endDate)}
             </span>
           </>
         )}

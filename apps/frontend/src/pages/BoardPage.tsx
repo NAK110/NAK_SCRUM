@@ -13,6 +13,7 @@ import { statusTones } from "@/lib/status-tones";
 import { cn } from "@/lib/utils";
 import { BoardEntry, LiftedEntry } from "@/pages/BoardEntry";
 import { SprintPanel } from "@/pages/SprintPanel";
+import { Refusal } from "@/components/Refusal";
 
 // * ADR 0002: every Project has these four Statuses and no others.
 const statuses = WorkItemStatusSchema.options;
@@ -143,11 +144,7 @@ export function BoardPage({ project }: { project: Project }) {
         )}
       </PageHeader>
 
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
+      <Refusal className="text-sm">{error}</Refusal>
 
       {!sprint ? (
         <p className="text-sm">This Project has no active Sprint. Start a Sprint to see its work here.</p>

@@ -68,6 +68,24 @@ test("the Scrum Master adds a Ready item to the running Sprint and takes it out 
   await expect(page.getByRole("listitem").filter({ hasText: "Removed from the Sprint after it started" })).toBeVisible();
 });
 
+test("a refused Take out is explained beside its item", async ({ page, baseURL }) => {
+  const { projectId, emailOf, signIn } = await givenActiveSprint(page, baseURL!, "CHC");
+  await page.goto(`/projects/${projectId}/sprints`);
+  const row = page.getByRole("list", { name: "Items in Sprint 1", exact: true }).getByRole("listitem").filter({ hasText: "CHC-1" });
+  await expect(row).toBeVisible();
+
+  // * The item is accepted behind the open page, so the page still offers to take it out.
+  const post = (path: string, data: unknown) => page.request.post(path, { data, headers: { origin: baseURL! } });
+  await signIn(emailOf("dev"), "Dev Member");
+  await post("/api/work-items/CHC-1/status", { status: "in_review" });
+  await signIn(emailOf("owner"), "Olga Owner");
+  await post("/api/work-items/CHC-1/accept", {});
+  await signIn(emailOf("master"), "Sam Master");
+
+  await row.getByRole("button", { name: "Take CHC-1 out of Sprint 1" }).click();
+  await expect(row.getByRole("alert")).toBeVisible();
+});
+
 test("the Scrum Master reassigns open work whose Assignee was deactivated", async ({ page, baseURL }) => {
   const { projectId, ids, signIn } = await givenActiveSprint(page, baseURL!, "CHB");
   await signIn(e2eFirstAdminEmail, "Ada Admin");

@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/select";
 import { callApi } from "@/lib/api";
 import { statusLabels } from "@/lib/labels";
 import { failureMessage } from "@/lib/refusal-messages";
+import { Refusal } from "@/components/Refusal";
 
 const backlogChoice = "backlog";
 
@@ -40,11 +41,7 @@ export function CloseSprintForm({ sprint, plannedSprints, projectId }: { sprint:
 
   return (
     <form onSubmit={submit} aria-label={`Close ${sprint.name}`} className="space-y-3">
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-          {error}
-        </p>
-      )}
+      <Refusal>{error}</Refusal>
       {unfinished.length === 0 ? (
         <p>Every item is Done. Nothing needs a destination.</p>
       ) : (

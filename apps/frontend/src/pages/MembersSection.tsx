@@ -10,7 +10,8 @@ import { Select } from "@/components/ui/select";
 import { callApi, directoryQuery, projectQuery, projectsQuery } from "@/lib/api";
 import { roleLabels } from "@/lib/labels";
 import { failureMessage } from "@/lib/refusal-messages";
-import { SprintSheet } from "@/pages/SprintSheet";
+import { FormSheet } from "@/components/FormSheet";
+import { Refusal } from "@/components/Refusal";
 
 // * One per place an action can be taken from, so a refusal appears beside what caused it.
 function useProjectAction(projectId: number, onDone?: () => void) {
@@ -30,13 +31,6 @@ function useProjectAction(projectId: number, onDone?: () => void) {
 
   return { run: action.mutate, error };
 }
-
-const ActionError = ({ children }: { children: string | null }) =>
-  children && (
-    <p role="alert" className="w-full rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-      {children}
-    </p>
-  );
 
 function PersonPicker({
   projectId,
@@ -65,7 +59,7 @@ function PersonPicker({
 
   return (
     <form aria-label={label} onSubmit={submit} className="flex flex-wrap gap-2">
-      <ActionError>{error}</ActionError>
+      <Refusal className="w-full">{error}</Refusal>
       <Select className="min-w-0 flex-1" required aria-label={label} value={personId} onChange={(e) => setPersonId(e.target.value)}>
         <option value="">{label}</option>
         {directory?.people
@@ -94,8 +88,8 @@ function MemberRow({ projectId, member, canRemove }: { projectId: number; member
         <span className="block text-muted-foreground">{member.email}</span>
       </span>
       <Badge variant={member.role === "team_member" ? "secondary" : "default"}>{roleLabels[member.role]}</Badge>
+      {/* * Kept on rows with nobody to remove, so the role badges stay in one column. */}
       {canRemove && (
-        // * Kept on rows with nobody to remove, so the role badges stay in one column.
         <span className="w-20 text-right">
           {member.role === "team_member" && (
             <Button
@@ -109,7 +103,7 @@ function MemberRow({ projectId, member, canRemove }: { projectId: number; member
           )}
         </span>
       )}
-      <ActionError>{error}</ActionError>
+      <Refusal className="w-full">{error}</Refusal>
     </li>
   );
 }
@@ -127,7 +121,7 @@ export function MembersSection({ project, isAdministrator }: { project: Project;
         title="Members"
         actions={
           isAdministrator && (
-            <SprintSheet title="Replace a role" trigger="Replace a role" triggerProps={{ variant: "outline" }}>
+            <FormSheet title="Replace a role" trigger="Replace a role" triggerProps={{ variant: "outline" }}>
               {(close) => (
                 <div className="space-y-4">
                   <p className="text-muted-foreground">The person who is replaced becomes a Team Member.</p>
@@ -149,7 +143,7 @@ export function MembersSection({ project, isAdministrator }: { project: Project;
                   />
                 </div>
               )}
-            </SprintSheet>
+            </FormSheet>
           )
         }
       />

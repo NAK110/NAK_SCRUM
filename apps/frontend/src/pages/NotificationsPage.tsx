@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { callApi, notificationsQuery } from "@/lib/api";
-import { phnomPenhDate, phnomPenhTime, phnomPenhToday, shortDate } from "@/lib/phnom-penh-time";
+import { phnomPenhClock, phnomPenhDate, phnomPenhToday, shortDate } from "@/lib/phnom-penh-time";
 import { failureMessage } from "@/lib/refusal-messages";
 import { cn } from "@/lib/utils";
 
@@ -143,7 +143,7 @@ export function NotificationsPage() {
                   {here.map((notification) => {
                     const Icon = icons[notification.kind];
                     const created = new Date(notification.createdAt);
-                    const time = phnomPenhTime.format(created).slice(-5);
+                    const time = phnomPenhClock.format(created);
                     return (
                       <li key={notification.id} className={cn("flex items-center gap-3 px-4 py-3", !notification.read && "bg-primary/5")}>
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">

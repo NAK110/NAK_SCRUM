@@ -34,7 +34,7 @@ export function NeedsYou() {
   for (const { key, type, title, assignee } of waiting.data.items) {
     const mine = entries.get(key);
     if (mine) mine.toAccept = true;
-    else entries.set(key, { key, type, title, overdue: false, blocked: false, toAccept: true, dueSoon: false, note: assignee?.name ?? "Nobody" });
+    else entries.set(key, { key, type, title, overdue: false, blocked: false, toAccept: true, dueSoon: false, note: assignee?.name ?? "Not assigned" });
   }
   if (entries.size === 0) return null;
 

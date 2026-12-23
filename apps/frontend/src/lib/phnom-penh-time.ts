@@ -4,6 +4,8 @@ export const phnomPenhTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Phnom_Penh",
 });
 
+export const phnomPenhClock = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "Asia/Phnom_Penh" });
+
 export const phnomPenhDate = (instant: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Phnom_Penh" }).format(instant);
 
 export const phnomPenhToday = () => phnomPenhDate(new Date());
@@ -19,3 +21,5 @@ export function shortDate(date: string) {
 }
 
 export const isDueSoon = (dueDate: string) => [0, 1].includes(daysBetween(phnomPenhToday(), dueDate));
+
+export const dateRange = (from: string, to: string) => `${shortDate(from)} to ${shortDate(to)}`;

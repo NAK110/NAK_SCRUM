@@ -7,7 +7,7 @@ export const statusLabels: Record<WorkItemStatus, string> = {
   done: "Done",
 };
 
-export const workItemTypeLabels = { story: "Story", bug: "Bug", task: "Task" } as const;
+export const workItemTypeLabels = { epic: "Epic", story: "Story", bug: "Bug", task: "Task" } as const;
 
 export const pointsLabel = (points: number) => (points === 1 ? "1 point" : `${points} points`);
 
