@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { Search } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,16 +27,20 @@ export function FindByKey() {
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 space-y-2">
+    <form onSubmit={submit} className="w-72 max-w-full space-y-1">
       <div className="flex gap-2">
-        <Input
-          required
-          aria-label="Work Item key"
-          placeholder="Find a Work Item by key, such as NAK-12"
-          value={key}
-          onChange={(event) => setKey(event.target.value)}
-        />
-        <Button type="submit" variant="outline">
+        <div className="relative min-w-0 flex-1">
+          <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            required
+            aria-label="Work Item key"
+            placeholder="Open by key, such as NAK-12"
+            value={key}
+            onChange={(event) => setKey(event.target.value)}
+            className="h-9 bg-card pl-8"
+          />
+        </div>
+        <Button type="submit" variant="outline" size="lg" className="bg-card">
           Find
         </Button>
       </div>
