@@ -44,6 +44,11 @@ test("a member sees the Burndown of the active Sprint and can read its values", 
   await signIn(emailOf("dev"), "Dev Member");
   await page.goto(`/projects/${projectId}/sprints`);
 
+  const active = page.getByRole("region", { name: "Sprint 1" });
+  await expect(active).toContainText("14 days left");
+  await expect(active).toContainText("0 of 5 points accepted");
+  await expect(active).toContainText("Let people recover accounts");
+  await expect(page.getByRole("button", { name: "New Sprint" })).toHaveCount(0);
   await expect(page.getByRole("img", { name: "Burndown chart of Sprint 1" })).toBeVisible();
   await page.getByText("Burndown values").click();
   const values = page.getByRole("table", { name: "Burndown of Sprint 1" });
