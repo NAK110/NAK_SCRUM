@@ -140,13 +140,6 @@
 .drawer[data-ending-style] {
   transition-duration: 200ms;
 }
-.drawer-backdrop {
-  transition: opacity 200ms ease-out;
-}
-.drawer-backdrop[data-starting-style],
-.drawer-backdrop[data-ending-style] {
-  opacity: 0;
-}
 @media (prefers-reduced-motion: reduce) {
   .drawer {
     transition: opacity 200ms ease-out;
