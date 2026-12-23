@@ -1,8 +1,10 @@
-import { Menu } from "@base-ui/react/menu";
+import { useDndContext, useDraggable, useDroppable } from "@dnd-kit/core";
 import { Link } from "@tanstack/react-router";
 import type { Backlog, MissingPiece, Person, Sprint } from "@nak/shared";
-import { Bookmark, Bug, Ellipsis } from "lucide-react";
-import type { DragEvent, MouseEvent } from "react";
+import { Ellipsis } from "lucide-react";
+import type { ComponentProps, MouseEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { pointsLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -24,8 +26,7 @@ export type BacklogActions = {
   projectId: number;
   open: (key: string) => void;
   menuFor: (row: Row, group: Group) => { label: string; run: () => void; disabled?: boolean }[];
-  dragProps: (row: Row, group: Group) => object;
-  dropProps: (group: Group, beforeIndex?: number) => object;
+  canDrag: (group: Group) => boolean;
 };
 
 const missingLabels: Record<MissingPiece, string> = {
@@ -38,11 +39,6 @@ const missingLabels: Record<MissingPiece, string> = {
 export const missingText = (missing: MissingPiece[]) => `Needs ${missing.map((piece) => missingLabels[piece]).join(", ")}`;
 
 export const groupTotal = (group: Group) => group.sprint?.totalStoryPoints ?? group.rows.reduce((sum, row) => sum + (row.storyPoints ?? 0), 0);
-
-export function TypeIcon({ type }: { type: Row["type"] }) {
-  const Icon = type === "bug" ? Bug : Bookmark;
-  return <Icon role="img" aria-label={type === "bug" ? "Bug" : "Story"} className={cn("size-4 shrink-0", type === "bug" ? "text-red-600" : "text-primary")} />;
-}
 
 export function Points({ value }: { value: number | null }) {
   const label = value === null ? "Not estimated" : pointsLabel(value);
@@ -83,32 +79,45 @@ export function RowMenu({ row, group, actions }: { row: Row; group: Group; actio
   const items = actions.menuFor(row, group);
   if (items.length === 0) return <span className="w-6 shrink-0" />;
   return (
-    <Menu.Root>
-      <Menu.Trigger aria-label={`Actions for ${row.key}`} className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-transform duration-150 ease-out hover:bg-muted active:scale-[0.97]">
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label={`Actions for ${row.key}`} render={<Button variant="ghost" size="icon-xs" className="text-muted-foreground" />}>
         <Ellipsis className="size-4" />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner align="end" sideOffset={4} className="z-50">
-          <Menu.Popup className="min-w-44 max-w-72 origin-(--transform-origin) rounded-lg bg-popover p-1 shadow-lg ring-1 ring-foreground/10 transition-[opacity,scale] duration-150 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
-            {items.map((item) => (
-              <Menu.Item key={item.label} disabled={item.disabled} onClick={item.run} className="cursor-default rounded-md px-2 py-1.5 text-sm wrap-anywhere outline-none data-disabled:opacity-40 data-highlighted:bg-muted">
-                {item.label}
-              </Menu.Item>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto max-w-72 min-w-44">
+        {items.map((item) => (
+          <DropdownMenuItem key={item.label} disabled={item.disabled} onClick={item.run} className="py-1.5 wrap-anywhere">
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
-export function allowDrop(onDrop: () => void) {
-  return {
-    onDragOver: (event: DragEvent) => event.preventDefault(),
-    onDrop: (event: DragEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-      onDrop();
-    },
-  };
+// * A row and its drop target share one id, because dnd-kit keeps draggables and droppables apart.
+export function DragRow({ row, group, index, actions, className, ...props }: ComponentProps<"li"> & { row: Row; group: Group; index: number; actions: BacklogActions }) {
+  const id = `row:${row.key}`;
+  const drag = useDraggable({ id, data: { row, group }, disabled: !actions.canDrag(group) });
+  const drop = useDroppable({ id, data: { group, index } });
+  return (
+    <li
+      {...props}
+      {...drag.listeners}
+      ref={(node) => {
+        drag.setNodeRef(node);
+        drop.setNodeRef(node);
+      }}
+      onClick={openFromRow(row.key, actions.open)}
+      className={cn("cursor-pointer select-none", drag.isDragging && "opacity-30", className)}
+    />
+  );
+}
+
+export function DropGroup({ group, className, ...props }: ComponentProps<"section"> & { group: Group }) {
+  const { setNodeRef } = useDroppable({ id: `group:${group.sprint?.id ?? "backlog"}`, data: { group } });
+  const { active, over } = useDndContext();
+  const from = (active?.data.current as { group: Group } | undefined)?.group;
+  const to = (over?.data.current as { group: Group } | undefined)?.group;
+  const targeted = to !== undefined && from?.sprint?.id !== to.sprint?.id && to.sprint?.id === group.sprint?.id;
+  return <section {...props} ref={setNodeRef} className={cn(className, targeted && "ring-2 ring-primary ring-inset")} />;
 }

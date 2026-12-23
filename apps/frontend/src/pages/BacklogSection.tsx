@@ -1,23 +1,27 @@
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin, useSensor, useSensors, type CollisionDetection } from "@dnd-kit/core";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { apiContract, type Project } from "@nak/shared";
 import { Search, X } from "lucide-react";
 import { useState } from "react";
 import { CreateWorkItem } from "@/components/CreateWorkItem";
+import { PageHeader } from "@/components/PageHeader";
+import { TypeIcon } from "@/components/TypeIcon";
 import { WorkItemDrawer } from "@/components/WorkItemDrawer";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { backlogQuery, callApi, noBacklogFilter, sprintsQuery, type BacklogFilterChoice } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
 import { cn } from "@/lib/utils";
 import { BacklogList } from "@/pages/BacklogList";
-import { allowDrop, type BacklogActions, type Group, type Row } from "@/pages/BacklogParts";
+import { type BacklogActions, type Group, type Row } from "@/pages/BacklogParts";
 import { BacklogPlan } from "@/pages/BacklogPlan";
 
 export type BacklogView = "list" | "plan";
 
-type Dragged = { key: string; sprintId: number | null };
+type Dragged = { row: Row; group: Group };
 type SprintMove = { key: string; from: number | null; to: number | null };
 
 const views = [
@@ -26,6 +30,9 @@ const views = [
 ] as const;
 
 const selectClass = "h-8 max-w-full rounded-lg bg-card";
+
+// * A row sits inside its group, so the pointer is over both. The row wins, because it says where to rank.
+const rowsFirst: CollisionDetection = (args) => pointerWithin(args).sort((a, b) => Number(String(b.id).startsWith("row:")) - Number(String(a.id).startsWith("row:")));
 
 export function BacklogSection({ project, view }: { project: Project; view: BacklogView }) {
   const projectId = project.id;
@@ -36,6 +43,10 @@ export function BacklogSection({ project, view }: { project: Project; view: Back
   const [error, setError] = useState<string | null>(null);
   const [dragged, setDragged] = useState<Dragged | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
+  );
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
 
   const rank = useMutation({
@@ -93,11 +104,12 @@ export function BacklogSection({ project, view }: { project: Project; view: Back
   function drop(group: Group, beforeIndex?: number) {
     if (!dragged) return;
     setDragged(null);
+    const from = dragged.group.sprint?.id ?? null;
     const to = group.sprint?.id ?? null;
-    if (dragged.sprintId !== to) {
-      if (canPlan && !move.isPending) move.mutate({ key: dragged.key, from: dragged.sprintId, to });
+    if (from !== to) {
+      if (canPlan && !move.isPending) move.mutate({ key: dragged.row.key, from, to });
     } else if (to === null && canReorder && beforeIndex !== undefined) {
-      rankOnto(dragged.key, beforeIndex);
+      rankOnto(dragged.row.key, beforeIndex);
     }
   }
 
@@ -124,43 +136,36 @@ export function BacklogSection({ project, view }: { project: Project; view: Back
         : [];
       return [...reorder, ...moves];
     },
-    dragProps: (row, group) => ({
-      draggable: canPlan || (!group.sprint && canReorder),
-      onDragStart: () => setDragged({ key: row.key, sprintId: group.sprint?.id ?? null }),
-      onDragEnd: () => setDragged(null),
-    }),
-    dropProps: (group, beforeIndex) => allowDrop(() => drop(group, beforeIndex)),
+    canDrag: (group) => canPlan || (!group.sprint && canReorder),
   };
 
   return (
     <div className={cn("space-y-4 p-6", view === "plan" && "lg:flex lg:h-full lg:flex-col")}>
-      <header className="space-y-3">
-        <p className="text-xs wrap-anywhere text-muted-foreground">
-          <Link to="/" className="hover:underline">
-            Projects
-          </Link>{" "}
-          / {project.key} {project.name}
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="mr-auto text-2xl font-semibold tracking-tight">Backlog</h1>
-          <nav aria-label="View" className="flex gap-0.5 rounded-lg bg-muted p-0.5 text-sm">
-            {views.map((option) => (
-              <Link
-                key={option.view}
-                to="/projects/$projectId/backlog"
-                params={{ projectId: String(projectId) }}
-                search={option.search}
-                // * Without this, the router also marks List as current on the Plan view, because an empty search matches any search.
-                activeOptions={{ exact: true }}
-                replace
-                className="rounded-md px-3 py-1 font-medium text-muted-foreground transition-transform duration-150 ease-out active:scale-[0.97] aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs"
-              >
-                {option.label}
-              </Link>
-            ))}
-          </nav>
-          {(backlog.canWrite || backlog.canReportBug) && <CreateWorkItem projects={[project]} label="Create Work Item" />}
-        </div>
+      <PageHeader
+        project={project}
+        title="Backlog"
+        actions={
+          <>
+            <nav aria-label="View" className="flex gap-0.5 rounded-lg bg-muted p-0.5 text-sm">
+              {views.map((option) => (
+                <Link
+                  key={option.view}
+                  to="/projects/$projectId/backlog"
+                  params={{ projectId: String(projectId) }}
+                  search={option.search}
+                  // * Without this, the router also marks List as current on the Plan view, because an empty search matches any search.
+                  activeOptions={{ exact: true }}
+                  replace
+                  className="rounded-md px-3 py-1 font-medium text-muted-foreground transition-transform duration-150 ease-out active:scale-[0.97] aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs"
+                >
+                  {option.label}
+                </Link>
+              ))}
+            </nav>
+            {(backlog.canWrite || backlog.canReportBug) && <CreateWorkItem projects={[project]} label="Create Work Item" />}
+          </>
+        }
+      >
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative max-w-full">
             <Search aria-hidden="true" className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" />
@@ -190,7 +195,7 @@ export function BacklogSection({ project, view }: { project: Project; view: Back
             </Button>
           )}
         </div>
-      </header>
+      </PageHeader>
 
       {backlog.canRank && isFiltered && <p className="text-sm">Clear the search and filters to change the order of the Backlog.</p>}
       {error && (
@@ -199,11 +204,32 @@ export function BacklogSection({ project, view }: { project: Project; view: Back
         </p>
       )}
 
-      {view === "plan" ? (
-        <BacklogPlan groups={groups} actions={actions} quickAdd={backlog.canWrite ? { pending: addStory.isPending, onAdd: addStory.mutateAsync } : null} />
-      ) : (
-        <BacklogList groups={groups} epics={backlog.epics} actions={actions} />
-      )}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={rowsFirst}
+        onDragStart={({ active }) => setDragged(active.data.current as Dragged)}
+        onDragCancel={() => setDragged(null)}
+        onDragEnd={({ over }) => {
+          const target = over?.data.current as { group: Group; index?: number } | undefined;
+          if (target) drop(target.group, target.index);
+          else setDragged(null);
+        }}
+      >
+        {view === "plan" ? (
+          <BacklogPlan groups={groups} actions={actions} quickAdd={backlog.canWrite ? { pending: addStory.isPending, onAdd: addStory.mutateAsync } : null} />
+        ) : (
+          <BacklogList groups={groups} epics={backlog.epics} actions={actions} />
+        )}
+        <DragOverlay dropAnimation={null}>
+          {dragged && (
+            <Card size="sm" className="flex-row items-center gap-2 px-3 py-2 shadow-xl">
+              <TypeIcon type={dragged.row.type} />
+              <span className="shrink-0 text-muted-foreground tabular-nums">{dragged.row.key}</span>
+              <span className="min-w-0 wrap-anywhere">{dragged.row.title}</span>
+            </Card>
+          )}
+        </DragOverlay>
+      </DndContext>
 
       <WorkItemDrawer
         workItemKey={openKey}

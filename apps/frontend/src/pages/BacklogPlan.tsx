@@ -1,12 +1,16 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { TypeIcon } from "@/components/TypeIcon";
+import { Card } from "@/components/ui/card";
 import { pointsLabel } from "@/lib/labels";
-import { EpicTag, groupTotal, KeyLink, missingText, openFromRow, Points, RowMenu, TypeIcon, type BacklogActions, type Group, type Row } from "@/pages/BacklogParts";
+import { shortDate } from "@/lib/phnom-penh-time";
+import { DragRow, DropGroup, EpicTag, groupTotal, KeyLink, missingText, Points, RowMenu, type BacklogActions, type Group, type Row } from "@/pages/BacklogParts";
 
-function Card({ row, index, group, actions }: { row: Row; index: number; group: Group; actions: BacklogActions }) {
+function PlanCard({ row, index, group, actions }: { row: Row; index: number; group: Group; actions: BacklogActions }) {
   return (
-    <li {...actions.dragProps(row, group)} {...actions.dropProps(group, index)} onClick={openFromRow(row.key, actions.open)} className="flex cursor-pointer items-start gap-2 rounded-lg bg-card p-2.5 text-sm shadow-xs ring-1 ring-foreground/10 hover:ring-primary/40">
+    <DragRow row={row} group={group} index={index} actions={actions} className="group/row">
+      <Card size="sm" className="flex-row items-start gap-2 px-2.5 py-2.5 shadow-xs group-hover/row:ring-primary/40">
       <span className="pt-0.5">
         <TypeIcon type={row.type} />
       </span>
@@ -29,7 +33,8 @@ function Card({ row, index, group, actions }: { row: Row; index: number; group: 
       </div>
       <Points value={row.storyPoints} />
       <RowMenu row={row} group={group} actions={actions} />
-    </li>
+      </Card>
+    </DragRow>
   );
 }
 
@@ -56,7 +61,7 @@ export function BacklogPlan({ groups, actions, quickAdd }: { groups: Group[]; ac
 
   return (
     <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <section {...actions.dropProps(backlog)} className="flex min-w-0 flex-col rounded-xl bg-muted p-3 lg:min-h-0">
+      <DropGroup group={backlog} className="flex min-w-0 flex-col rounded-xl bg-muted p-3 lg:min-h-0">
         <h2 className="mb-2 text-sm font-semibold">
           Backlog{" "}
           <span className="font-normal text-muted-foreground">
@@ -68,21 +73,21 @@ export function BacklogPlan({ groups, actions, quickAdd }: { groups: Group[]; ac
         ) : (
           <ol aria-label="Backlog" className="space-y-2 p-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {backlog.rows.map((row, index) => (
-              <Card key={row.key} row={row} index={index} group={backlog} actions={actions} />
+              <PlanCard key={row.key} row={row} index={index} group={backlog} actions={actions} />
             ))}
           </ol>
         )}
         {quickAdd && <QuickAdd {...quickAdd} />}
-      </section>
+      </DropGroup>
 
       <div className="min-w-0 space-y-3 lg:min-h-0 lg:overflow-y-auto">
         {sprints.length === 0 && <p className="text-sm text-muted-foreground">No Sprint is planned. Create one on the Sprints page.</p>}
         {sprints.map((group) => (
-          <section key={group.sprint!.id} aria-label={group.sprint!.name} {...actions.dropProps(group)} className="rounded-xl border-2 border-dashed p-3">
+          <DropGroup key={group.sprint!.id} group={group} aria-label={group.sprint!.name} className="rounded-xl border-2 border-dashed p-3">
             <div className="mb-2 flex flex-wrap items-baseline gap-2 text-sm wrap-anywhere">
               <h2 className="min-w-0 font-semibold">{group.sprint!.name}</h2>
               <span className="text-muted-foreground">
-                {group.sprint!.startDate} to {group.sprint!.endDate}
+                {shortDate(group.sprint!.startDate)} to {shortDate(group.sprint!.endDate)}
               </span>
               <span className="ml-auto font-semibold tabular-nums">{pointsLabel(groupTotal(group))}</span>
             </div>
@@ -91,11 +96,11 @@ export function BacklogPlan({ groups, actions, quickAdd }: { groups: Group[]; ac
             ) : (
               <ul aria-label={`Items in ${group.sprint!.name}`} className="space-y-2">
                 {group.rows.map((row, index) => (
-                  <Card key={row.key} row={row} index={index} group={group} actions={actions} />
+                  <PlanCard key={row.key} row={row} index={index} group={group} actions={actions} />
                 ))}
               </ul>
             )}
-          </section>
+          </DropGroup>
         ))}
       </div>
     </div>

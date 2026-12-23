@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { e2eFirstAdminEmail } from "../playwright.config";
+import { drag } from "./helpers";
 
 async function givenBacklog(page: Page, baseURL: string, projectKey: string) {
   const headers = { origin: baseURL };
@@ -144,11 +145,11 @@ test("the Scrum Master drags a Story into a Sprint and back out in the Plan view
 
   const backlog = page.getByRole("list", { name: "Backlog" }).getByRole("listitem");
   const sprint = page.getByRole("region", { name: "Sprint 1" });
-  await backlog.filter({ hasText: "BKD-1" }).dragTo(sprint);
+  await drag(page, backlog.filter({ hasText: "BKD-1" }), sprint);
   await expect(sprint.getByRole("listitem")).toContainText(["BKD-1"]);
   await expect(backlog).toHaveCount(2);
 
-  await sprint.getByRole("listitem").dragTo(backlog.first());
+  await drag(page, sprint.getByRole("listitem"), backlog.first());
   await expect(sprint.getByRole("listitem")).toHaveCount(0);
   await expect(backlog).toHaveCount(3);
 });

@@ -3,10 +3,12 @@ import type { Backlog } from "@nak/shared";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { TypeIcon } from "@/components/TypeIcon";
 import { Badge } from "@/components/ui/badge";
 import { pointsLabel } from "@/lib/labels";
+import { shortDate } from "@/lib/phnom-penh-time";
 import { cn } from "@/lib/utils";
-import { EpicTag, groupTotal, KeyLink, missingText, openFromRow, Points, RowMenu, TypeIcon, type BacklogActions, type Group, type Row } from "@/pages/BacklogParts";
+import { DragRow, DropGroup, EpicTag, groupTotal, KeyLink, missingText, Points, RowMenu, type BacklogActions, type Group, type Row } from "@/pages/BacklogParts";
 
 const epicColumn = "w-40 shrink-0 @max-2xl:sr-only";
 const pointsColumn = "w-11 shrink-0 @max-2xl:w-auto";
@@ -31,7 +33,7 @@ function GroupSection({ group, actions, emptyText }: { group: Group; actions: Ba
   const List = sprint ? "ul" : "ol";
 
   return (
-    <section aria-label={sprint ? name : undefined} {...actions.dropProps(group)} className="border-b last:border-b-0">
+    <DropGroup group={group} aria-label={sprint ? name : undefined} className="border-b last:border-b-0">
       <div className="flex flex-wrap items-center gap-2 bg-muted/60 px-3 py-2 wrap-anywhere">
         <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="flex min-w-0 items-center gap-2 text-left">
           <ChevronRight aria-hidden="true" className={cn("size-4 shrink-0 transition-transform duration-150 ease-out", expanded && "rotate-90")} />
@@ -41,7 +43,7 @@ function GroupSection({ group, actions, emptyText }: { group: Group; actions: Ba
           <>
             <Badge variant="outline">Planned</Badge>
             <span className="text-muted-foreground">
-              {sprint.startDate} to {sprint.endDate}
+              {shortDate(sprint.startDate)} to {shortDate(sprint.endDate)}
             </span>
           </>
         )}
@@ -60,7 +62,7 @@ function GroupSection({ group, actions, emptyText }: { group: Group; actions: Ba
         ) : (
           <List aria-label={sprint ? `Items in ${name}` : "Backlog"}>
             {rows.map((row, index) => (
-              <li key={row.key} {...actions.dragProps(row, group)} {...actions.dropProps(group, index)} onClick={openFromRow(row.key, actions.open)} className="flex min-h-10 cursor-pointer items-center gap-3 border-t px-3 py-1.5 hover:bg-primary/5">
+              <DragRow key={row.key} row={row} group={group} index={index} actions={actions} className="flex min-h-10 items-center gap-3 border-t px-3 py-1.5 hover:bg-primary/5">
                 <TypeIcon type={row.type} />
                 <span className="w-20 shrink-0 @max-2xl:w-auto">
                   <KeyLink itemKey={row.key} open={actions.open} />
@@ -84,11 +86,11 @@ function GroupSection({ group, actions, emptyText }: { group: Group; actions: Ba
                   )}
                 </span>
                 <RowMenu row={row} group={group} actions={actions} />
-              </li>
+              </DragRow>
             ))}
           </List>
         ))}
-    </section>
+    </DropGroup>
   );
 }
 
