@@ -45,6 +45,12 @@ If a file exists, its values sit between a shared `.env` and the process environ
 
 The backend never defaults `NODE_ENV` to development. A server that forgets to set it loads no environment file and refuses to enable test sign-in.
 
+## Sign in without Google in development
+
+With `ENABLE_TEST_SIGN_IN=true` in `.env.development`, run `pnpm seed` once. It creates an Administrator and a Demo Project with a Product Owner, a Scrum Master, and a Team Member. The sign-in page then lists them, and one click signs you in. `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` still need a value, but any text works.
+
+Anyone who can reach the API port can sign in this way, so keep it off on a shared network.
+
 ## Create the Google sign-in credentials
 
 1. Open the [Google Cloud console](https://console.cloud.google.com/) and create or select a project.

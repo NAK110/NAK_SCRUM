@@ -6,6 +6,7 @@
     "dev": "NODE_ENV=development tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "jobs": "tsx src/jobs.ts",
+    "seed": "NODE_ENV=development tsx src/seed-dev.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",

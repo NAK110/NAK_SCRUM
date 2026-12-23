@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const AppConfigSchema = z.object({
   appName: z.string(),
+  testSignIn: z.boolean(),
 });
 
 export const PersonSchema = z.object({

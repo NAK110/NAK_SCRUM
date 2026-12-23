@@ -6,7 +6,7 @@ import { sendJson } from "./send";
 export function createConfigController(config: Config) {
   return {
     show(_req: Request, res: Response) {
-      sendJson(res, apiContract.config, { appName: config.appName });
+      sendJson(res, apiContract.config, { appName: config.appName, testSignIn: config.testSignIn });
     },
   };
 }
