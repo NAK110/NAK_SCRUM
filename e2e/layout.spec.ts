@@ -110,6 +110,7 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
 
   await signIn(e2eFirstAdminEmail, "Ada Admin");
   await expectToFit(page, `/projects/${projectId}/members`, "Replace a role");
+  await expectToFit(page, "/people", "Copy link");
 
   // * Last, because it deactivates the Assignee and closes the Sprint that the pages above show.
   await post(`/api/people/${ids.dev}/deactivate`, {});
