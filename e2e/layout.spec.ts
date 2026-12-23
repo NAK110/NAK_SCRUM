@@ -99,6 +99,9 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   await expectToFit(page, `/projects/${projectId}/board`, "points accepted");
   await expectToFit(page, `/projects/${projectId}/retrospective`, "Times are in Phnom Penh time.");
 
+  await signIn(longEmail("dev"), "Dara Sok");
+  await expectToFit(page, "/my-work", "Overdue and Blocked");
+
   await signIn(e2eFirstAdminEmail, "Ada Admin");
   await expectToFit(page, `/projects/${projectId}/members`, "Replace a role");
 });
