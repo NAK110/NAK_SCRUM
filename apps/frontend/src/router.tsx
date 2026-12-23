@@ -108,8 +108,8 @@ const sprintsRoute = createRoute({
   component: function Sprints() {
     const { projectId } = sprintsRoute.useParams();
     return (
-      <ProjectFrame key={projectId} projectId={Number(projectId)}>
-        {(project) => <SprintsSection projectId={project.id} />}
+      <ProjectFrame key={projectId} projectId={Number(projectId)} bare>
+        {(project) => <SprintsSection project={project} />}
       </ProjectFrame>
     );
   },

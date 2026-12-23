@@ -106,7 +106,7 @@ export function BurndownChart({ sprint }: { sprint: Sprint }) {
   return (
     <div className="space-y-2 rounded-md border bg-card p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-medium">Burndown</h4>
+        <h3 className="font-medium">Burndown</h3>
         <ul className="flex flex-wrap gap-3 text-muted-foreground">
           <LegendItem label="Remaining Story Points" />
           <LegendItem label="Ideal" dashed />

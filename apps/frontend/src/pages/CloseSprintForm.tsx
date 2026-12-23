@@ -39,8 +39,7 @@ export function CloseSprintForm({ sprint, plannedSprints, projectId }: { sprint:
   }
 
   return (
-    <form onSubmit={submit} aria-label={`Close ${sprint.name}`} className="space-y-2">
-      <h4 className="font-medium">Close {sprint.name}</h4>
+    <form onSubmit={submit} aria-label={`Close ${sprint.name}`} className="space-y-3">
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
           {error}
@@ -53,12 +52,13 @@ export function CloseSprintForm({ sprint, plannedSprints, projectId }: { sprint:
           <p>Choose where each unfinished item goes. An item in In Review counts as unfinished. Items sent to the Backlog go to the top.</p>
           <ul aria-label={`Unfinished items in ${sprint.name}`} className="divide-y rounded-md border">
             {unfinished.map((item) => (
-              <li key={item.key} className="flex flex-wrap items-center gap-2 p-2">
-                <span>{item.key}</span>
-                <span className="grow">{item.title}</span>
-                <span>{statusLabels[item.status]}</span>
+              <li key={item.key} className="flex flex-col gap-1 p-2">
+                <span>
+                  <span className="mr-2 text-muted-foreground">{item.key}</span>
+                  {item.title}
+                </span>
+                <span className="text-muted-foreground">{statusLabels[item.status]}</span>
                 <Select
-                  className="max-w-full"
                   aria-label={`Destination of ${item.key}`}
                   value={choices[item.key] ?? ""}
                   onChange={(event) => setChoices((current) => ({ ...current, [item.key]: event.target.value }))}
@@ -76,7 +76,7 @@ export function CloseSprintForm({ sprint, plannedSprints, projectId }: { sprint:
           </ul>
         </>
       )}
-      <Button type="submit" className="h-auto min-h-8 max-w-full py-1 whitespace-normal" disabled={close.isPending}>
+      <Button type="submit" size="lg" className="h-auto w-full py-1.5 whitespace-normal" disabled={close.isPending}>
         {`Close ${sprint.name}`}
       </Button>
     </form>
