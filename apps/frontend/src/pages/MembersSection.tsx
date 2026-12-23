@@ -1,17 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiContract, type MembershipRole, type Project } from "@nak/shared";
+import { apiContract, type Project } from "@nak/shared";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { callApi, directoryQuery, projectQuery, projectsQuery } from "@/lib/api";
+import { roleLabels } from "@/lib/labels";
 import { failureMessage } from "@/lib/refusal-messages";
 import { Select } from "@/components/ui/select";
-
-const roleLabels: Record<MembershipRole, string> = {
-  product_owner: "Product Owner",
-  scrum_master: "Scrum Master",
-  team_member: "Team Member",
-};
 
 function PersonPicker({
   label,

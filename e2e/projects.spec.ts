@@ -12,6 +12,7 @@ test("an Administrator creates a Project and sees its members", async ({ page, b
   }
 
   await page.goto("/");
+  await page.getByRole("button", { name: "New Project" }).click();
   await page.getByLabel("Project name").fill("Nak Scrum");
   await page.getByLabel("Project key").fill("E2E");
   await page.getByLabel("Product Owner").selectOption({ label: "olga@nak.test (olga@nak.test)" });

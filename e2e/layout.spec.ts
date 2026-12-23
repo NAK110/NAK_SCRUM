@@ -93,6 +93,11 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   await signIn(longEmail("master"), "Sam Master");
   for (const key of ["LAY-2", "LAY-3", "LAY-6"]) await post(`/api/work-items/${key}/blocked`, { reason: url });
 
+  await signIn(longEmail("dev"), "Dara Sok");
+  await expectToFit(page, "/", "points accepted");
+  await expect(page.getByRole("region", { name: "Needs you" })).toBeVisible();
+  await signIn(longEmail("master"), "Sam Master");
+
   for (const key of ["LAY-1", "LAY-2", "LAY-3", "LAY-6"]) await expectToFit(page, `/work-items/${key}`, "Times are in Phnom Penh time.");
   await expectToFit(page, `/projects/${projectId}/members`, "Sam Master");
   await expectToFit(page, `/projects/${projectId}/sprints`, "New Sprint");
