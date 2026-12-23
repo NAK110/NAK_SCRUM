@@ -88,6 +88,8 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   for (const key of ["LAY-1", "LAY-2", "LAY-3", "LAY-6"]) await post(`/api/work-items/${key}/comments`, { body: url, mentionIds: [] });
   await post(`/api/sprints/${active}/retrospective`, { heading: "went_well", text: url });
 
+  for (const status of ["in_progress", "in_review"]) await post("/api/work-items/LAY-3/status", { status });
+
   await signIn(longEmail("master"), "Sam Master");
   for (const key of ["LAY-2", "LAY-3", "LAY-6"]) await post(`/api/work-items/${key}/blocked`, { reason: url });
 
@@ -101,6 +103,9 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
 
   await signIn(longEmail("dev"), "Dara Sok");
   await expectToFit(page, "/my-work", "Overdue and Blocked");
+
+  await signIn(longEmail("owner"), "Olga Owner");
+  await expectToFit(page, "/awaiting-acceptance", "waiting for your decision");
 
   await signIn(e2eFirstAdminEmail, "Ada Admin");
   await expectToFit(page, `/projects/${projectId}/members`, "Replace a role");
