@@ -6,6 +6,15 @@ import { Button } from "@/components/ui/button";
 import { callApi } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
 
+export function ArchivedNotice() {
+  return (
+    <p className="flex items-center gap-2 rounded-md border bg-muted p-3 text-sm">
+      <Badge variant="secondary">Archived</Badge>
+      This item was archived. It stays here for reference and can't be changed.
+    </p>
+  );
+}
+
 export function ArchiveBar({ item }: { item: WorkItem }) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
@@ -27,27 +36,12 @@ export function ArchiveBar({ item }: { item: WorkItem }) {
     },
   });
 
-  if (!item.archived && !item.canArchive) return null;
-
   return (
-    <div className="mx-auto max-w-6xl space-y-3 px-6 pt-6">
-      {item.archived && (
-        <p className="flex items-center gap-2 rounded-md border bg-muted p-3 text-sm">
-          <Badge variant="secondary">Archived</Badge>
-          This item was archived. It stays here for reference and can't be changed.
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
-
+    <>
       {item.canArchive &&
         (confirming ? (
-          <div className="flex items-center gap-2 text-sm">
-            <span>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="min-w-0 wrap-anywhere">
               Archive {item.key}? It leaves the Backlog and lists.
               {item.type === "story" && " Its Tasks are archived too."}
             </span>
@@ -59,10 +53,16 @@ export function ArchiveBar({ item }: { item: WorkItem }) {
             </Button>
           </div>
         ) : (
-          <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
-            Archive {item.type === "bug" ? "Bug" : item.type[0]!.toUpperCase() + item.type.slice(1)}
+          <Button variant="ghost" onClick={() => setConfirming(true)}>
+            Archive {item.type[0]!.toUpperCase() + item.type.slice(1)}
           </Button>
         ))}
-    </div>
+
+      {error && (
+        <p role="alert" className="w-full rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+          {error}
+        </p>
+      )}
+    </>
   );
 }

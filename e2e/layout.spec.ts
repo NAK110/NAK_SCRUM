@@ -42,7 +42,7 @@ async function expectToFit(page: Page, path: string, loaded: string) {
 }
 
 test("long unbroken text never pushes a page sideways or a control off screen", async ({ page, baseURL }) => {
-  // * One test loads every page at two widths, which takes longer than the default 30 seconds.
+  // * One test loads every page at two widths, which no longer fits in the default time.
   test.slow();
   const headers = { origin: baseURL! };
   const post = async (path: string, data: unknown) => {
@@ -101,6 +101,23 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   await signIn(longEmail("master"), "Sam Master");
 
   for (const key of ["LAY-1", "LAY-2", "LAY-3", "LAY-6"]) await expectToFit(page, `/work-items/${key}`, "Times are in Phnom Penh time.");
+  // * The edit form and the History only show after a click, so they are checked apart from the pages as they load.
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await page.goto("/work-items/LAY-2");
+    await page.getByRole("tab", { name: "History" }).click();
+    await page.getByRole("button", { name: "Archive Story" }).click();
+    expect.soft(await overflows(page), `History and Archive at ${size.width}px`).toEqual([]);
+  }
+  await signIn(longEmail("owner"), "Olga Owner");
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await page.goto("/work-items/LAY-2");
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(page.getByLabel("Title")).toBeVisible();
+    expect.soft(await overflows(page), `the edit form at ${size.width}px`).toEqual([]);
+  }
+  await signIn(longEmail("master"), "Sam Master");
   await expectToFit(page, `/projects/${projectId}/members`, "Sam Master");
   await expectToFit(page, `/projects/${projectId}/sprints`, "New Sprint");
   await expectToFit(page, `/projects/${projectId}/backlog`, "Planned");
@@ -117,6 +134,10 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
 
   await signIn(e2eFirstAdminEmail, "Ada Admin");
   await expectToFit(page, `/projects/${projectId}/members`, "Replace a role");
+  await page.getByRole("button", { name: "Replace a role" }).click();
+  const roles = page.getByRole("dialog", { name: "Replace a role" });
+  await expect(roles).toBeVisible();
+  expect(await roles.evaluate((element) => element.scrollWidth - element.clientWidth), "roles panel at 390px").toBeLessThanOrEqual(1);
   await expectToFit(page, "/people", "Copy link");
 
   // * Last, because it deactivates the Assignee and closes the Sprint that the pages above show.

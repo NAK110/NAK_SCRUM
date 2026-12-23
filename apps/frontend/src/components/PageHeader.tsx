@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { Project } from "@nak/shared";
 import type { ReactNode } from "react";
 
-export function PageHeader({ project, title, actions, children }: { project?: Project; title: string; actions?: ReactNode; children?: ReactNode }) {
+export function PageHeader({ project, trail, title, actions, children }: { project?: Project; trail?: ReactNode; title: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
     <header className="space-y-3">
       {project && (
@@ -11,10 +11,11 @@ export function PageHeader({ project, title, actions, children }: { project?: Pr
             Projects
           </Link>{" "}
           / {project.key} {project.name}
+          {trail}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="mr-auto min-w-0 text-2xl font-semibold tracking-tight text-balance wrap-anywhere">{title}</h1>
         {actions}
       </div>
       {children}

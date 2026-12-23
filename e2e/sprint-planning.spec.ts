@@ -90,7 +90,7 @@ test("the Scrum Master plans a Sprint, fills it with Ready items, and takes one 
   await expect(backlog.first()).toContainText("SPN-3");
 
   await page.goto("/work-items/SPN-1");
-  await expect(page.getByText("In Sprint 1")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Details" })).toContainText("Sprint 1");
   await page.getByRole("button", { name: "Archive Story" }).click();
   await page.getByRole("button", { name: "Confirm archive" }).click();
   await expect(page.getByRole("alert")).toContainText("is in a Sprint");

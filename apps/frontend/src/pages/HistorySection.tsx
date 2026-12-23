@@ -1,9 +1,7 @@
 import type { HistoryEntry } from "@nak/shared";
 import { pointsLabel, statusLabels } from "@/lib/labels";
 import { priorityLabels } from "@/pages/BugForm";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
-const cellClass = "whitespace-normal @max-xl:block @max-xl:py-0.5";
+import { phnomPenhTime } from "@/lib/phnom-penh-time";
 
 export function ShownValue({ value, isPriority = false }: { value: unknown; isPriority?: boolean }) {
   if (value === null || value === undefined) return <span>None</span>;
@@ -85,37 +83,34 @@ export function HistorySection({ history, itemName }: { history: HistoryEntry[];
   };
 
   return (
-    <section className="@container space-y-2">
-      <h2 className="font-semibold">History</h2>
-      {/* * Five columns do not fit a narrow container, so each entry stacks there instead of hiding Old and New behind a sideways scroll. */}
-      <Table className="table-fixed @max-xl:block">
-        <TableHeader className="@max-xl:sr-only">
-          <TableRow>
-            <TableHead className="w-[18%]">When</TableHead>
-            <TableHead className="w-[14%]">Who</TableHead>
-            <TableHead className="w-[22%]">Change</TableHead>
-            <TableHead>Old</TableHead>
-            <TableHead>New</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody className="@max-xl:block">
-          {[...history].reverse().map((entry) => (
-            <TableRow key={entry.id} className="@max-xl:block @max-xl:py-2">
-              <TableCell className={cellClass}>{new Date(entry.occurredAt).toLocaleString()}</TableCell>
-              <TableCell className={cellClass}>{entry.actor.name}</TableCell>
-              <TableCell className={cellClass}>{changeLabels[entry.kind]}</TableCell>
-              <TableCell className={cellClass}>
-                <span className="font-medium @xl:hidden">Old: </span>
-                <ShownValue value={shownFor(entry.kind, entry.oldValue)} isPriority={entry.kind === "priority_changed"} />
-              </TableCell>
-              <TableCell className={cellClass}>
-                <span className="font-medium @xl:hidden">New: </span>
-                <ShownValue value={shownFor(entry.kind, entry.newValue)} isPriority={entry.kind === "priority_changed"} />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </section>
+    <ol className="space-y-4 border-l pl-4 text-sm">
+      {[...history].reverse().map((entry) => {
+        const isPriority = entry.kind === "priority_changed";
+        const before = shownFor(entry.kind, entry.oldValue);
+        const after = shownFor(entry.kind, entry.newValue);
+        return (
+          <li key={entry.id} className="space-y-1">
+            <p>
+              <span className="font-medium">{entry.actor.name}</span> {changeLabels[entry.kind]}{" "}
+              <time dateTime={entry.occurredAt} className="text-muted-foreground">
+                {phnomPenhTime.format(new Date(entry.occurredAt))}
+              </time>
+            </p>
+            {(before ?? after) != null && (
+              <dl className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2">
+                <dt className="text-muted-foreground">Old</dt>
+                <dd>
+                  <ShownValue value={before} isPriority={isPriority} />
+                </dd>
+                <dt className="text-muted-foreground">New</dt>
+                <dd>
+                  <ShownValue value={after} isPriority={isPriority} />
+                </dd>
+              </dl>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

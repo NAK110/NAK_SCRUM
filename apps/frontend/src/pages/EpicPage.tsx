@@ -1,66 +1,33 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { apiContract, type Epic, type EpicContent } from "@nak/shared";
-import { useState } from "react";
-import { callApi, workItemQuery } from "@/lib/api";
-import { keepDraftWhenOutdated } from "@/lib/edit-refusal";
-import { failureMessage } from "@/lib/refusal-messages";
-import { CommentsSection } from "@/pages/CommentsSection";
+import { TypeIcon } from "@/components/TypeIcon";
+import { Card } from "@/components/ui/card";
+import { callApi } from "@/lib/api";
+import { useContentEdit } from "@/lib/use-content-edit";
+import { ActivityTabs } from "@/pages/ActivityTabs";
 import { EpicForm } from "@/pages/EpicForm";
-import { HistorySection, ShownValue } from "@/pages/HistorySection";
 import { WorkItemLayout } from "@/pages/WorkItemLayout";
 
 export function EpicPage({ workItemKey, epic }: { workItemKey: string; epic: Epic }) {
-  const queryClient = useQueryClient();
-  const [error, setError] = useState<string | null>(null);
-  const [refusedDraft, setRefusedDraft] = useState<EpicContent | null>(null);
-
-  const save = useMutation({
-    mutationFn: (content: EpicContent) =>
-      callApi(apiContract.editEpic, { id: workItemKey, body: { ...content, version: epic.version } }),
-    onSuccess: (updated) => {
-      setError(null);
-      setRefusedDraft(null);
-      queryClient.setQueryData(workItemQuery(workItemKey).queryKey, updated);
-      return queryClient.invalidateQueries({ queryKey: ["projects"] });
-    },
-    onError: async (failure, draft) => {
-      setError(failureMessage(failure, "The Epic could not be saved."));
-      await keepDraftWhenOutdated(failure, queryClient, workItemKey, () => setRefusedDraft(draft));
-    },
+  const edit = useContentEdit<EpicContent>({
+    workItemKey,
+    save: (content) => callApi(apiContract.editEpic, { id: workItemKey, body: { ...content, version: epic.version } }),
+    failure: "The Epic could not be saved.",
+    alsoRefresh: ["projects"],
   });
 
   return (
     <WorkItemLayout
-      heading={`${epic.key} ${epic.title}`}
-    >
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
-
-      {epic.canEdit ? (
-        <EpicForm
-          key={epic.version}
-          initial={epic}
-          submitLabel="Save changes"
-          pending={save.isPending}
-          onSubmit={(content) => save.mutate(content)}
-        />
-      ) : (
-        <p className="whitespace-pre-wrap text-sm">{epic.description}</p>
-      )}
-
-      {refusedDraft && (
-        <section aria-labelledby="refused-draft" className="space-y-2 rounded-md border p-3 text-sm">
-          <h2 id="refused-draft" className="font-semibold">
-            Your changes that were not saved
-          </h2>
-          <ShownValue value={refusedDraft} />
+      item={epic}
+      edit={edit}
+      reading={
+        <section className="space-y-1">
+          <h2 className="font-semibold">Description</h2>
+          <p className="whitespace-pre-wrap">{epic.description || "No description yet."}</p>
         </section>
-      )}
-
+      }
+      form={(cancel) => <EpicForm key={epic.version} initial={epic} submitLabel="Save changes" pending={edit.pending} onSubmit={edit.save} onCancel={cancel} />}
+    >
       <section aria-labelledby="epic-stories-heading" className="space-y-2">
         <h2 id="epic-stories-heading" className="font-semibold">
           Stories in this Epic
@@ -69,25 +36,28 @@ export function EpicPage({ workItemKey, epic }: { workItemKey: string; epic: Epi
         <p className="text-sm">
           {epic.storiesDone} of {epic.stories.length} Stories are Done{epic.done && ". This Epic is Done"}.
         </p>
-        {epic.stories.length === 0 ? (
-          <p className="text-sm">No Story is in this Epic yet.</p>
-        ) : (
-          <ul className="divide-y rounded-md border">
-            {epic.stories.map((story) => (
-              <li key={story.key} className="p-2 text-sm">
-                <Link to="/work-items/$key" params={{ key: story.key }} className="underline">
-                  {story.key}
-                </Link>{" "}
-                {story.title}
-              </li>
-            ))}
-          </ul>
-        )}
+        <Card className="gap-0 py-0">
+          {epic.stories.length === 0 ? (
+            <p className="px-4 py-3">No Story is in this Epic yet.</p>
+          ) : (
+            <ul className="divide-y">
+              {epic.stories.map((story) => (
+                <li key={story.key} className="flex items-center gap-3 px-4 py-2.5">
+                  <TypeIcon type="story" />
+                  <span className="min-w-0">
+                    <Link to="/work-items/$key" params={{ key: story.key }} className="mr-2 text-muted-foreground underline">
+                      {story.key}
+                    </Link>{" "}
+                    {story.title}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </section>
 
-      <CommentsSection workItemKey={workItemKey} />
-
-      <HistorySection history={epic.history} itemName="Epic" />
+      <ActivityTabs workItemKey={workItemKey} history={epic.history} itemName="Epic" />
     </WorkItemLayout>
   );
 }
