@@ -105,6 +105,10 @@ _Avoid_: Iteration, cycle
 The start date and due date of an assigned Work Item, both inside its Sprint. It is cleared when the Sprint closes with the item unfinished.
 _Avoid_: Deadline, schedule
 
+**Overdue**:
+Said of a Work Item whose due date is before today in Phnom Penh and whose Status is not Done.
+_Avoid_: Late
+
 **Scope Change**:
 The addition or removal of a Work Item while its Sprint is active.
 _Avoid_: Scope creep
