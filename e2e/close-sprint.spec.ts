@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { e2eFirstAdminEmail } from "../playwright.config";
+import { moveTo } from "./helpers";
 
 test("a full Sprint: write, estimate, plan, assign, start, review, accept, and close with one unfinished item", async ({ page, baseURL }) => {
   const headers = { origin: baseURL! };
@@ -79,13 +80,13 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
 
   await signIn(emailOf("dev"), "Dev Member");
   await page.goto(`/projects/${projectId}/board`);
-  await page.getByRole("combobox", { name: "Move FUL-1" }).selectOption({ label: "In Progress" });
+  await moveTo(page, "FUL-1", "In Progress");
   await expect(page.getByRole("region", { name: "In Progress" })).toContainText("FUL-1");
-  await page.getByRole("combobox", { name: "Move FUL-1" }).selectOption({ label: "In Review" });
+  await moveTo(page, "FUL-1", "In Review");
   await expect(page.getByRole("region", { name: "In Review" })).toContainText("FUL-1");
-  await page.getByRole("combobox", { name: "Move FUL-2" }).selectOption({ label: "In Progress" });
+  await moveTo(page, "FUL-2", "In Progress");
   await expect(page.getByRole("region", { name: "In Progress" })).toContainText("FUL-2");
-  await page.getByRole("combobox", { name: "Move FUL-2" }).selectOption({ label: "In Review" });
+  await moveTo(page, "FUL-2", "In Review");
   await expect(page.getByRole("region", { name: "In Review" })).toContainText("FUL-2");
 
   await signIn(emailOf("owner"), "Olga Owner");

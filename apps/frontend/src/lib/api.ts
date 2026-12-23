@@ -111,9 +111,9 @@ export const burndownQuery = (projectId: number, sprintId: number) => ({
   queryFn: () => callApi(apiContract.showBurndown, { id: sprintId }),
 });
 
-export const boardQuery = (projectId: number, assigneeId = "") => ({
-  queryKey: ["projects", projectId, "board", assigneeId],
-  queryFn: () => callApi(apiContract.showBoard, { id: projectId, query: assigneeId ? { assigneeId } : {} }),
+export const boardQuery = (projectId: number) => ({
+  queryKey: ["projects", projectId, "board"],
+  queryFn: () => callApi(apiContract.showBoard, { id: projectId }),
 });
 
 // ! A refetch on window focus would swap in a newer version under the edit form and drop what the person typed, and the save would then pass the version check without warning. The version check on save tells the person about a newer version.

@@ -95,6 +95,8 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   await expectToFit(page, `/projects/${projectId}/members`, "Sam Master");
   await expectToFit(page, `/projects/${projectId}/sprints`, "New Sprint");
   await expectToFit(page, `/projects/${projectId}/backlog`, "Planned");
+  await expectToFit(page, `/projects/${projectId}/backlog?view=plan`, "Backlog");
+  await expectToFit(page, `/projects/${projectId}/board`, "points accepted");
   await expectToFit(page, `/projects/${projectId}/retrospective`, "Times are in Phnom Penh time.");
 
   await signIn(e2eFirstAdminEmail, "Ada Admin");

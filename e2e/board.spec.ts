@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { e2eFirstAdminEmail } from "../playwright.config";
+import { drag, moveTo } from "./helpers";
 
 async function givenActiveSprint(page: Page, baseURL: string, projectKey: string) {
   const headers = { origin: baseURL };
@@ -55,18 +56,26 @@ test("a Team Member moves their Story across the Board, and the open Task stops 
   await expect(todo).toContainText("BRD-1");
   await expect(todo).toContainText("Reset my password");
   await expect(todo).toContainText("Dev Member");
-  await expect(todo).toContainText("Due 2026-03-06");
+  await expect(todo).toContainText(/Due 6 Mar/);
   await expect(todo).toContainText("5 points");
-  await expect(page.getByRole("combobox", { name: "Move BRD-2" })).toHaveCount(0);
+  await expect(todo).toContainText("Overdue");
+  await expect(page.getByRole("main")).toContainText("The Sprint has ended");
+  await expect(page.getByRole("main")).toContainText("0 of 5 points accepted");
+  await expect(page.getByRole("button", { name: "Actions for BRD-2" })).toHaveCount(0);
 
-  await page.getByRole("combobox", { name: "Move BRD-1" }).selectOption({ label: "In Progress" });
+  await moveTo(page, "BRD-1", "In Progress");
   await expect(page.getByRole("region", { name: "In Progress" })).toContainText("BRD-1");
 
-  await page.getByRole("combobox", { name: "Move BRD-1" }).selectOption({ label: "In Review" });
+  await moveTo(page, "BRD-1", "In Review");
   await expect(page.getByRole("alert")).toContainText("Every Task must be Done before the Story can enter In Review. Still open: BRD-2 Send the link.");
   await expect(page.getByRole("region", { name: "In Progress" })).toContainText("BRD-1");
 
-  await page.getByRole("combobox", { name: "Move BRD-1" }).selectOption({ label: "Done" });
+  // * The menu offers no move to Done, so only a drag can ask for it.
+  await page.getByRole("button", { name: "Actions for BRD-1" }).click();
+  await expect(page.getByRole("menuitem", { name: "Move to To Do" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Move to Done" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await drag(page, page.getByRole("listitem").filter({ hasText: "Reset my password" }).first(), page.getByRole("region", { name: "Done" }));
   await expect(page.getByRole("alert")).toContainText("A Story or Bug reaches Done only when the Product Owner accepts it.");
 });
 
@@ -75,18 +84,24 @@ test("a Task is marked Done by its Assignee, then the Story enters In Review and
   await signIn(emailOf("tester"), "Tess Tester");
 
   await page.goto(`/projects/${projectId}/board`);
-  await page.getByRole("combobox", { name: "Move BRE-2" }).selectOption({ label: "Done" });
+  await moveTo(page, "BRE-2", "Done");
   await expect(page.getByRole("region", { name: "Done" })).toContainText("BRE-2");
-  await expect(page.getByRole("combobox", { name: "Move BRE-1" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Actions for BRE-1" })).toHaveCount(0);
 
   await signIn(emailOf("master"), "Sam Master");
   await page.goto(`/projects/${projectId}/board`);
-  await page.getByRole("combobox", { name: "Move BRE-1" }).selectOption({ label: "In Review" });
+  await moveTo(page, "BRE-1", "In Review");
   await expect(page.getByRole("region", { name: "In Review" })).toContainText("BRE-1");
 
   await page.getByRole("group", { name: "Filter by person" }).getByRole("button", { name: "Tess Tester" }).click();
   await expect(page.getByRole("region", { name: "Done" })).toContainText("BRE-2");
   await expect(page.getByRole("region", { name: "In Review" })).not.toContainText("BRE-1");
+
+  await signIn(emailOf("owner"), "Olga Owner");
+  await page.goto(`/projects/${projectId}/board`);
+  await page.getByRole("button", { name: "Actions for BRE-1" }).click();
+  await page.getByRole("menuitem", { name: "Review and accept" }).click();
+  await expect(page.getByRole("dialog", { name: "BRE-1" }).getByRole("heading", { name: "BRE-1 Reset my password" })).toBeVisible();
 
   await page.goto("/work-items/BRE-1");
   await expect(page.getByRole("cell", { name: "Changed the Status" })).toBeVisible();
@@ -98,7 +113,7 @@ test("a Team Member drags a Work Item to another Status", async ({ page, baseURL
   await signIn(emailOf("dev"), "Dev Member");
 
   await page.goto(`/projects/${projectId}/board`);
-  await page.getByRole("listitem").filter({ hasText: "Reset my password" }).dragTo(page.getByRole("region", { name: "In Progress" }));
+  await drag(page, page.getByRole("listitem").filter({ hasText: "Reset my password" }), page.getByRole("region", { name: "In Progress" }));
   await expect(page.getByRole("region", { name: "In Progress" })).toContainText("BRF-1");
   await expect(page.getByRole("region", { name: "To Do" })).not.toContainText("Reset my password");
 });

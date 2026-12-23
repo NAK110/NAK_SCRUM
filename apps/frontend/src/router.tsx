@@ -160,7 +160,11 @@ const boardRoute = createRoute({
   },
   component: function Board() {
     const { projectId } = boardRoute.useParams();
-    return <BoardPage projectId={Number(projectId)} />;
+    return (
+      <ProjectFrame key={projectId} projectId={Number(projectId)} bare>
+        {(project) => <BoardPage project={project} />}
+      </ProjectFrame>
+    );
   },
 });
 
