@@ -10,3 +10,5 @@ export const statusLabels: Record<WorkItemStatus, string> = {
 export const workItemTypeLabels = { story: "Story", bug: "Bug", task: "Task" } as const;
 
 export const pointsLabel = (points: number) => (points === 1 ? "1 point" : `${points} points`);
+
+export const roleLabels = { product_owner: "Product Owner", scrum_master: "Scrum Master", team_member: "Team Member" } as const;

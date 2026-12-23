@@ -17,3 +17,5 @@ export function shortDate(date: string) {
   const year = date.slice(0, 4) === phnomPenhToday().slice(0, 4) ? undefined : "numeric";
   return new Date(day(date)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year, timeZone: "UTC" });
 }
+
+export const isDueSoon = (dueDate: string) => [0, 1].includes(daysBetween(phnomPenhToday(), dueDate));

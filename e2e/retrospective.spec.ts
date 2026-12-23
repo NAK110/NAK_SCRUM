@@ -30,6 +30,20 @@ test("a member opens the Retrospective from the sidebar, and adds, edits, and de
   await page.goto("/");
   await page.getByRole("link", { name: "RET Retrospective" }).click();
   await expect(page.getByLabel("Sprint", { exact: true })).toHaveValue(String(sprintId));
+  await expect(page.getByRole("heading", { level: 1, name: "Retrospective" })).toBeVisible();
+
+  const columns = ["What went well", "What didn't", "Actions"].map((name) => page.getByRole("region", { name }));
+  const corners = () => Promise.all(columns.map(async (column) => (await column.boundingBox())!));
+  const [well, badly, actions] = await corners();
+  expect([badly!.y, actions!.y]).toEqual([well!.y, well!.y]);
+  expect(badly!.x).toBeGreaterThan(well!.x);
+  expect(actions!.x).toBeGreaterThan(badly!.x);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [top, middle, bottom] = await corners();
+  expect([middle!.x, bottom!.x]).toEqual([top!.x, top!.x]);
+  expect(middle!.y).toBeGreaterThan(top!.y);
+  expect(bottom!.y).toBeGreaterThan(middle!.y);
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   const wentWell = page.getByRole("region", { name: "What went well" });
   await wentWell.getByLabel("New entry under What went well").fill("Short reviews");
@@ -48,4 +62,24 @@ test("a member opens the Retrospective from the sidebar, and adds, edits, and de
   await entry.getByRole("button", { name: "Delete" }).click();
   await entry.getByRole("button", { name: "Confirm delete" }).click();
   await expect(entry).toHaveCount(0);
+
+  await wentWell.getByLabel("New entry under What went well").fill("Kept for later");
+  await wentWell.getByRole("button", { name: "Add entry" }).click();
+  await expect(entry).toContainText("Kept for later");
+
+  await signIn("ret.master@nak.test", "Sam Master");
+  await post(`/api/sprints/${sprintId}/close`, { destinations: [{ key: "RET-1", sprintId: null }] });
+  const nextId = (await post(`/api/projects/${projectId}/sprints`, { name: "Sprint 2", goal: "Say goodbye", startDate: "2026-03-16" })).id as number;
+  await post(`/api/sprints/${nextId}/items`, { key: "RET-1" });
+  await post("/api/work-items/RET-1/assignee", { assigneeId: ids.dev });
+  await post("/api/work-items/RET-1/timeline", { startDate: "2026-03-16", dueDate: "2026-03-20" });
+  await post(`/api/sprints/${nextId}/start`);
+
+  await signIn("ret.dev@nak.test", "Dev Member");
+  await page.reload();
+  const sprintChoice = page.getByLabel("Sprint", { exact: true });
+  await expect(sprintChoice).toHaveValue(String(nextId));
+  await expect(entry).toHaveCount(0);
+  await sprintChoice.selectOption({ label: "Sprint 1 (Closed)" });
+  await expect(entry).toContainText("Kept for later");
 });
