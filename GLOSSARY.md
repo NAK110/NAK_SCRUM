@@ -109,6 +109,10 @@ _Avoid_: Deadline, schedule
 Said of a Work Item whose due date is before today in Phnom Penh and whose Status is not Done.
 _Avoid_: Late
 
+**Due soon**:
+Said of a Work Item whose due date is today or tomorrow in Phnom Penh and whose Status is not Done.
+_Avoid_: Upcoming
+
 **Scope Change**:
 The addition or removal of a Work Item while its Sprint is active.
 _Avoid_: Scope creep
