@@ -1,10 +1,11 @@
 import { defineConfig } from "@playwright/test";
 
-const backendPort = 3100;
-const frontendPort = 5174;
+// * Set all three per run, so two worktrees can run the browser tests at the same time. See the README.
+const backendPort = Number(process.env.E2E_BACKEND_PORT ?? 3100);
+const frontendPort = Number(process.env.E2E_FRONTEND_PORT ?? 5174);
 const frontendUrl = `http://localhost:${frontendPort}`;
 
-export const e2eDatabaseUrl = "postgresql://nak:nak@localhost:5432/nak_scrum_e2e";
+export const e2eDatabaseUrl = process.env.E2E_DATABASE_URL ?? "postgresql://nak:nak@localhost:5432/nak_scrum_e2e";
 export const e2eFirstAdminEmail = "first.admin@nak.test";
 
 export default defineConfig({
