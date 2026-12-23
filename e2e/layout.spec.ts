@@ -115,6 +115,10 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
 
   await signIn(e2eFirstAdminEmail, "Ada Admin");
   await expectToFit(page, `/projects/${projectId}/members`, "Replace a role");
+  await page.getByRole("button", { name: "Replace a role" }).click();
+  const roles = page.getByRole("dialog", { name: "Replace a role" });
+  await expect(roles).toBeVisible();
+  expect(await roles.evaluate((element) => element.scrollWidth - element.clientWidth), "roles panel at 390px").toBeLessThanOrEqual(1);
 
   // * Last, because it deactivates the Assignee and closes the Sprint that the pages above show.
   await post(`/api/people/${ids.dev}/deactivate`, {});
