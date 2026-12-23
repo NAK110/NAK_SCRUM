@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { callApi, commentsQuery, workItemQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
-import { statusLabels } from "@/lib/labels";
 import { CommentEditor } from "@/pages/CommentEditor";
+import { Property } from "@/pages/DetailsColumn";
 import { phnomPenhTime } from "@/lib/phnom-penh-time";
 
 export function AcceptanceSection({ item }: { item: Story | Bug }) {
@@ -41,46 +41,45 @@ export function AcceptanceSection({ item }: { item: Story | Bug }) {
     onError,
   });
 
+  if (!item.acceptance && !item.canAccept && !error) return null;
+
   return (
-    <section aria-labelledby="acceptance-heading" className="space-y-3">
-      <h2 id="acceptance-heading" className="font-semibold">
-        Status
-      </h2>
-      <p className="text-sm">{statusLabels[item.status]}</p>
+    <Property label="Acceptance">
+      <div className="space-y-2">
+        {item.acceptance && (
+          <p>
+            Accepted by {item.acceptance.acceptedBy.name} on{" "}
+            <time dateTime={item.acceptance.acceptedAt}>{phnomPenhTime.format(new Date(item.acceptance.acceptedAt))}</time> (Phnom Penh time).
+          </p>
+        )}
 
-      {item.acceptance && (
-        <p className="text-sm">
-          Accepted by {item.acceptance.acceptedBy.name} on{" "}
-          <time dateTime={item.acceptance.acceptedAt}>{phnomPenhTime.format(new Date(item.acceptance.acceptedAt))}</time> (Phnom Penh time).
-        </p>
-      )}
+        {error && (
+          <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
+            {error}
+          </p>
+        )}
 
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
-
-      {item.canAccept &&
-        (sendingBack ? (
-          <CommentEditor
-            label="Reason for sending it back"
-            submitLabel="Send back"
-            mentionable={comments?.mentionable ?? []}
-            pending={sendBack.isPending}
-            onSubmit={(input) => sendBack.mutate(input)}
-            onCancel={() => setSendingBack(false)}
-          />
-        ) : (
-          <div className="flex gap-2">
-            <Button disabled={accept.isPending} onClick={() => accept.mutate()}>
-              Accept
-            </Button>
-            <Button variant="outline" onClick={() => setSendingBack(true)}>
-              Send back
-            </Button>
-          </div>
-        ))}
-    </section>
+        {item.canAccept &&
+          (sendingBack ? (
+            <CommentEditor
+              label="Reason for sending it back"
+              submitLabel="Send back"
+              mentionable={comments?.mentionable ?? []}
+              pending={sendBack.isPending}
+              onSubmit={(input) => sendBack.mutate(input)}
+              onCancel={() => setSendingBack(false)}
+            />
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={accept.isPending} onClick={() => accept.mutate()}>
+                Accept
+              </Button>
+              <Button variant="outline" onClick={() => setSendingBack(true)}>
+                Send back
+              </Button>
+            </div>
+          ))}
+      </div>
+    </Property>
   );
 }

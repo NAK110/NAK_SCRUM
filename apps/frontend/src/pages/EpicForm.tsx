@@ -8,10 +8,11 @@ type EpicFormProps = {
   initial?: EpicContent;
   submitLabel: string;
   pending: boolean;
+  onCancel?: () => void;
   onSubmit: (content: EpicContent) => void;
 };
 
-export function EpicForm({ initial, submitLabel, pending, onSubmit }: EpicFormProps) {
+export function EpicForm({ initial, submitLabel, pending, onSubmit, onCancel }: EpicFormProps) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
 
@@ -32,9 +33,16 @@ export function EpicForm({ initial, submitLabel, pending, onSubmit }: EpicFormPr
         <Textarea maxLength={10000} value={description} onChange={(event) => setDescription(event.target.value)} />
       </label>
 
-      <Button type="submit" disabled={pending}>
-        {submitLabel}
-      </Button>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending}>
+          {submitLabel}
+        </Button>
+        {onCancel && (
+          <Button type="button" variant="outline" data-cancel onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

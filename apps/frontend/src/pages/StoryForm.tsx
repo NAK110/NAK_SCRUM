@@ -13,10 +13,11 @@ type StoryFormProps = {
   epics: { key: string; title: string }[];
   submitLabel: string;
   pending: boolean;
+  onCancel?: () => void;
   onSubmit: (content: StoryContent) => void;
 };
 
-export function StoryForm({ initial, epics, submitLabel, pending, onSubmit }: StoryFormProps) {
+export function StoryForm({ initial, epics, submitLabel, pending, onSubmit, onCancel }: StoryFormProps) {
   const nextId = useRef(0);
   const newCriterion = (text: string): Criterion => ({ id: nextId.current++, text });
 
@@ -122,9 +123,16 @@ export function StoryForm({ initial, epics, submitLabel, pending, onSubmit }: St
         </Button>
       </fieldset>
 
-      <Button type="submit" disabled={pending}>
-        {submitLabel}
-      </Button>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending}>
+          {submitLabel}
+        </Button>
+        {onCancel && (
+          <Button type="button" variant="outline" data-cancel onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

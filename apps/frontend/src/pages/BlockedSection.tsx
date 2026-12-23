@@ -2,9 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiContract, type WorkItem } from "@nak/shared";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { callApi, workItemQuery } from "@/lib/api";
 import { reportFailure } from "@/lib/refusal-messages";
+import { cn } from "@/lib/utils";
 import { BlockedMark } from "@/pages/WorkMarks";
 
 type Props = { workItemKey: string; projectId: number; blockedReason: string | null; canSetBlocked: boolean };
@@ -44,37 +46,36 @@ export function BlockedSection({ workItemKey, projectId, blockedReason, canSetBl
   }
 
   return (
-    <section aria-labelledby="blocked-heading" className="space-y-2 text-sm">
-      <h2 id="blocked-heading" className="font-semibold">
-        Blocked
-      </h2>
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-          {error}
-        </p>
-      )}
-      {blockedReason !== null ? (
-        <div className="space-y-2">
-          <BlockedMark reason={blockedReason} />
-          {canSetBlocked && (
-            <div>
-              <Button variant="outline" disabled={remove.isPending} onClick={() => remove.mutate()}>
-                Remove Blocked mark
-              </Button>
-            </div>
-          )}
-        </div>
-      ) : (
-        <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">Reason for Blocked</span>
-            <Input required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} />
-          </label>
-          <Button type="submit" disabled={mark.isPending}>
-            Mark as Blocked
-          </Button>
-        </form>
-      )}
-    </section>
+    <Card className={cn("px-4", blockedReason !== null && "bg-red-50 ring-red-200")}>
+      <section aria-label="Blocked" className="space-y-2">
+        {error && (
+          <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
+            {error}
+          </p>
+        )}
+        {blockedReason !== null ? (
+          <>
+            <BlockedMark reason={blockedReason} />
+            {canSetBlocked && (
+              <div>
+                <Button variant="outline" size="sm" className="bg-card" disabled={remove.isPending} onClick={() => remove.mutate()}>
+                  Remove Blocked mark
+                </Button>
+              </div>
+            )}
+          </>
+        ) : (
+          <form onSubmit={submit} className="flex flex-col items-start gap-2">
+            <label className="flex w-full flex-col gap-1">
+              <span className="font-medium">Reason for Blocked</span>
+              <Input required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} />
+            </label>
+            <Button type="submit" variant="outline" disabled={mark.isPending}>
+              Mark as Blocked
+            </Button>
+          </form>
+        )}
+      </section>
+    </Card>
   );
 }

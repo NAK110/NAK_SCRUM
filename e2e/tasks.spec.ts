@@ -47,15 +47,18 @@ test("a Scrum Master splits a Story into Tasks and edits one, while the Product 
   const taskList = page.getByRole("region", { name: "Tasks" });
   await expect(taskList.getByRole("link", { name: "TSK-2" })).toBeVisible();
   await expect(taskList).toContainText("Write the reset email");
+  await expect(taskList.getByRole("heading")).toHaveText("Tasks 0 of 1 done");
 
   await taskList.getByRole("link", { name: "TSK-2" }).click();
   await expect(page.getByRole("heading", { name: "TSK-2 Write the reset email" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Task name").fill("Write the reset message");
   await page.getByRole("button", { name: "Save Task" }).click();
 
   await expect(page.getByRole("heading", { name: "TSK-2 Write the reset message" })).toBeVisible();
-  await expect(page.getByRole("row", { name: /Sam Master Changed the title Write the reset email/ })).toBeVisible();
-  await expect(page.getByRole("row", { name: /Sam Master Created the Task/ })).toBeVisible();
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: /Sam Master Changed the title.*Write the reset email/ })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: /Sam Master Created the Task/ })).toBeVisible();
 
   await page.getByRole("link", { name: "TSK-1" }).click();
   await expect(page.getByRole("region", { name: "Tasks" })).toContainText("Write the reset message");
