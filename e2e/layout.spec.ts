@@ -106,9 +106,28 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   await expectToFit(page, `/projects/${projectId}/board`, "points accepted");
   await expectToFit(page, `/projects/${projectId}/retrospective`, "Times are in Phnom Penh time.");
 
+  await signIn(longEmail("dev"), "Dara Sok");
+  await expectToFit(page, "/notifications", "assigned LAY-2 to you.");
+  await expectToFit(page, "/my-work", "Overdue and Blocked");
+
   await signIn(longEmail("owner"), "Olga Owner");
   await expectToFit(page, "/awaiting-acceptance", "waiting for your decision");
 
   await signIn(e2eFirstAdminEmail, "Ada Admin");
   await expectToFit(page, `/projects/${projectId}/members`, "Replace a role");
+
+  // * Last, because it deactivates the Assignee and closes the Sprint that the pages above show.
+  await post(`/api/people/${ids.dev}/deactivate`, {});
+  await signIn(longEmail("master"), "Sam Master");
+  await expectToFit(page, `/projects/${projectId}/sprints`, "Open work without an active Assignee");
+  await post(`/api/sprints/${active}/close`, { destinations: ["LAY-2", "LAY-3"].map((key) => ({ key, sprintId: null })) });
+  await expectToFit(page, `/projects/${projectId}/sprints`, "points accepted");
+  await page.getByText("points accepted").click();
+  await expect(page.getByRole("list", { name: `Unfinished items in ${activeSprint}` })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect.soft(await overflows(page), "unfolded closed Sprint at 390px").toEqual([]);
+  await page.getByRole("button", { name: `Edit ${plannedSprint}` }).click();
+  const panel = page.getByRole("dialog");
+  await expect(panel).toBeVisible();
+  expect(await panel.evaluate((element) => element.scrollWidth - element.clientWidth), "side panel at 390px").toBeLessThanOrEqual(1);
 });

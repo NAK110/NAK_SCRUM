@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { e2eFirstAdminEmail } from "../playwright.config";
-import { drag } from "./helpers";
+import { createSprint, drag } from "./helpers";
 
 async function givenBacklog(page: Page, baseURL: string, projectKey: string) {
   const headers = { origin: baseURL };
@@ -136,10 +136,7 @@ test("the Scrum Master drags a Story into a Sprint and back out in the Plan view
   await page.goto("/");
   await page.getByRole("link", { name: "BKD Backlog planning" }).click();
   await page.getByRole("link", { name: "BKD Sprints" }).click();
-  await page.getByLabel("Sprint name").fill("Sprint 1");
-  await page.getByLabel("Sprint goal").fill("Recover accounts");
-  await page.getByLabel("Start date").fill("2026-03-02");
-  await page.getByRole("button", { name: "Create Sprint" }).click();
+  await createSprint(page, "Sprint 1", "Recover accounts", "2026-03-02");
   await page.getByRole("link", { name: "BKD Backlog" }).click();
   await page.getByRole("link", { name: "Plan", exact: true }).click();
 

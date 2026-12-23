@@ -7,7 +7,7 @@ import { Select } from "@/components/ui/select";
 import { backlogQuery, callApi, projectQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
 
-export function ScopeChangeForm({ sprint, projectId }: { sprint: Sprint; projectId: number }) {
+export function ScopeChangeForm({ sprint, projectId, onAdded }: { sprint: Sprint; projectId: number; onAdded: () => void }) {
   const queryClient = useQueryClient();
   const { data: backlog } = useQuery(backlogQuery(projectId));
   const { data: project } = useQuery(projectQuery(projectId));
@@ -23,13 +23,9 @@ export function ScopeChangeForm({ sprint, projectId }: { sprint: Sprint; project
         id: sprint.id,
         body: { key, assigneeId: Number(assigneeId), timeline: { startDate, dueDate } },
       }),
-    onSuccess: () => {
-      setError(null);
-      setKey("");
-      setAssigneeId("");
-      setStartDate("");
-      setDueDate("");
-      return queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
+      onAdded();
     },
     onError: (failure) =>
       setError(failureMessage(failure, "The item could not be added to the Sprint.")),
@@ -44,15 +40,14 @@ export function ScopeChangeForm({ sprint, projectId }: { sprint: Sprint; project
   const teamMembers = project?.members.filter((member) => member.role === "team_member") ?? [];
 
   return (
-    <form onSubmit={submit} aria-label={`Add an item to ${sprint.name}`} className="space-y-2">
-      <h4 className="font-medium">Add a Ready item to {sprint.name}</h4>
+    <form onSubmit={submit} aria-label={`Add an item to ${sprint.name}`} className="space-y-3">
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex max-w-full flex-col gap-1">
+      <div className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1">
           <span className="font-medium">Item to add</span>
           <Select required value={key} onChange={(event) => setKey(event.target.value)}>
             <option value="">{readyItems.length === 0 ? "No Ready item in the Backlog" : "Choose a Ready item"}</option>
@@ -63,7 +58,7 @@ export function ScopeChangeForm({ sprint, projectId }: { sprint: Sprint; project
             ))}
           </Select>
         </label>
-        <label className="flex max-w-full flex-col gap-1">
+        <label className="flex flex-col gap-1">
           <span className="font-medium">Assignee of the new item</span>
           <Select required value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)}>
             <option value="">Choose a Team Member</option>
@@ -82,7 +77,7 @@ export function ScopeChangeForm({ sprint, projectId }: { sprint: Sprint; project
           <span className="font-medium">New item due date</span>
           <Input required type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </label>
-        <Button type="submit" className="h-auto min-h-8 max-w-full py-1 whitespace-normal" disabled={add.isPending}>
+        <Button type="submit" size="lg" className="h-auto py-1.5 whitespace-normal" disabled={add.isPending}>
           {`Add to ${sprint.name}`}
         </Button>
       </div>

@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { apiContract, type OrphanReason } from "@nak/shared";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { TypeIcon } from "@/components/TypeIcon";
+import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { callApi, projectQuery } from "@/lib/api";
-import { workItemTypeLabels } from "@/lib/labels";
 import { failureMessage } from "@/lib/refusal-messages";
 
 const reasonLabels: Record<OrphanReason, string> = {
@@ -39,25 +39,28 @@ export function OrphanedWorkSection({ projectId }: { projectId: number }) {
   const teamMembers = project?.members.filter((member) => member.role === "team_member") ?? [];
 
   return (
-    <section className="space-y-2 text-sm">
-      <h2 className="font-semibold">Open work without an active Assignee</h2>
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-          {error}
-        </p>
-      )}
-      <ul aria-label="Open work without an active Assignee" className="divide-y rounded-md border">
-        {data.items.map((item) => (
-          <li key={item.key} className="flex flex-wrap items-center gap-2 p-2">
-            <Badge variant="outline">{workItemTypeLabels[item.type]}</Badge>
-            <Link to="/work-items/$key" params={{ key: item.key }} className="underline">
-              {item.key}
-            </Link>
-            <span className="grow">{item.title}</span>
-            {item.sprint && <span className="text-muted-foreground">{item.sprint.name}</span>}
-            <span>
-              {item.assignee.name} {reasonLabels[item.reason]}
-            </span>
+    <section>
+      <Card className="gap-2 bg-amber-50 px-4 ring-amber-300">
+        <h2 className="font-semibold">Open work without an active Assignee</h2>
+        {error && (
+          <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
+            {error}
+          </p>
+        )}
+        <ul aria-label="Open work without an active Assignee" className="divide-y divide-amber-200">
+          {data.items.map((item) => (
+            <li key={item.key} className="flex flex-wrap items-center gap-3 py-2">
+              <TypeIcon type={item.type} />
+              <span className="min-w-48 flex-1">
+                <Link to="/work-items/$key" params={{ key: item.key }} className="mr-2 text-muted-foreground hover:underline">
+                  {item.key}
+                </Link>
+                {item.title}
+              </span>
+              {item.sprint && <span className="text-muted-foreground">{item.sprint.name}</span>}
+              <span>
+                {item.assignee.name} {reasonLabels[item.reason]}
+              </span>
             <Select
               aria-label={`Reassign ${item.key}`}
               value=""
@@ -73,9 +76,10 @@ export function OrphanedWorkSection({ projectId }: { projectId: number }) {
                 </option>
               ))}
             </Select>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </section>
   );
 }

@@ -9,10 +9,9 @@ type SprintFormProps = {
   submitLabel: string;
   pending: boolean;
   onSubmit: (content: SprintContent) => void;
-  onCancel?: () => void;
 };
 
-export function SprintForm({ initial, submitLabel, pending, onSubmit, onCancel }: SprintFormProps) {
+export function SprintForm({ initial, submitLabel, pending, onSubmit }: SprintFormProps) {
   const [name, setName] = useState(initial?.name ?? "");
   const [goal, setGoal] = useState(initial?.goal ?? "");
   const [startDate, setStartDate] = useState(initial?.startDate ?? "");
@@ -36,16 +35,9 @@ export function SprintForm({ initial, submitLabel, pending, onSubmit, onCancel }
         <span className="font-medium">Start date</span>
         <Input required type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
       </label>
-      <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>
-          {submitLabel}
-        </Button>
-        {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>
-            Cancel
-          </Button>
-        )}
-      </div>
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {submitLabel}
+      </Button>
     </form>
   );
 }

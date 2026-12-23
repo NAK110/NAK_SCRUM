@@ -4,7 +4,9 @@ export const phnomPenhTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Phnom_Penh",
 });
 
-export const phnomPenhToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Phnom_Penh" }).format(new Date());
+export const phnomPenhDate = (instant: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Phnom_Penh" }).format(instant);
+
+export const phnomPenhToday = () => phnomPenhDate(new Date());
 
 const day = (date: string) => Date.parse(`${date}T00:00:00Z`);
 

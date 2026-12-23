@@ -58,10 +58,25 @@ test("the Scrum Master assigns a Story, sets its Timeline, and starts the Sprint
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("cell", { name: "2026-03-02 to 2026-03-06" })).toBeVisible();
 
+  await page.request.post(`/api/projects/${projectId}/sprints`, {
+    data: { name: "Sprint 0", goal: "Tidy up first", startDate: "2026-02-02" },
+    headers: { origin: baseURL! },
+  });
   await page.goto(`/projects/${projectId}/sprints`);
   await expect(page.getByRole("list", { name: "Items in Sprint 1", exact: true })).toContainText("Dev Member");
+  const cards = page.getByRole("main").getByRole("region");
+  await expect(cards.first()).toHaveAccessibleName("Sprint 0");
+
+  await page.getByRole("button", { name: "Edit Sprint 1" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit Sprint 1" });
+  await edit.getByLabel("Start date").fill("2026-03-09");
+  await edit.getByRole("button", { name: "Save Sprint" }).click();
+  await expect(edit.getByRole("alert")).toContainText("These dates would leave a Timeline outside the Sprint.");
+  await edit.getByRole("button", { name: "Close" }).click();
+  await expect(edit).toHaveCount(0);
   await page.getByRole("button", { name: "Start Sprint 1" }).click();
   await expect(page.getByText("Active", { exact: true })).toBeVisible();
+  await expect(cards.first()).toHaveAccessibleName("Sprint 1");
   await expect(page.getByRole("button", { name: "Start Sprint 1" })).toHaveCount(0);
 });
 
