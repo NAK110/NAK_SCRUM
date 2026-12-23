@@ -58,10 +58,22 @@ test("the Product Owner accepts a Story in review, and the Epic becomes Done", a
   await page.goto("/");
   await page.getByRole("link", { name: "Waiting for Acceptance" }).click();
   await expect(page.getByRole("heading", { name: "Waiting for Acceptance" })).toBeVisible();
-  await page.getByRole("link", { name: "ACA-2" }).click();
-  await page.getByRole("button", { name: "Accept" }).click();
-  await expect(page.getByText("Accepted by Olga Owner on")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Accept" })).toHaveCount(0);
+  await expect(page.getByText("1 item is waiting for your decision.")).toBeVisible();
+  const card = page.getByRole("main").getByRole("listitem").filter({ hasText: "ACA-2" });
+  for (const fact of ["Reset my password", "Accept work", "Sprint 1", "Dev Member", "5 points"]) await expect(card).toContainText(fact);
+  await expect(card.getByRole("img", { name: "Story" })).toBeVisible();
+
+  await card.getByRole("button", { name: "Review ACA-2" }).click();
+  const drawer = page.getByRole("dialog", { name: "ACA-2" });
+  await expect(drawer.getByRole("button", { name: "Send back" })).toBeVisible();
+  await drawer.getByRole("button", { name: "Accept" }).click();
+  await expect(drawer.getByText("Accepted by Olga Owner on")).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Accept" })).toHaveCount(0);
+  await drawer.getByRole("button", { name: "Close" }).click();
+
+  await expect(page).toHaveURL(/\/awaiting-acceptance$/);
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText("No Story or Bug is waiting in In Review")).toBeVisible();
 
   await page.goto("/work-items/ACA-1");
   await expect(page.getByText("1 of 1 Stories are Done. This Epic is Done.")).toBeVisible();
