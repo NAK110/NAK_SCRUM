@@ -75,6 +75,19 @@ pnpm test:e2e
 - `pnpm test` runs the backend tests: the services, the layer check, and the test-only sign-in check. They need the database from `pnpm dev`, or any PostgreSQL that `TEST_DATABASE_URL` points to. The backup test also needs `pg_dump`, `pg_restore`, and `psql` for PostgreSQL 17 or newer on the `PATH`. It restores a backup into two throwaway databases that it names after the test database and drops at the end. The default is `postgresql://nak:nak@localhost:5432/nak_scrum_test`. The tests create that database and apply the migrations themselves.
 - `pnpm test:e2e` starts its own API and frontend on ports 3100 and 5174, and uses the `nak_scrum_e2e` database. It signs in with a test-only endpoint, because the test can't use Google. That endpoint exists only when `ENABLE_TEST_SIGN_IN=true`, and the server refuses to start with that setting in production.
 
+### Run the tests in two worktrees at once
+
+Two runs on the same ports or database break each other. Give every worktree except one its own values:
+
+```sh
+E2E_BACKEND_PORT=3129 E2E_FRONTEND_PORT=5229 \
+E2E_DATABASE_URL=postgresql://nak:nak@localhost:5432/nak_scrum_e2e_29 pnpm test:e2e
+
+TEST_DATABASE_URL=postgresql://nak:nak@localhost:5432/nak_scrum_test_29 pnpm test
+```
+
+The tests create the database if it is missing. The browser tests empty theirs before each run, so never point `E2E_DATABASE_URL` at a database you want to keep.
+
 ## Run it on a server
 
 `compose.production.yaml` starts the app, PostgreSQL, the scheduled jobs, the nightly backup, and HTTPS with one command. [`docs/production.md`](./docs/production.md) covers installing, updating, and restoring a backup.
