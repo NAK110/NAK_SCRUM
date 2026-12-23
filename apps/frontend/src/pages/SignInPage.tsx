@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { devUsers } from "@nak/shared";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { authClient, configQuery } from "@/lib/api";
 import { signInErrorMessage } from "@/lib/refusal-messages";
 
@@ -10,25 +11,34 @@ export function SignInPage({ error }: { error: string | undefined }) {
   const message = signInErrorMessage(error);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{config?.appName}</h1>
-      {message && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {message}
-        </p>
-      )}
-      <Button
-        onClick={() =>
-          authClient.signIn.social({
-            provider: "google",
-            callbackURL: "/",
-            errorCallbackURL: "/sign-in",
-          })
-        }
-      >
-        Sign in with Google
-      </Button>
-      {config?.testSignIn && <DevSignIn />}
+    <main className="flex min-h-dvh items-center justify-center p-6 text-sm">
+      <Card className="w-full max-w-sm gap-6 p-8 text-center">
+        <div className="space-y-2">
+          <span aria-hidden="true" className="mx-auto flex size-12 items-center justify-center rounded-xl bg-primary text-lg font-semibold text-primary-foreground">
+            {config?.appName.charAt(0)}
+          </span>
+          <h1 className="text-2xl font-semibold tracking-tight">{config?.appName}</h1>
+          <p className="text-muted-foreground">Sign in with the Google account you were invited with.</p>
+        </div>
+        {message && (
+          <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
+            {message}
+          </p>
+        )}
+        <Button
+          size="lg"
+          onClick={() =>
+            authClient.signIn.social({
+              provider: "google",
+              callbackURL: "/",
+              errorCallbackURL: "/sign-in",
+            })
+          }
+        >
+          Sign in with Google
+        </Button>
+        {config?.testSignIn && <DevSignIn />}
+      </Card>
     </main>
   );
 }
@@ -44,7 +54,7 @@ function DevSignIn() {
 
   return (
     <section aria-labelledby="dev-sign-in" className="flex flex-col gap-2 border-t pt-4">
-      <h2 id="dev-sign-in" className="text-sm font-medium">
+      <h2 id="dev-sign-in" className="text-xs font-medium text-muted-foreground">
         Development sign-in
       </h2>
       {devUsers.map((user) => (
