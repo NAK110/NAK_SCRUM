@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { callApi, projectQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
+import { Refusal } from "@/components/Refusal";
 
 const reasonLabels: Record<OrphanReason, string> = {
   deactivated: "was deactivated",
@@ -42,11 +43,7 @@ export function OrphanedWorkSection({ projectId }: { projectId: number }) {
     <section>
       <Card className="gap-2 bg-amber-50 px-4 ring-amber-300">
         <h2 className="font-semibold">Open work without an active Assignee</h2>
-        {error && (
-          <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-            {error}
-          </p>
-        )}
+        <Refusal>{error}</Refusal>
         <ul aria-label="Open work without an active Assignee" className="divide-y divide-amber-200">
           {data.items.map((item) => (
             <li key={item.key} className="flex flex-wrap items-center gap-3 py-2">

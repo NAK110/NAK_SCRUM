@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { BacklogList } from "@/pages/BacklogList";
 import { type BacklogActions, type Group, type Row } from "@/pages/BacklogParts";
 import { BacklogPlan } from "@/pages/BacklogPlan";
+import { Refusal } from "@/components/Refusal";
 
 export type BacklogView = "list" | "plan";
 
@@ -198,11 +199,7 @@ export function BacklogSection({ project, view }: { project: Project; view: Back
       </PageHeader>
 
       {backlog.canRank && isFiltered && <p className="text-sm">Clear the search and filters to change the order of the Backlog.</p>}
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
+      <Refusal className="text-sm">{error}</Refusal>
 
       <DndContext
         sensors={sensors}

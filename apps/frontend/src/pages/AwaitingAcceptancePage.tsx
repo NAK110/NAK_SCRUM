@@ -53,7 +53,7 @@ export function AwaitingAcceptancePage() {
                   </div>
                   <span className="flex min-w-0 items-center gap-2 wrap-anywhere">
                     <Avatar name={item.assignee?.name ?? null} />
-                    {item.assignee?.name ?? "Nobody"}
+                    {item.assignee?.name ?? "Not assigned"}
                   </span>
                   <span className="w-16 text-muted-foreground">{item.storyPoints === null ? "No points" : pointsLabel(item.storyPoints)}</span>
                   <Button aria-label={`Review ${item.key}`} onClick={() => setOpenKey(item.key)}>

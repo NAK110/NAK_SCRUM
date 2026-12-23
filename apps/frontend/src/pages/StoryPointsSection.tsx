@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/select";
 import { callApi, workItemQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
 import { Property } from "@/pages/DetailsColumn";
+import { Refusal } from "@/components/Refusal";
 
 const scale: StoryPoints[] = [1, 2, 3, 5, 8, 13];
 
@@ -63,11 +64,7 @@ export function StoryPointsSection({ workItemKey, storyPoints, missing, canSet }
         ) : (
           (storyPoints ?? "Not estimated")
         )}
-        {error && (
-          <p role="alert" className="mt-2 rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-            {error}
-          </p>
-        )}
+        <Refusal className="mt-2">{error}</Refusal>
       </Property>
       <Property label="Readiness">
         {missing.length === 0 ? (

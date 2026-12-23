@@ -7,6 +7,8 @@ import { Select } from "@/components/ui/select";
 import { callApi, projectQuery, workItemQuery } from "@/lib/api";
 import { reportFailure } from "@/lib/refusal-messages";
 import { Property } from "@/pages/DetailsColumn";
+import { Refusal } from "@/components/Refusal";
+import { dateRange } from "@/lib/phnom-penh-time";
 
 type Props = {
   workItemKey: string;
@@ -18,7 +20,7 @@ type Props = {
 };
 
 export const timelineText = (timeline: Timeline | null) =>
-  timeline ? `${timeline.startDate} to ${timeline.dueDate}` : "Not set";
+  timeline ? dateRange(timeline.startDate, timeline.dueDate) : "Not set";
 
 function TimelineForm({ timeline, pending, onSubmit }: { timeline: Timeline | null; pending: boolean; onSubmit: (timeline: Timeline) => void }) {
   const [startDate, setStartDate] = useState(timeline?.startDate ?? "");
@@ -102,11 +104,7 @@ export function AssignmentSection({ workItemKey, projectId, assignee, timeline, 
           timelineText(timeline)
         )}
         {canAssign && !sprint && <p className="text-muted-foreground">Put this item in a Sprint to set its Timeline.</p>}
-        {error && (
-          <p role="alert" className="mt-2 rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-            {error}
-          </p>
-        )}
+        <Refusal className="mt-2">{error}</Refusal>
       </Property>
     </>
   );

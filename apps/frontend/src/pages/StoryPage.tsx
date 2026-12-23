@@ -4,17 +4,18 @@ import { apiContract, type Story, type StoryContent, type TaskContent } from "@n
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { TypeIcon } from "@/components/TypeIcon";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { backlogQuery, callApi, workItemQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
-import { statusLabels } from "@/lib/labels";
 import { useContentEdit } from "@/lib/use-content-edit";
 import { ActivityTabs } from "@/pages/ActivityTabs";
 import { DetailsColumn, Property } from "@/pages/DetailsColumn";
 import { StoryForm } from "@/pages/StoryForm";
 import { TaskForm } from "@/pages/TaskForm";
 import { WorkItemLayout } from "@/pages/WorkItemLayout";
+import { Refusal } from "@/components/Refusal";
+import { StatusMark } from "@/components/StatusMark";
+import { dateRange } from "@/lib/phnom-penh-time";
 
 function TasksSection({ story, workItemKey }: { story: Story; workItemKey: string }) {
   const queryClient = useQueryClient();
@@ -65,8 +66,8 @@ function TasksSection({ story, workItemKey }: { story: Story; workItemKey: strin
                   <Avatar name={task.assignee?.name ?? null} />
                   {task.assignee?.name ?? "Not assigned"}
                 </span>
-                <span className="text-muted-foreground">{task.timeline ? `${task.timeline.startDate} to ${task.timeline.dueDate}` : "no Timeline"}</span>
-                <Badge variant="secondary">{statusLabels[task.status]}</Badge>
+                <span className="text-muted-foreground">{task.timeline ? dateRange(task.timeline.startDate, task.timeline.dueDate) : "no Timeline"}</span>
+                <StatusMark status={task.status} />
               </li>
             ))}
           </ol>
@@ -74,11 +75,7 @@ function TasksSection({ story, workItemKey }: { story: Story; workItemKey: strin
 
         {(story.canAddTask || closed || error) && (
           <div className="space-y-3 border-t bg-muted/50 p-4">
-            {error && (
-              <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-                {error}
-              </p>
-            )}
+            <Refusal>{error}</Refusal>
             {story.canAddTask ? (
               <TaskForm key={formVersion} submitLabel="Add Task" pending={create.isPending} onSubmit={(content) => create.mutate(content)} />
             ) : (

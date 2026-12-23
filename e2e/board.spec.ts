@@ -135,3 +135,20 @@ test("a Work Item opens in a drawer over the Board and closes back to it", async
   await drawer.getByRole("button", { name: "Close" }).click();
   await expect(drawer).toHaveCount(0);
 });
+
+test("Timelines on a Story and its Tasks read as short dates", async ({ page, baseURL }) => {
+  const { signIn, emailOf } = await givenActiveSprint(page, baseURL!, "BRT");
+  const headers = { origin: baseURL! };
+  const { tasks } = await (await page.request.get("/api/work-items/BRT-1")).json();
+  const task = tasks[0].key as string;
+  const { members } = await (await page.request.get(`/api/projects/${(await (await page.request.get("/api/work-items/BRT-1")).json()).projectId}`)).json();
+  const assigneeId = members.find((member: { name: string }) => member.name === "Dev Member").personId;
+  await signIn(emailOf("master"), "Sam Master");
+  await page.request.post(`/api/work-items/${task}/assignee`, { data: { assigneeId }, headers });
+  await page.request.post(`/api/work-items/${task}/timeline`, { data: { startDate: "2026-03-03", dueDate: "2026-03-05" }, headers });
+
+  await signIn(emailOf("owner"), "Olga Owner");
+  await page.goto("/work-items/BRT-1");
+  await expect(page.getByRole("region", { name: "Tasks" })).toContainText(/3 Mar( 2026)? to 5 Mar/);
+  await expect(page.getByRole("complementary", { name: "Details" })).toContainText(/2 Mar( 2026)? to 6 Mar/);
+});

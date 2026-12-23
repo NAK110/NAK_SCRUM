@@ -11,6 +11,7 @@ import { projectQuery } from "@/lib/api";
 import type { ContentEdit } from "@/lib/use-content-edit";
 import { ArchiveBar, ArchivedNotice } from "@/pages/ArchiveBar";
 import { ShownValue } from "@/pages/HistorySection";
+import { Refusal } from "@/components/Refusal";
 
 type Props = {
   item: WorkItem;
@@ -35,11 +36,7 @@ export function WorkItemLayout({ item, parent, edit, reading, form, details, chi
 
   const main = (
     <div className="min-w-0 space-y-6">
-      {edit.error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {edit.error}
-        </p>
-      )}
+      <Refusal className="text-sm">{edit.error}</Refusal>
       <Card className="px-4">
         {editing ? form(cancel) : reading}
       </Card>

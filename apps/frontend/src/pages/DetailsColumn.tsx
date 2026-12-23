@@ -1,11 +1,11 @@
 import type { Bug, Story, Task } from "@nak/shared";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
-import { statusLabels } from "@/lib/labels";
 import { AcceptanceSection } from "@/pages/AcceptanceSection";
 import { AssignmentSection } from "@/pages/AssignmentSection";
 import { BlockedSection } from "@/pages/BlockedSection";
 import { StoryPointsSection } from "@/pages/StoryPointsSection";
+import { StatusMark } from "@/components/StatusMark";
 
 export function Property({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -26,7 +26,9 @@ export function DetailsColumn({ item, children }: { item: Story | Bug | Task; ch
       {item.blockedReason !== null && blocked}
       <Card className="px-4">
         <dl className="space-y-3">
-          <Property label="Status">{statusLabels[item.status]}</Property>
+          <Property label="Status">
+            <StatusMark status={item.status} />
+          </Property>
           {item.type !== "task" && <AcceptanceSection item={item} />}
           <AssignmentSection
             workItemKey={item.key}

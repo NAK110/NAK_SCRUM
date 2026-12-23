@@ -2,14 +2,14 @@ import { useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
-type SprintSheetProps = {
+type FormSheetProps = {
   title: string;
   trigger: ReactNode;
   triggerProps?: ComponentProps<typeof Button>;
   children: (close: () => void) => ReactNode;
 };
 
-export function SprintSheet({ title, trigger, triggerProps, children }: SprintSheetProps) {
+export function FormSheet({ title, trigger, triggerProps, children }: FormSheetProps) {
   const [open, setOpen] = useState(false);
 
   return (

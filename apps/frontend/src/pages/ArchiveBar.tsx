@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { callApi } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
+import { Refusal } from "@/components/Refusal";
+import { workItemTypeLabels } from "@/lib/labels";
 
 export function ArchivedNotice() {
   return (
@@ -54,15 +56,11 @@ export function ArchiveBar({ item }: { item: WorkItem }) {
           </div>
         ) : (
           <Button variant="ghost" onClick={() => setConfirming(true)}>
-            Archive {item.type[0]!.toUpperCase() + item.type.slice(1)}
+            Archive {workItemTypeLabels[item.type]}
           </Button>
         ))}
 
-      {error && (
-        <p role="alert" className="w-full rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
+      <Refusal className="w-full text-sm">{error}</Refusal>
     </>
   );
 }

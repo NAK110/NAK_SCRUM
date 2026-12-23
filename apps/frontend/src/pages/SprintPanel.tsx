@@ -1,8 +1,8 @@
 import type { Board, BoardCard } from "@nak/shared";
 import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { shortDate } from "@/lib/phnom-penh-time";
+import { dateRange } from "@/lib/phnom-penh-time";
 import { daysLeft, pointsProgress } from "@/lib/sprint-progress";
+import { AcceptedProgress } from "@/components/AcceptedProgress";
 
 export function SprintPanel({ sprint, cards }: { sprint: NonNullable<Board["sprint"]>; cards: BoardCard[] }) {
   const { accepted, total } = pointsProgress(cards);
@@ -15,7 +15,7 @@ export function SprintPanel({ sprint, cards }: { sprint: NonNullable<Board["spri
           <span className="font-semibold">{sprint.name}</span>
           <span className="text-muted-foreground">
             {" "}
-            · {shortDate(sprint.startDate)} to {shortDate(sprint.endDate)}
+            · {dateRange(sprint.startDate, sprint.endDate)}
           </span>
         </p>
         <p className="text-muted-foreground">{sprint.goal}</p>
@@ -34,7 +34,7 @@ export function SprintPanel({ sprint, cards }: { sprint: NonNullable<Board["spri
             <span className="text-2xl font-semibold tabular-nums">{accepted}</span>
             <span className="text-muted-foreground"> of {total} points accepted</span>
           </p>
-          <Progress aria-label="Accepted points" value={accepted} max={total || 1} className="mt-1.5 **:data-[slot=progress-indicator]:bg-emerald-500 **:data-[slot=progress-track]:h-1.5" />
+          <AcceptedProgress accepted={accepted} total={total} className="mt-1.5" />
         </div>
       </div>
     </Card>

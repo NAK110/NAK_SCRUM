@@ -4,7 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { TypeIcon } from "@/components/TypeIcon";
 import { Card } from "@/components/ui/card";
 import { pointsLabel } from "@/lib/labels";
-import { shortDate } from "@/lib/phnom-penh-time";
+import { dateRange } from "@/lib/phnom-penh-time";
 import { DragRow, DropGroup, EpicTag, groupTotal, KeyLink, missingText, Points, RowMenu, type BacklogActions, type Group, type Row } from "@/pages/BacklogParts";
 
 function PlanCard({ row, index, group, actions }: { row: Row; index: number; group: Group; actions: BacklogActions }) {
@@ -87,7 +87,7 @@ export function BacklogPlan({ groups, actions, quickAdd }: { groups: Group[]; ac
             <div className="mb-2 flex flex-wrap items-baseline gap-2 text-sm wrap-anywhere">
               <h2 className="min-w-0 font-semibold">{group.sprint!.name}</h2>
               <span className="text-muted-foreground">
-                {shortDate(group.sprint!.startDate)} to {shortDate(group.sprint!.endDate)}
+                {dateRange(group.sprint!.startDate, group.sprint!.endDate)}
               </span>
               <span className="ml-auto font-semibold tabular-nums">{pointsLabel(groupTotal(group))}</span>
             </div>

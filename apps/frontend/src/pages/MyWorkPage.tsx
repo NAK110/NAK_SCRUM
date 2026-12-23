@@ -5,12 +5,10 @@ import { PageHeader } from "@/components/PageHeader";
 import { TypeIcon } from "@/components/TypeIcon";
 import { Card } from "@/components/ui/card";
 import { myWorkQuery } from "@/lib/api";
-import { statusLabels } from "@/lib/labels";
-import { daysBetween, phnomPenhToday, shortDate } from "@/lib/phnom-penh-time";
+import { isDueSoon, shortDate } from "@/lib/phnom-penh-time";
 import { failureMessage } from "@/lib/refusal-messages";
-import { statusTones } from "@/lib/status-tones";
-import { cn } from "@/lib/utils";
 import { BlockedMark, OverdueMark } from "@/pages/WorkMarks";
+import { StatusMark } from "@/components/StatusMark";
 
 const groupNames = ["Overdue and Blocked", "Due soon", "Later", "Done"] as const;
 
@@ -19,8 +17,7 @@ const groupNames = ["Overdue and Blocked", "Due soon", "Later", "Done"] as const
 function groupOf(item: MyWorkItem): (typeof groupNames)[number] {
   if (item.status === "done") return "Done";
   if (item.overdue || item.blockedReason !== null) return "Overdue and Blocked";
-  // * Due soon is today or tomorrow (GLOSSARY.md). An earlier date is Overdue and has already been grouped.
-  if (item.dueDate !== null && daysBetween(phnomPenhToday(), item.dueDate) <= 1) return "Due soon";
+  if (item.dueDate !== null && isDueSoon(item.dueDate)) return "Due soon";
   return "Later";
 }
 
@@ -81,10 +78,7 @@ function Row({ item }: { item: MyWorkItem }) {
           </p>
         )}
       </div>
-      <span className="flex w-28 items-center gap-2">
-        <span aria-hidden className={cn("size-2 rounded-full", statusTones[item.status].dot)} />
-        {statusLabels[item.status]}
-      </span>
+      <StatusMark status={item.status} className="w-28" />
       <span className="flex w-36 items-center justify-end gap-2 tabular-nums">
         {item.overdue && <OverdueMark />}
         {item.dueDate === null ? "No due date" : shortDate(item.dueDate)}

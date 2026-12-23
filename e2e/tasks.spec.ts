@@ -57,6 +57,7 @@ test("a Scrum Master splits a Story into Tasks and edits one, while the Product 
 
   await expect(page.getByRole("heading", { name: "TSK-2 Write the reset message" })).toBeVisible();
   await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByRole("tabpanel", { name: "History" })).toContainText("Times are in Phnom Penh time.");
   await expect(page.getByRole("listitem").filter({ hasText: /Sam Master Changed the title.*Write the reset email/ })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: /Sam Master Created the Task/ })).toBeVisible();
 

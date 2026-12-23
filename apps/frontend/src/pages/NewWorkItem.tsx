@@ -7,6 +7,7 @@ import { failureMessage } from "@/lib/refusal-messages";
 import { BugForm } from "@/pages/BugForm";
 import { EpicForm } from "@/pages/EpicForm";
 import { StoryForm } from "@/pages/StoryForm";
+import { Refusal } from "@/components/Refusal";
 
 type NewItemType = "story" | "epic" | "bug";
 
@@ -64,11 +65,7 @@ export function NewWorkItem({ projectId, onCreated }: { projectId: number; onCre
           </Select>
         </label>
       )}
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {error}
-        </p>
-      )}
+      <Refusal className="text-sm">{error}</Refusal>
       {type === "story" && (
         <StoryForm
           key={formVersion}

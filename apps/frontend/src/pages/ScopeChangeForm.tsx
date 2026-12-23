@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { backlogQuery, callApi, projectQuery } from "@/lib/api";
 import { failureMessage } from "@/lib/refusal-messages";
+import { Refusal } from "@/components/Refusal";
 
 export function ScopeChangeForm({ sprint, projectId, onAdded }: { sprint: Sprint; projectId: number; onAdded: () => void }) {
   const queryClient = useQueryClient();
@@ -41,11 +42,7 @@ export function ScopeChangeForm({ sprint, projectId, onAdded }: { sprint: Sprint
 
   return (
     <form onSubmit={submit} aria-label={`Add an item to ${sprint.name}`} className="space-y-3">
-      {error && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-          {error}
-        </p>
-      )}
+      <Refusal>{error}</Refusal>
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-1">
           <span className="font-medium">Item to add</span>

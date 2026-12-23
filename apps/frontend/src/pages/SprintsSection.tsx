@@ -9,30 +9,21 @@ import { TypeIcon } from "@/components/TypeIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { BurndownChart } from "@/pages/BurndownChart";
 import { callApi, sprintsQuery } from "@/lib/api";
-import { pointsLabel, statusLabels } from "@/lib/labels";
-import { shortDate } from "@/lib/phnom-penh-time";
+import { pointsLabel } from "@/lib/labels";
+import { dateRange } from "@/lib/phnom-penh-time";
 import { failureMessage, reportFailure } from "@/lib/refusal-messages";
-import { daysLeft, pointsProgress } from "@/lib/sprint-progress";
-import { statusTones } from "@/lib/status-tones";
-import { cn } from "@/lib/utils";
+import { daysLeft, daysLeftText, pointsProgress } from "@/lib/sprint-progress";
 import { CloseSprintForm } from "@/pages/CloseSprintForm";
 import { ClosedSprintSummary } from "@/pages/ClosedSprintSummary";
 import { OrphanedWorkSection } from "@/pages/OrphanedWorkSection";
 import { ScopeChangeForm } from "@/pages/ScopeChangeForm";
 import { SprintForm } from "@/pages/SprintForm";
-import { SprintSheet } from "@/pages/SprintSheet";
-
-const sprintDates = (sprint: Sprint) => `${shortDate(sprint.startDate)} to ${shortDate(sprint.endDate)}`;
-
-const PanelError = ({ children }: { children: string | null }) =>
-  children && (
-    <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-      {children}
-    </p>
-  );
+import { AcceptedProgress } from "@/components/AcceptedProgress";
+import { FormSheet } from "@/components/FormSheet";
+import { Refusal } from "@/components/Refusal";
+import { StatusMark } from "@/components/StatusMark";
 
 function useRefresh(projectId: number) {
   const queryClient = useQueryClient();
@@ -56,13 +47,13 @@ function SprintSaveForm({ projectId, sprint, onSaved }: { projectId: number; spr
 
   return (
     <div className="space-y-3">
-      <PanelError>{error}</PanelError>
+      <Refusal>{error}</Refusal>
       <SprintForm initial={sprint} submitLabel={sprint ? "Save Sprint" : "Create Sprint"} pending={save.isPending} onSubmit={(content) => save.mutate(content)} />
     </div>
   );
 }
 
-function ItemRow({ item, action }: { item: SprintItem; action?: ReactNode }) {
+function ItemRow({ item, action, refusal }: { item: SprintItem; action?: ReactNode; refusal: string | null }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
       <TypeIcon type={item.type} />
@@ -77,17 +68,15 @@ function ItemRow({ item, action }: { item: SprintItem; action?: ReactNode }) {
           {item.tasks.length} {item.tasks.length === 1 ? "Task" : "Tasks"}
         </span>
       )}
-      <span className="flex items-center gap-2">
-        <span aria-hidden="true" className={cn("size-2 rounded-full", statusTones[item.status].dot)} />
-        {statusLabels[item.status]}
-      </span>
+      <StatusMark status={item.status} />
       <Badge variant="secondary">{item.storyPoints === null ? "Not estimated" : pointsLabel(item.storyPoints)}</Badge>
       <span className="flex min-w-0 items-center gap-2">
         <Avatar name={item.assignee?.name ?? null} />
         {item.assignee ? item.assignee.name : "Not assigned"}
       </span>
-      <span className="text-muted-foreground">{item.timeline ? `${shortDate(item.timeline.startDate)} to ${shortDate(item.timeline.dueDate)}` : "No Timeline"}</span>
+      <span className="text-muted-foreground">{item.timeline ? dateRange(item.timeline.startDate, item.timeline.dueDate) : "No Timeline"}</span>
       {action}
+      <Refusal className="w-full">{refusal}</Refusal>
     </li>
   );
 }
@@ -99,7 +88,7 @@ function AcceptedPoints({ sprint }: { sprint: Sprint }) {
       <p>
         <span className="text-3xl font-semibold tabular-nums">{accepted}</span> <span className="text-muted-foreground">of {total} points accepted</span>
       </p>
-      <Progress aria-label="Accepted points" value={accepted} max={total || 1} className="mt-2 **:data-[slot=progress-indicator]:bg-emerald-500 **:data-[slot=progress-track]:h-1.5" />
+      <AcceptedProgress accepted={accepted} total={total} className="mt-2" />
     </div>
   );
 }
@@ -125,7 +114,6 @@ function OpenSprintCard({ sprint, canPlan, projectId, plannedSprints }: { sprint
       setError(null);
       return refresh();
     },
-    onError: failed("The item could not be moved out of the Sprint."),
   });
 
   return (
@@ -137,27 +125,27 @@ function OpenSprintCard({ sprint, canPlan, projectId, plannedSprints }: { sprint
               <h2 className="text-base font-semibold">{sprint.name}</h2>
               <Badge variant={active ? "default" : "outline"}>{active ? "Active" : "Planned"}</Badge>
               <span className="text-muted-foreground">
-                {sprintDates(sprint)} ·{" "}
-                {active ? (left > 0 ? `${left} ${left === 1 ? "day" : "days"} left` : "The Sprint has ended") : pointsLabel(sprint.totalStoryPoints)}
+                {dateRange(sprint.startDate, sprint.endDate)} ·{" "}
+                {active ? (left > 0 ? daysLeftText(left) : "The Sprint has ended") : pointsLabel(sprint.totalStoryPoints)}
               </span>
             </div>
             <p className="text-muted-foreground">{sprint.goal}</p>
           </div>
           {canPlan && active && (
             <>
-              <SprintSheet title={`Add a Ready item to ${sprint.name}`} trigger="Add item" triggerProps={{ variant: "outline", "aria-label": `Add item to ${sprint.name}` }}>
+              <FormSheet title={`Add a Ready item to ${sprint.name}`} trigger="Add item" triggerProps={{ variant: "outline", "aria-label": `Add item to ${sprint.name}` }}>
                 {(close) => <ScopeChangeForm sprint={sprint} projectId={projectId} onAdded={close} />}
-              </SprintSheet>
-              <SprintSheet title={`Close ${sprint.name}`} trigger="Close Sprint" triggerProps={{ variant: "outline", "aria-label": `Close ${sprint.name}` }}>
+              </FormSheet>
+              <FormSheet title={`Close ${sprint.name}`} trigger="Close Sprint" triggerProps={{ variant: "outline", "aria-label": `Close ${sprint.name}` }}>
                 {() => <CloseSprintForm sprint={sprint} plannedSprints={plannedSprints} projectId={projectId} />}
-              </SprintSheet>
+              </FormSheet>
             </>
           )}
           {canPlan && !active && (
             <>
-              <SprintSheet title={`Edit ${sprint.name}`} trigger="Edit" triggerProps={{ variant: "outline", "aria-label": `Edit ${sprint.name}` }}>
+              <FormSheet title={`Edit ${sprint.name}`} trigger="Edit" triggerProps={{ variant: "outline", "aria-label": `Edit ${sprint.name}` }}>
                 {(close) => <SprintSaveForm projectId={projectId} sprint={sprint} onSaved={close} />}
-              </SprintSheet>
+              </FormSheet>
               <Button aria-label={`Start ${sprint.name}`} disabled={start.isPending} onClick={() => start.mutate()}>
                 Start Sprint
               </Button>
@@ -166,7 +154,7 @@ function OpenSprintCard({ sprint, canPlan, projectId, plannedSprints }: { sprint
         </div>
         {error && (
           <div className="px-4">
-            <PanelError>{error}</PanelError>
+            <Refusal>{error}</Refusal>
           </div>
         )}
         {active && (
@@ -183,6 +171,7 @@ function OpenSprintCard({ sprint, canPlan, projectId, plannedSprints }: { sprint
               <ItemRow
                 key={item.key}
                 item={item}
+                refusal={remove.isError && remove.variables === item.key ? failureMessage(remove.error, "The item could not be moved out of the Sprint.") : null}
                 action={
                   canPlan &&
                   !(active && item.status === "done") && (
@@ -212,7 +201,7 @@ function ClosedSprintCard({ sprint }: { sprint: Sprint }) {
           <h2 className="min-w-0 text-base font-semibold">{sprint.name}</h2>
           <Badge variant="secondary">Closed</Badge>
           <span className="text-muted-foreground">
-            {sprintDates(sprint)} · {pointsLabel(sprint.closing?.acceptedStoryPoints ?? 0)} accepted
+            {dateRange(sprint.startDate, sprint.endDate)} · {pointsLabel(sprint.closing?.acceptedStoryPoints ?? 0)} accepted · {pointsLabel(sprint.totalStoryPoints)} in total
           </span>
         </summary>
         {open && (
@@ -243,7 +232,7 @@ export function SprintsSection({ project }: { project: Project }) {
         title="Sprints"
         actions={
           data?.canPlan && (
-            <SprintSheet
+            <FormSheet
               title="New Sprint"
               trigger={
                 <>
@@ -253,7 +242,7 @@ export function SprintsSection({ project }: { project: Project }) {
               triggerProps={{ size: "lg" }}
             >
               {(close) => <SprintSaveForm projectId={projectId} onSaved={close} />}
-            </SprintSheet>
+            </FormSheet>
           )
         }
       />

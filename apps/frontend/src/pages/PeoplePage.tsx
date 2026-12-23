@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/ui/input";
 import { callApi, configQuery, peopleQuery, RefusalError } from "@/lib/api";
 import { refusalMessage } from "@/lib/refusal-messages";
+import { Refusal } from "@/components/Refusal";
 
 const statusLabels: Record<PersonStatus, string> = {
   active: "Active",
@@ -51,11 +52,7 @@ export function PeoplePage({ currentPersonId }: { currentPersonId: number }) {
     run.mutate({ at, action: () => callApi(apiContract.invitePerson, { body: { email: address } }) }, { onSuccess: onInvited });
 
   const alertAt = (at: "invite" | number) =>
-    error?.at === at && (
-      <p role="alert" className="w-full rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-        {error.message}
-      </p>
-    );
+    <Refusal className="w-full text-sm">{error?.at === at ? error.message : null}</Refusal>;
 
   function submit(event: FormEvent) {
     event.preventDefault();

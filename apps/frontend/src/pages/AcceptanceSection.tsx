@@ -7,6 +7,7 @@ import { failureMessage } from "@/lib/refusal-messages";
 import { CommentEditor } from "@/pages/CommentEditor";
 import { Property } from "@/pages/DetailsColumn";
 import { phnomPenhTime } from "@/lib/phnom-penh-time";
+import { Refusal } from "@/components/Refusal";
 
 export function AcceptanceSection({ item }: { item: Story | Bug }) {
   const queryClient = useQueryClient();
@@ -53,11 +54,7 @@ export function AcceptanceSection({ item }: { item: Story | Bug }) {
           </p>
         )}
 
-        {error && (
-          <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-            {error}
-          </p>
-        )}
+        <Refusal>{error}</Refusal>
 
         {item.canAccept &&
           (sendingBack ? (

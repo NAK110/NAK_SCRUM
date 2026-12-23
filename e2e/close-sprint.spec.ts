@@ -103,7 +103,7 @@ test("a full Sprint: write, estimate, plan, assign, start, review, accept, and c
   await panel.getByRole("button", { name: "Close Sprint 1" }).click();
 
   const closed = page.getByRole("region", { name: "Sprint 1" });
-  await expect(closed).toContainText("2 Mar to 15 Mar · 5 points accepted");
+  await expect(closed).toContainText("2 Mar to 15 Mar · 5 points accepted · 5 points in total");
   await expect(page.getByRole("list", { name: "Finished items in Sprint 1" })).toHaveCount(0);
   await closed.getByText("5 points accepted").click();
   await expect(closed.getByRole("img", { name: "Burndown chart of Sprint 1" })).toBeVisible();

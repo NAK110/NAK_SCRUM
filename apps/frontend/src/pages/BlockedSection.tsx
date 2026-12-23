@@ -8,6 +8,7 @@ import { callApi, workItemQuery } from "@/lib/api";
 import { reportFailure } from "@/lib/refusal-messages";
 import { cn } from "@/lib/utils";
 import { BlockedMark } from "@/pages/WorkMarks";
+import { Refusal } from "@/components/Refusal";
 
 type Props = { workItemKey: string; projectId: number; blockedReason: string | null; canSetBlocked: boolean };
 
@@ -48,11 +49,7 @@ export function BlockedSection({ workItemKey, projectId, blockedReason, canSetBl
   return (
     <Card className={cn("px-4", blockedReason !== null && "bg-red-50 ring-red-200")}>
       <section aria-label="Blocked" className="space-y-2">
-        {error && (
-          <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900">
-            {error}
-          </p>
-        )}
+        <Refusal>{error}</Refusal>
         {blockedReason !== null ? (
           <>
             <BlockedMark reason={blockedReason} />
