@@ -144,7 +144,7 @@ const membersRoute = createRoute({
     const { person } = membersRoute.useRouteContext();
     const { projectId } = membersRoute.useParams();
     return (
-      <ProjectFrame key={projectId} projectId={Number(projectId)}>
+      <ProjectFrame key={projectId} projectId={Number(projectId)} bare>
         {(project) => <MembersSection project={project} isAdministrator={person.isAdministrator} />}
       </ProjectFrame>
     );

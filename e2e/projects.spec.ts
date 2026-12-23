@@ -21,6 +21,6 @@ test("an Administrator creates a Project and sees its members", async ({ page, b
   await page.getByRole("link", { name: "E2E Nak Scrum" }).click();
   await page.getByRole("link", { name: "E2E Members" }).click();
   await expect(page.getByText("Sprints last 14 days.")).toBeVisible();
-  await expect(page.getByRole("row", { name: /olga@nak.test Product Owner/ })).toBeVisible();
-  await expect(page.getByRole("row", { name: /sam@nak.test Scrum Master/ })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "olga@nak.test" })).toContainText("Product Owner");
+  await expect(page.getByRole("listitem").filter({ hasText: "sam@nak.test" })).toContainText("Scrum Master");
 });
