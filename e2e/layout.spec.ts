@@ -95,6 +95,11 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   await signIn(longEmail("master"), "Sam Master");
   for (const key of ["LAY-2", "LAY-3", "LAY-6"]) await post(`/api/work-items/${key}/blocked`, { reason: url });
 
+  await signIn(longEmail("dev"), "Dara Sok");
+  await expectToFit(page, "/", "points accepted");
+  await expect(page.getByRole("region", { name: "Needs you" })).toBeVisible();
+  await signIn(longEmail("master"), "Sam Master");
+
   for (const key of ["LAY-1", "LAY-2", "LAY-3", "LAY-6"]) await expectToFit(page, `/work-items/${key}`, "Times are in Phnom Penh time.");
   // * The edit form and the History only show after a click, so they are checked apart from the pages as they load.
   for (const size of sizes) {
