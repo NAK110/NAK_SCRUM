@@ -50,6 +50,8 @@ test("long unbroken text never pushes a page sideways or a control off screen", 
   };
   const signIn = (email: string, name: string) => post("/api/auth/test/sign-in", { email, name });
 
+  await expectToFit(page, "/sign-in?error=PersonDeactivated", "Development sign-in");
+
   await signIn(e2eFirstAdminEmail, "Ada Admin");
   const ids: Record<string, number> = {};
   for (const who of ["owner", "master", "dev", "spare"]) {
